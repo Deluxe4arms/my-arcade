@@ -329,11 +329,10 @@
         <strong id="emu-game-title">Loading…</strong>
       </div>
       <div class="player-controls">
-        <select id="emu-res-switch" class="select-input select-sm" title="Internal 3D Resolution Multiplier (like Dolphin 3x / 4x)" aria-label="Internal Resolution Multiplier">
-          <option value="3x">✨ 3x HD</option>
-          <option value="4x">💎 4x HD</option>
-          <option value="2x">⚡ 2x HD</option>
-          <option value="1x">🛡️ 1x Safe</option>
+        <select id="emu-display-switch" class="select-input select-sm" title="Instant Display Clarity Mode (switches live without rebooting)" aria-label="Display Clarity Mode">
+          <option value="hd">✨ Crisp HD</option>
+          <option value="sharp">🔲 Sharp Pixels</option>
+          <option value="standard">🎨 Standard</option>
         </select>
         <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
         <button class="btn btn-primary btn-sm" id="emu-save-state-btn" title="Save your exact game progress to browser storage (persists across reloads)">💾 Save State</button>
@@ -354,6 +353,7 @@
       <span><strong>L / R:</strong> Q / E</span>
       <span><strong>Start / Select:</strong> Enter / V</span>
       <span><strong>Gamepad:</strong> Plug &amp; press any button (or click 🎮 Wake Pad)</span>
+      <span><strong>3D Internal Resolution:</strong> Click ⚙️ inside the bottom emulator bar → Core Options</span>
     </div>
     <div class="player-stage" id="emu-stage"></div>
   </div>
@@ -380,8 +380,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=19"></script>
-  <script src="./arcade.js?v=19"></script>
-  <script src="./app.js?v=19"></script>
+  <script src="./controllers.js?v=20"></script>
+  <script src="./arcade.js?v=20"></script>
+  <script src="./app.js?v=20"></script>
 </body>
 </html>

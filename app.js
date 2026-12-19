@@ -150,7 +150,7 @@
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
-    emuResSwitch: document.getElementById('emu-res-switch'),
+    emuDisplaySwitch: document.getElementById('emu-display-switch'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
     emuSaveStateBtn: document.getElementById('emu-save-state-btn'),
     emuLoadStateBtn: document.getElementById('emu-load-state-btn'),
@@ -618,11 +618,10 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, resScale }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const savedRes = localStorage.getItem('my_arcade_res') || '3x';
-    const scale = resScale || (el.emuResSwitch ? el.emuResSwitch.value : savedRes) || '3x';
+    const disp = (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : localStorage.getItem('my_arcade_disp')) || 'hd';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -630,10 +629,9 @@
       romBlob,
       biosBlob: biosBlob || null,
       biosName: biosName || (biosBlob && biosBlob.name) || null,
-      resScale: scale,
     };
 
-    // Pass File/Blob + full filename (with extension) + Dolphin-style 3x/4x internal resolution scale
+    // Pass File/Blob + full filename (with extension); zero EJS_defaultOptions injection so every WASM core boots crash-free!
     window.__PS_OMNI_LAUNCH__ = {
       gameName: activeSession.name,
       fileName: activeSession.fileName,
@@ -642,17 +640,17 @@
       romBlob: activeSession.romBlob,
       biosBlob: activeSession.biosBlob,
       biosName: activeSession.biosName,
-      resScale: activeSession.resScale,
+      displayMode: disp,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
-    if (el.emuResSwitch) el.emuResSwitch.value = scale;
+    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = disp;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=19';
+    iframe.src = './player.html?v=20';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -671,19 +669,19 @@
     launchEmulatorSession({ ...activeSession, core: newCore });
   };
 
-  window.__PS_OMNI_SET_RES__ = function (newScale) {
-    localStorage.setItem('my_arcade_res', newScale);
-    if (el.emuResSwitch) el.emuResSwitch.value = newScale;
-    if (!activeSession) return;
-    showToast(`Reloading at ${newScale} internal resolution…`);
-    launchEmulatorSession({ ...activeSession, resScale: newScale });
-  };
-
-  if (el.emuResSwitch) {
-    const savedRes = localStorage.getItem('my_arcade_res');
-    if (savedRes) el.emuResSwitch.value = savedRes;
-    el.emuResSwitch.addEventListener('change', () => {
-      window.__PS_OMNI_SET_RES__(el.emuResSwitch.value);
+  if (el.emuDisplaySwitch) {
+    const savedDisp = localStorage.getItem('my_arcade_disp');
+    if (savedDisp) el.emuDisplaySwitch.value = savedDisp;
+    el.emuDisplaySwitch.addEventListener('change', () => {
+      const mode = el.emuDisplaySwitch.value;
+      localStorage.setItem('my_arcade_disp', mode);
+      // Applies live without rebooting the game!
+      const iframe = el.emuStage.querySelector('iframe');
+      try {
+        if (iframe && iframe.contentWindow && iframe.contentWindow.__SET_DISPLAY_MODE__) {
+          iframe.contentWindow.__SET_DISPLAY_MODE__(mode);
+        }
+      } catch (_) {}
     });
   }
 

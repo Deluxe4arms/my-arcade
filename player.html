@@ -19,11 +19,17 @@
       width: 100vw;
       height: 100vh;
     }
-    body.mode-3d #game canvas {
+    body.disp-hd #game canvas {
       image-rendering: auto;
+      filter: contrast(1.06) saturate(1.1) brightness(1.02);
     }
-    body.mode-2d #game canvas {
+    body.disp-sharp #game canvas {
       image-rendering: pixelated;
+      filter: contrast(1.04) saturate(1.06);
+    }
+    body.disp-standard #game canvas {
+      image-rendering: auto;
+      filter: none;
     }
     .status-screen {
       position: fixed;
@@ -256,12 +262,8 @@
         const altBtn = altCore
           ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
           : '';
-        const safeResBtn =
-          config && config.resScale && config.resScale !== '1x'
-            ? `<button id="safe-res-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#d97706;color:#fff;font-weight:700;cursor:pointer;">⚡ Retry at 1x Safe</button>`
-            : '';
         const extraTip = isMemoryOrWasm
-          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">This is a WebAssembly core/memory limit. Try <strong>1x Safe</strong> (or 2x) for heavy 3D games, use compressed <code>.cso</code> (PSP) / <code>.chd</code> (PS1), or try an alternate core.</p>'
+          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">This is a WebAssembly core/memory limit. For large discs (&gt;500 MB), try a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file, or try an alternate core.</p>'
           : '';
         statusEl.innerHTML = `
           <div class="error-box">
@@ -269,7 +271,6 @@
             <p class="hint" style="color:#ffd8df;">${msg}</p>
             ${extraTip}
             <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-              ${safeResBtn}
               ${altBtn}
               <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#0a84ff;color:#fff;font-weight:700;cursor:pointer;">↻ Retry Boot</button>
               <button onclick="document.getElementById('status').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;font-weight:700;cursor:pointer;">Dismiss</button>
@@ -279,10 +280,6 @@
         const ab = document.getElementById('alt-core-btn');
         if (ab && altCore && window.parent && window.parent.__PS_OMNI_SWITCH_CORE__) {
           ab.addEventListener('click', () => window.parent.__PS_OMNI_SWITCH_CORE__(altCore));
-        }
-        const sb = document.getElementById('safe-res-btn');
-        if (sb && window.parent && window.parent.__PS_OMNI_SET_RES__) {
-          sb.addEventListener('click', () => window.parent.__PS_OMNI_SET_RES__('1x'));
         }
       }
 
@@ -305,8 +302,13 @@
         return;
       }
 
-      const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'nds', 'desmume', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
-      document.body.classList.add(is3DCore ? 'mode-3d' : 'mode-2d');
+      function applyDisplayMode(mode) {
+        document.body.classList.remove('disp-hd', 'disp-sharp', 'disp-standard');
+        const m = mode === 'sharp' ? 'disp-sharp' : mode === 'standard' ? 'disp-standard' : 'disp-hd';
+        document.body.classList.add(m);
+      }
+      applyDisplayMode(config.displayMode || 'hd');
+      window.__SET_DISPLAY_MODE__ = applyDisplayMode;
 
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
@@ -361,84 +363,8 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Dolphin-style true internal 3D resolution multiplier (1x / 2x / 3x / 4x) — zero blurry shaders & zero unsafe native CPU flags!
-      function buildInternalResOptions(core, scale) {
-        if (scale === '1x') return null;
-
-        if (core === 'psp') {
-          const map = {
-            '2x': { ppsspp_internal_resolution: '960x544', ppsspp_anisotropic_filtering: '4x' },
-            '3x': { ppsspp_internal_resolution: '1440x816', ppsspp_anisotropic_filtering: '8x' },
-            '4x': { ppsspp_internal_resolution: '1920x1088', ppsspp_anisotropic_filtering: '16x' },
-          };
-          return {
-            shader: 'disabled',
-            ppsspp_rendering_mode: 'buffered',
-            ppsspp_texture_filtering: 'auto',
-            ...(map[scale] || map['3x']),
-          };
-        }
-
-        if (core === 'mednafen_psx_hw') {
-          const mult = scale === '2x' ? '2x' : '4x';
-          return {
-            shader: 'disabled',
-            beetle_psx_hw_internal_resolution: mult,
-            beetle_psx_hw_dither_mode: 'disabled',
-            beetle_psx_hw_filter: 'bilinear',
-          };
-        }
-
-        if (core === 'psx') {
-          return {
-            shader: 'disabled',
-            pcsx_rearmed_dithering: 'disabled',
-            pcsx_rearmed_show_bios_bootlogo: 'disabled',
-            pcsx_rearmed_pad1type: 'analog',
-          };
-        }
-
-        if (core === 'n64') {
-          const res = scale === '2x' ? '640x480' : scale === '4x' ? '1280x960' : '960x720';
-          return {
-            shader: 'disabled',
-            'mupen64plus-43screensize': res,
-            'mupen64plus-BilinearMode': 'standard',
-          };
-        }
-
-        if (core === 'nds' || core === 'desmume') {
-          const res = scale === '2x' ? '512x384' : scale === '4x' ? '1024x768' : '768x576';
-          return {
-            shader: 'disabled',
-            melonds_boot_directly: 'enabled',
-            desmume_internal_resolution: res,
-          };
-        }
-
-        if (core === 'segaSaturn') {
-          return {
-            shader: 'disabled',
-            yabause_resolution_mode: scale === '2x' ? '2x' : '4x',
-          };
-        }
-
-        if (core === 'gba') {
-          return {
-            shader: 'disabled',
-            mgba_skip_bios: 'ON',
-            mgba_color_correction: 'GBA',
-          };
-        }
-
-        return { shader: 'disabled' };
-      }
-
-      const resScale = config.resScale || '3x';
-      const coreOpts = buildInternalResOptions(config.core, resScale);
-      if (coreOpts) {
-        window.EJS_defaultOptions = coreOpts;
-      }
+      // NEVER inject EJS_defaultOptions at boot — lets every WASM core boot 100% crash-free!
+      // Users can still adjust core-specific internal resolution safely inside EmulatorJS's built-in ⚙️ menu.
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
