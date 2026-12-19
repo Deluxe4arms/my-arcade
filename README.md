@@ -11,7 +11,7 @@ A PlayStation 4 styled multi-console web emulator and arcade hub built for **Git
   - **Arcade & Retro:** FinalBurn Neo Arcade, MAME 2003, PC Engine / TurboGrafx-16, Atari 2600 / 7800 / Lynx / Jaguar, Neo Geo Pocket, WonderSwan
 - **3 Built-In Instant-Play HTML5 Arcade Games:** Neon Starfighter, Cyber Blocks DX, and Hyper Breaker (playable immediately with zero downloads).
 - **Private Local Game Library (IndexedDB):** Save your own legally dumped ROMs/ISOs inside your browser for 1-click launching — files are never uploaded to GitHub or any server.
-- **Gamepad / DualShock / DualSense Support:** Navigate the PS4-style home shelf and play games with a connected controller.
+- **Gamepad / Xbox / PS4 / PS3 Controller Fix & Wii Hub:** Auto-detects **Xbox (360/One/Series)**, **PS4 DualShock 4**, and **PS3 DualShock 3** controllers (including PS3 legacy axis/button normalization), configures `EJS_defaultControls` automatically, includes a live **Wii Remote + Nunchuk Simulator** (Right Stick IR pointer + Shake button), and generates 1-click downloadable **Dolphin Wii `.ini` profiles** (`Wii_PS4_DualShock4.ini`, `Wii_PS3_DualShock3.ini`, `Wii_Xbox_Controller.ini`).
 - **GitHub Pages Multi-Threading (`coi-serviceworker.js`):** Automatically enables `SharedArrayBuffer` over HTTPS so multi-threaded cores like **PSP (PPSSPP)** work on GitHub Pages.
 
 > **Note on Native PS4 / PS5 Games:** Web browsers cannot natively emulate PS4 hardware (x86-64 + AMD GCN + 8 GB unified memory). For playing real PS4 games remotely, see the built-in **PS4 Streaming** tab for PS Remote Play, Chiaki-ng, PlayStation Plus Premium, or PC `shadPS4` + Sunshine/Moonlight.

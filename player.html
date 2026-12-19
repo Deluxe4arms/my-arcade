@@ -109,6 +109,10 @@
         window.EJS_biosUrl = config.biosUrl;
       }
 
+      if (config.defaultControls) {
+        window.EJS_defaultControls = config.defaultControls;
+      }
+
       window.EJS_onGameStart = function () {
         statusEl.style.display = 'none';
       };

@@ -42,7 +42,8 @@
 
       <nav class="main-tabs" role="tablist" aria-label="Main navigation">
         <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Home</button>
-        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Consoles <span class="badge" id="console-count-badge">24</span></button>
+        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Consoles <span class="badge" id="console-count-badge">25</span></button>
+        <button class="tab-btn" data-tab="wii-controllers" role="tab" aria-selected="false">Wii &amp; Controllers</button>
         <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Instant Games <span class="badge">3</span></button>
         <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">My Library <span class="badge" id="library-count-badge">0</span></button>
         <button class="tab-btn" data-tab="ps4-guide" role="tab" aria-selected="false">PS4 Streaming</button>
@@ -140,6 +141,103 @@
           </div>
         </div>
         <div class="console-grid" id="console-grid"></div>
+      </section>
+
+      <!-- WII & XBOX / PS4 / PS3 CONTROLLERS VIEW -->
+      <section id="view-wii-controllers" class="view">
+        <div class="wii-hero">
+          <div>
+            <span class="eyebrow">NINTENDO WII + CONTROLLER FIX</span>
+            <h2>Nintendo Wii Hub &amp; Xbox / PS4 / PS3 Controller Adapter</h2>
+            <p>
+              Use your <strong>Xbox (360 / One / Series)</strong>, <strong>PS4 DualShock 4</strong>, or <strong>PS3 DualShock 3</strong>
+              controller seamlessly across all 24 browser consoles <em>and</em> Nintendo Wii (Dolphin).
+              Test live Wii Remote + Nunchuk controls (Right Stick = IR Pointer, Circle/B = Shake) and download ready-made Dolphin <code>.ini</code> profiles below.
+            </p>
+            <div class="hero-actions" style="margin-top:16px;">
+              <a class="btn btn-primary" href="https://dolphin-emu.org/download/" target="_blank" rel="noopener noreferrer">Download Dolphin (Full-Speed Wii) ↗</a>
+              <a class="btn btn-secondary" href="https://shubin123.github.io/dolphin_web/" target="_blank" rel="noopener noreferrer">Experimental WebGPU Dolphin Web ↗</a>
+            </div>
+          </div>
+          <div class="wii-note-card">
+            <div class="guide-badge">HONEST BROWSER NOTE</div>
+            <h3>Why Wii Launches Externally</h3>
+            <p>
+              EmulatorJS does not include a Wii/Dolphin core because Wii PowerPC + Hollywood GPU emulation requires WebGPU or native desktop hardware.
+              Use <strong>Dolphin</strong> for full-speed 60 FPS Wii games, or try experimental <strong>WebGPU Dolphin Web</strong> in Chrome/Edge — and use our 1-click controller profiles below so your Xbox, PS4, or PS3 gamepad works immediately without a real Wii Remote!
+            </p>
+          </div>
+        </div>
+
+        <!-- Controller Profile Selector + Live Status -->
+        <div class="ctrl-panel">
+          <div class="ctrl-panel-header">
+            <div>
+              <h3>Active Controller Profile (Applies to All 24 Consoles + Wii Mapper)</h3>
+              <p class="muted" id="ctrl-detected-info">Connect an Xbox, PS4, or PS3 controller via USB or Bluetooth and press any button to activate.</p>
+            </div>
+            <div class="category-pills" id="ctrl-profile-pills">
+              <button class="pill active" data-ctrl-profile="auto">Auto-Detect</button>
+              <button class="pill" data-ctrl-profile="ps4">PS4 / PS5</button>
+              <button class="pill" data-ctrl-profile="ps3">PS3 DualShock 3</button>
+              <button class="pill" data-ctrl-profile="xbox">Xbox Controller</button>
+            </div>
+          </div>
+
+          <div class="wii-sim-grid">
+            <!-- Live Virtual Wii Remote + IR Sensor -->
+            <div class="wii-sim-card">
+              <div class="sim-header">
+                <h4>Live Wii Remote + Nunchuk Simulator</h4>
+                <span class="badge" id="sim-type-badge">PS4 / PS5</span>
+              </div>
+              <div class="ir-sensor-box" id="wii-ir-box">
+                <div class="ir-label">WII SENSOR BAR · AIM WITH RIGHT STICK (OR MOUSE)</div>
+                <div class="ir-cursor" id="wii-ir-cursor"></div>
+                <div class="ir-shake-banner hidden" id="wii-shake-banner">⚡ WII SHAKE TRIGGERED!</div>
+              </div>
+              <div class="wii-btn-pills">
+                <span class="wii-btn-pill" data-wii-ind="a">Wii A</span>
+                <span class="wii-btn-pill" data-wii-ind="b">Wii B (Trigger)</span>
+                <span class="wii-btn-pill" data-wii-ind="z">Nunchuk Z</span>
+                <span class="wii-btn-pill" data-wii-ind="c">Nunchuk C</span>
+                <span class="wii-btn-pill" data-wii-ind="one">Wii 1</span>
+                <span class="wii-btn-pill" data-wii-ind="two">Wii 2</span>
+                <span class="wii-btn-pill" data-wii-ind="plus">+</span>
+                <span class="wii-btn-pill" data-wii-ind="minus">−</span>
+                <span class="wii-btn-pill" data-wii-ind="home">Home</span>
+                <span class="wii-btn-pill" data-wii-ind="shake">Shake / Swing</span>
+                <span class="wii-btn-pill" data-wii-ind="dpad">D-Pad</span>
+                <span class="wii-btn-pill" data-wii-ind="stick">Nunchuk Stick</span>
+              </div>
+              <p class="field-hint" style="margin-top:10px;" id="ctrl-profile-note"></p>
+            </div>
+
+            <!-- Mapping Table + Downloadable Dolphin .ini Profiles -->
+            <div class="wii-sim-card">
+              <div class="sim-header">
+                <h4 id="wii-map-heading">PS4 DualShock 4 → Wii Mapping</h4>
+                <span class="badge">READY TO DOWNLOAD</span>
+              </div>
+              <div class="map-table" id="wii-map-table"></div>
+
+              <div class="ini-download-box">
+                <strong>1-Click Dolphin Wii Controller Fix Profiles (.ini)</strong>
+                <p class="muted" style="font-size:12px;margin:4px 0 10px;">
+                  Download your controller's file and copy it into <code>Documents/Dolphin Emulator/Config/Profiles/Wiimote/</code> (or <code>~/.config/dolphin-emu/Profiles/Wiimote/</code> on Linux/Steam Deck), then select it under <em>Controllers → Wii Remote 1 → Configure → Profile → Load</em>.
+                </p>
+                <div class="ini-buttons">
+                  <button class="btn btn-primary btn-sm" data-dl-ini="ps4">⬇ PS4 DualShock 4 .ini</button>
+                  <button class="btn btn-secondary btn-sm" data-dl-ini="ps3">⬇ PS3 DualShock 3 .ini</button>
+                  <button class="btn btn-secondary btn-sm" data-dl-ini="xbox">⬇ Xbox Controller .ini</button>
+                </div>
+                <p class="field-hint" style="margin-top:10px;">
+                  <strong>PS3 Controller Tip:</strong> On Linux/Steam Deck/macOS, plug PS3 DualShock 3 via USB (works natively with our legacy button fix). On Windows, install free open-source <strong>DsHidMini</strong> (SXS/XInput mode) so browsers and Dolphin detect your PS3 controller cleanly.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- BUILT-IN INSTANT ARCADE GAMES VIEW -->
@@ -268,6 +366,16 @@
           </div>
         </div>
 
+        <div class="form-row">
+          <label for="launcher-ctrl-select">Controller Fix Profile (Xbox / PS4 / PS3)</label>
+          <select id="launcher-ctrl-select" class="select-input">
+            <option value="auto">Auto-Detect (Xbox / PS4 / PS3 / Standard)</option>
+            <option value="ps4">PS4 DualShock 4 / PS5 DualSense</option>
+            <option value="ps3">PS3 DualShock 3 / SIXAXIS Fix</option>
+            <option value="xbox">Xbox 360 / One / Series X|S</option>
+          </select>
+        </div>
+
         <div class="form-row checkbox-row">
           <label class="checkbox-label">
             <input type="checkbox" id="save-to-library-check" />
@@ -323,6 +431,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="./controllers.js"></script>
   <script src="./arcade.js"></script>
   <script src="./app.js"></script>
 </body>

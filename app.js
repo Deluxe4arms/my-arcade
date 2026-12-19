@@ -31,6 +31,19 @@
       featured: true,
     },
     {
+      id: 'wii',
+      name: 'Nintendo Wii (Dolphin + Controller Fix)',
+      short: 'WII',
+      maker: 'Nintendo',
+      cat: 'nintendo',
+      icon: '🎯',
+      color: 'linear-gradient(135deg, #0096c7, #48cae4)',
+      exts: ['.wbfs', '.rvz', '.iso', '.wad'],
+      biosHint: 'Opens Wii Hub with Xbox / PS4 / PS3 controller fix, live Wii IR tester & Dolphin .ini profiles.',
+      featured: true,
+      externalHubTab: 'wii-controllers',
+    },
+    {
       id: 'n64',
       name: 'Nintendo 64',
       short: 'N64',
@@ -442,7 +455,17 @@
     biosFileInput: document.getElementById('bios-file-input'),
     biosFileLabel: document.getElementById('bios-file-label'),
     saveToLibraryCheck: document.getElementById('save-to-library-check'),
+    launcherCtrlSelect: document.getElementById('launcher-ctrl-select'),
     launchGameBtn: document.getElementById('launch-game-btn'),
+    ctrlProfilePills: document.querySelectorAll('#ctrl-profile-pills .pill'),
+    ctrlDetectedInfo: document.getElementById('ctrl-detected-info'),
+    ctrlProfileNote: document.getElementById('ctrl-profile-note'),
+    simTypeBadge: document.getElementById('sim-type-badge'),
+    wiiMapHeading: document.getElementById('wii-map-heading'),
+    wiiMapTable: document.getElementById('wii-map-table'),
+    wiiIrBox: document.getElementById('wii-ir-box'),
+    wiiIrCursor: document.getElementById('wii-ir-cursor'),
+    wiiShakeBanner: document.getElementById('wii-shake-banner'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuGameTitle: document.getElementById('emu-game-title'),
@@ -548,7 +571,7 @@
         title: c.name,
         sub: c.exts.slice(0, 3).join(' '),
         bg: c.color,
-        onClick: () => openLauncherModal(c.id),
+        onClick: () => (c.externalHubTab ? switchTab(c.externalHubTab) : openLauncherModal(c.id)),
       })),
     ];
 
@@ -625,7 +648,11 @@
       `;
       const open = () => {
         playBeep(620, 0.06, 0.04);
-        openLauncherModal(c.id);
+        if (c.externalHubTab) {
+          switchTab(c.externalHubTab);
+        } else {
+          openLauncherModal(c.id);
+        }
       };
       card.addEventListener('click', open);
       card.addEventListener('keydown', (e) => {
@@ -727,7 +754,7 @@
      ========================================================= */
   function populateCoreSelect() {
     el.coreSelect.innerHTML = '';
-    CONSOLES.forEach((c) => {
+    CONSOLES.filter((c) => !c.externalHubTab).forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.textContent = `${c.name} (${c.short}) — ${c.exts.join(', ')}`;
@@ -762,6 +789,9 @@
     }
 
     el.coreSelect.value = chosenCore;
+    if (el.launcherCtrlSelect && window.PS4ArcadeControllers) {
+      el.launcherCtrlSelect.value = window.PS4ArcadeControllers.getActiveProfileId();
+    }
     const c = getConsoleById(chosenCore);
     el.launcherEyebrow.textContent = `${c.maker.toUpperCase()} · ${c.short}`;
     el.launcherTitle.textContent = `Launch ${c.name} Game`;
@@ -837,6 +867,11 @@
       }
     }
 
+    if (el.launcherCtrlSelect && window.PS4ArcadeControllers) {
+      window.PS4ArcadeControllers.setActiveProfileId(el.launcherCtrlSelect.value);
+      syncControllerUI();
+    }
+
     closeModal('launcher-modal');
     launchEmulatorSession({
       name: cleanName,
@@ -863,12 +898,20 @@
       activeBlobUrls.push(biosUrl);
     }
 
+    const activeCtrl = window.PS4ArcadeControllers
+      ? window.PS4ArcadeControllers.getActiveProfileId()
+      : 'auto';
+    const defaultControls = window.PS4ArcadeControllers
+      ? window.PS4ArcadeControllers.buildEmulatorJSControls(activeCtrl)
+      : null;
+
     window.__PS_OMNI_LAUNCH__ = {
       gameName: name,
       core,
       coreLabel: c.name,
       gameUrl,
       biosUrl,
+      defaultControls,
     };
 
     el.emuCoreBadge.textContent = c.short;
@@ -1023,14 +1066,135 @@
     }
   });
 
-  // Live Gamepad indicator + Home ribbon D-Pad control
+  /* =========================================================
+     10B. WII & XBOX / PS4 / PS3 CONTROLLER HUB LOGIC
+     ========================================================= */
+  const ctrlApi = window.PS4ArcadeControllers;
+  let irX = 50;
+  let irY = 50;
+
+  function syncControllerUI(activePad = null) {
+    if (!ctrlApi) return;
+    const selected = ctrlApi.getActiveProfileId();
+    const effective = ctrlApi.resolveEffectiveType(activePad);
+    const prof = ctrlApi.PROFILES[effective] || ctrlApi.PROFILES.ps4;
+
+    el.ctrlProfilePills.forEach((p) => {
+      p.classList.toggle('active', p.dataset.ctrlProfile === selected);
+    });
+    if (el.launcherCtrlSelect) el.launcherCtrlSelect.value = selected;
+    if (el.simTypeBadge) el.simTypeBadge.textContent = prof.short;
+    if (el.wiiMapHeading) el.wiiMapHeading.textContent = `${prof.label} → Wii Mapping`;
+    if (el.ctrlProfileNote) el.ctrlProfileNote.textContent = prof.notes;
+
+    if (el.wiiMapTable && prof.wiiMap) {
+      el.wiiMapTable.innerHTML = prof.wiiMap
+        .map(([from, to]) => `<div class="map-row"><strong>${from}</strong><span>→ ${to}</span></div>`)
+        .join('');
+    }
+  }
+
+  el.ctrlProfilePills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      if (!ctrlApi) return;
+      playBeep(520, 0.045, 0.03);
+      ctrlApi.setActiveProfileId(pill.dataset.ctrlProfile);
+      syncControllerUI();
+      showToast(`Controller profile set to ${pill.textContent}`);
+    });
+  });
+
+  document.querySelectorAll('[data-dl-ini]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!ctrlApi) return;
+      const file = ctrlApi.downloadDolphinProfile(btn.dataset.dlIni);
+      showToast(`Downloaded ${file} — place in Dolphin Profiles/Wiimote/`);
+    });
+  });
+
+  if (el.wiiIrBox) {
+    el.wiiIrBox.addEventListener('mousemove', (e) => {
+      const rect = el.wiiIrBox.getBoundingClientRect();
+      irX = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
+      irY = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+      if (el.wiiIrCursor) {
+        el.wiiIrCursor.style.left = `${irX}%`;
+        el.wiiIrCursor.style.top = `${irY}%`;
+      }
+    });
+  }
+
+  function updateWiiSimulator(state) {
+    const setInd = (key, on) => {
+      const node = document.querySelector(`[data-wii-ind="${key}"]`);
+      if (node) node.classList.toggle('lit', Boolean(on));
+    };
+
+    if (!state) {
+      ['a', 'b', 'z', 'c', 'one', 'two', 'plus', 'minus', 'home', 'shake', 'dpad', 'stick'].forEach((k) => setInd(k, false));
+      if (el.wiiShakeBanner) el.wiiShakeBanner.classList.add('hidden');
+      return;
+    }
+
+    if (Math.abs(state.rx) > 0 || Math.abs(state.ry) > 0) {
+      irX = Math.max(4, Math.min(96, irX + state.rx * 2.2));
+      irY = Math.max(8, Math.min(92, irY + state.ry * 2.2));
+    }
+    if (state.r3) {
+      irX = 50;
+      irY = 50;
+    }
+    if (el.wiiIrCursor) {
+      el.wiiIrCursor.style.left = `${irX}%`;
+      el.wiiIrCursor.style.top = `${irY}%`;
+    }
+
+    const shaking = state.east || state.r1;
+    if (el.wiiShakeBanner) el.wiiShakeBanner.classList.toggle('hidden', !shaking);
+
+    setInd('a', state.south);
+    setInd('b', state.r2);
+    setInd('z', state.l2);
+    setInd('c', state.l1);
+    setInd('one', state.west);
+    setInd('two', state.north);
+    setInd('plus', state.start);
+    setInd('minus', state.select);
+    setInd('home', state.home || state.r3);
+    setInd('shake', shaking);
+    setInd('dpad', state.up || state.down || state.left || state.right);
+    setInd('stick', Math.abs(state.lx) > 0 || Math.abs(state.ly) > 0);
+  }
+
+  // Live Gamepad indicator + Xbox/PS4/PS3 normalization + Home ribbon D-Pad control
   let lastPadMove = 0;
+  let lastDetectedId = '';
   function pollMenuGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads && Array.from(pads).find(Boolean);
     if (pad) {
+      const state = ctrlApi ? ctrlApi.readNormalizedState(pad) : null;
+      const typeLabel =
+        state && state.type === 'ps3'
+          ? 'PS3'
+          : state && state.type === 'ps4'
+            ? 'PS4'
+            : state && state.type === 'xbox'
+              ? 'Xbox'
+              : 'Pad';
       el.gamepadPill.classList.add('ready');
-      el.gamepadText.textContent = pad.id.slice(0, 18).trim() || 'Controller Ready';
+      el.gamepadText.textContent = `${typeLabel} Connected`;
+
+      if (pad.id !== lastDetectedId) {
+        lastDetectedId = pad.id;
+        syncControllerUI(pad);
+      }
+      if (el.ctrlDetectedInfo && state) {
+        el.ctrlDetectedInfo.textContent = `Connected: ${pad.id} (Mode: ${typeLabel} · Mapping: ${state.mapping})`;
+      }
+
+      const wiiViewActive = document.getElementById('view-wii-controllers').classList.contains('active');
+      if (wiiViewActive) updateWiiSimulator(state);
 
       const homeActive = document.getElementById('view-home').classList.contains('active');
       const noOverlay =
@@ -1039,19 +1203,16 @@
         el.arcadeOverlay.classList.contains('hidden');
 
       const now = performance.now();
-      if (homeActive && noOverlay && now - lastPadMove > 210) {
-        const left = (pad.buttons[14] && pad.buttons[14].pressed) || (pad.axes[0] || 0) < -0.5;
-        const right = (pad.buttons[15] && pad.buttons[15].pressed) || (pad.axes[0] || 0) > 0.5;
-        const cross = pad.buttons[0] && pad.buttons[0].pressed;
-        if (left) {
+      if (homeActive && noOverlay && state && now - lastPadMove > 210) {
+        if (state.left || state.lx < -0.5) {
           lastPadMove = now;
           playBeep(400, 0.035, 0.025);
           setFocusedTile(focusedTileIndex - 1);
-        } else if (right) {
+        } else if (state.right || state.lx > 0.5) {
           lastPadMove = now;
           playBeep(440, 0.035, 0.025);
           setFocusedTile(focusedTileIndex + 1);
-        } else if (cross) {
+        } else if (state.south) {
           lastPadMove = now + 200;
           const tiles = el.homeRibbon.querySelectorAll('.xmb-tile');
           if (tiles[focusedTileIndex]) tiles[focusedTileIndex].click();
@@ -1060,6 +1221,10 @@
     } else {
       el.gamepadPill.classList.remove('ready');
       el.gamepadText.textContent = 'No Controller';
+      if (lastDetectedId) {
+        lastDetectedId = '';
+        updateWiiSimulator(null);
+      }
     }
     requestAnimationFrame(pollMenuGamepad);
   }
@@ -1129,6 +1294,7 @@
      12. BOOTSTRAP
      ========================================================= */
   populateCoreSelect();
+  syncControllerUI();
   renderHomeRibbon();
   renderConsoles();
   renderArcadeCards();
