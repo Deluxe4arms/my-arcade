@@ -652,7 +652,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=21';
+    iframe.src = './player.html?v=22';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -691,18 +691,37 @@
     });
   }
 
+  // Live indicator when DirectGamepad inside player.html detects your Xbox/PS4/PS3/Steam Deck pad
+  window.__PS_OMNI_PAD_STATUS__ = function (label, activeNow) {
+    if (!el.emuWakePadBtn) return;
+    if (label) {
+      el.emuWakePadBtn.textContent = `🎮 ${label} ON`;
+      el.emuWakePadBtn.style.borderColor = activeNow ? '#38e59c' : 'rgba(56, 229, 156, 0.55)';
+      el.emuWakePadBtn.style.color = '#d8ffec';
+    } else {
+      el.emuWakePadBtn.textContent = '🎮 Wake Pad';
+      el.emuWakePadBtn.style.borderColor = '';
+      el.emuWakePadBtn.style.color = '';
+    }
+  };
+
   if (el.emuWakePadBtn) {
     el.emuWakePadBtn.addEventListener('click', () => {
       const iframe = el.emuStage.querySelector('iframe');
+      let found = '';
       if (iframe) {
         iframe.focus();
         try {
           if (iframe.contentWindow && iframe.contentWindow.__WAKE_GAMEPADS__) {
-            iframe.contentWindow.__WAKE_GAMEPADS__();
+            found = iframe.contentWindow.__WAKE_GAMEPADS__() || '';
           }
         } catch (_) {}
       }
-      showToast('Focused game & woke Xbox / PS4 / PS3 controller — press any button!');
+      showToast(
+        found
+          ? `${found} controller active and driving Player 1!`
+          : 'Press any button on your Xbox / PS4 / PS3 controller to activate!'
+      );
     });
   }
 
@@ -1002,7 +1021,19 @@
       return;
     }
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads && Array.from(pads).find(Boolean);
+    const pad =
+      pads &&
+      Array.from(pads).find((p) => {
+        if (!p || !p.connected || !p.buttons || p.buttons.length < 8) return false;
+        const id = (p.id || '').toLowerCase();
+        return !(
+          id.includes('touchpad') ||
+          id.includes('motion') ||
+          id.includes('sensor') ||
+          id.includes('headset') ||
+          id.includes('audio')
+        );
+      });
     if (pad) {
       const st = ctrlApi ? ctrlApi.readNormalizedState(pad) : null;
       const lbl = st && st.type === 'ps3' ? 'PS3' : st && st.type === 'ps4' ? 'PS4' : st && st.type === 'xbox' ? 'Xbox' : 'Pad';

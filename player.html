@@ -18,10 +18,24 @@
     #game {
       width: 100vw;
       height: 100vh;
+      position: relative;
     }
     body.disp-smooth #game canvas {
       image-rendering: auto;
       filter: contrast(1.04) saturate(1.08) brightness(1.01);
+    }
+    /* Realism / Natural Lifelike Tone-Mapped Visual Pass (natural skin warmth, deeper shadows, smooth anti-blocky optics) */
+    body.disp-realism #game canvas {
+      image-rendering: auto;
+      filter: url(#realism-tone) contrast(1.12) saturate(1.07) brightness(1.02);
+    }
+    body.disp-realism #game::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(ellipse at center, rgba(255, 244, 232, 0.03) 45%, rgba(4, 8, 18, 0.28) 100%);
     }
     body.disp-off #game canvas {
       image-rendering: auto;
@@ -65,6 +79,24 @@
   </style>
 </head>
 <body>
+  <!-- Subtle cinematic natural skin-tone & realistic shadow/highlight color matrix (GPU-only, zero WASM overhead) -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="realism-tone" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.05  0.02 -0.02  0  0.005
+          0.01  1.02  0.00  0  0.002
+         -0.02  0.01  0.99  0 -0.006
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="gamma" amplitude="1.02" exponent="0.96" offset="0" />
+          <feFuncG type="gamma" amplitude="1.01" exponent="0.97" offset="0" />
+          <feFuncB type="gamma" amplitude="0.99" exponent="0.99" offset="0" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
   <div id="game"></div>
   <div id="status" class="status-screen">
     <div class="spinner"></div>
@@ -74,12 +106,40 @@
 
   <script>
     /* =====================================================================
-       1. GAMEPAD NORMALIZER SHIM (Fixes Xbox, PS4 & Linux PS3 DualShock 3!)
-       Runs BEFORE EmulatorJS loads so every core sees clean W3C standard pads.
+       1. DIRECT GAMEPAD DRIVER (Fixes Xbox, PS4, PS5, PS3 & Steam Deck!)
+       - Reads BOTH iframe & parent navigator.getGamepads()
+       - Filters out Linux ghost devices (PS4 Touchpad, Motion Sensors, Headsets)
+       - Normalizes raw Linux PS3 DualShock 3 button layouts
+       - Drives EmulatorJS directly via gameManager.simulateInput() at 60 FPS
+         (zero missed gamepadconnected events & zero index-0 ghost lockouts!)
        ===================================================================== */
-    (function installGamepadBridge() {
-      if (!navigator.getGamepads) return;
-      const nativeGetGamepads = navigator.getGamepads.bind(navigator);
+    const DirectGamepad = (() => {
+      const nativeIframeGetGamepads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
+
+      // Silence EmulatorJS's buggy built-in GamepadHandler so it never double-fires or drops Player 1
+      if (navigator.getGamepads) {
+        navigator.getGamepads = () => [];
+      }
+
+      function isGhostDevice(pad) {
+        if (!pad || !pad.connected) return true;
+        const id = (pad.id || '').toLowerCase();
+        if (!pad.buttons || pad.buttons.length < 8) return true;
+        if (
+          id.includes('touchpad') ||
+          id.includes('motion') ||
+          id.includes('sensor') ||
+          id.includes('accel') ||
+          id.includes('gyro') ||
+          id.includes('headset') ||
+          id.includes('audio') ||
+          id.includes('mouse') ||
+          id.includes('keyboard')
+        ) {
+          return true;
+        }
+        return false;
+      }
 
       function isPS3Raw(pad) {
         if (!pad || pad.mapping === 'standard') return false;
@@ -93,77 +153,230 @@
         );
       }
 
-      function applyDeadzone(val, dz) {
-        return Math.abs(val || 0) < dz ? 0 : val;
+      function detectPadLabel(pad) {
+        const id = (pad.id || '').toLowerCase();
+        if (id.includes('steam') || id.includes('valve') || id.includes('28de')) return 'Steam Deck';
+        if (id.includes('ps3') || id.includes('playstation(r)3') || id.includes('sixaxis') || id.includes('0268')) return 'PS3';
+        if (id.includes('dualshock') || id.includes('dualsense') || id.includes('wireless controller') || id.includes('054c') || id.includes('ps4') || id.includes('ps5') || id.includes('sony')) return 'PS4/PS5';
+        if (id.includes('xbox') || id.includes('xinput') || id.includes('045e') || id.includes('microsoft')) return 'Xbox';
+        return 'Gamepad';
       }
 
-      function makeBtn(raw) {
-        if (!raw) return { pressed: false, touched: false, value: 0 };
-        if (typeof raw === 'number') return { pressed: raw > 0.5, touched: raw > 0.1, value: raw };
-        return { pressed: Boolean(raw.pressed), touched: Boolean(raw.touched || raw.pressed), value: Number(raw.value || (raw.pressed ? 1 : 0)) };
+      function collectRealPads() {
+        const found = [];
+        const seen = new Set();
+        const sources = [nativeIframeGetGamepads];
+        try {
+          if (window.parent && window.parent !== window && window.parent.navigator && window.parent.navigator.getGamepads) {
+            sources.push(() => window.parent.navigator.getGamepads());
+          }
+        } catch (_) {}
+
+        for (const getter of sources) {
+          let list = null;
+          try { list = getter(); } catch (_) { list = null; }
+          if (!list) continue;
+          for (let i = 0; i < list.length; i++) {
+            const p = list[i];
+            if (!p || isGhostDevice(p)) continue;
+            const key = `${p.id}_${p.index}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            found.push(p);
+          }
+        }
+        return found;
       }
 
-      function normalizePad(pad) {
-        if (!pad) return null;
+      function readState(pad) {
+        const b = (i) => {
+          const btn = pad.buttons && pad.buttons[i];
+          if (!btn) return 0;
+          return typeof btn === 'number' ? btn : btn.pressed ? Math.max(1, btn.value || 1) : btn.value || 0;
+        };
+        const dz = (v, t = 0.16) => (Math.abs(v || 0) < t ? 0 : v);
+        const ax = (i) => dz(pad.axes && pad.axes[i], 0.16);
 
         if (isPS3Raw(pad)) {
-          const b = pad.buttons || [];
-          const mappedButtons = [
-            makeBtn(b[14]), makeBtn(b[13]), makeBtn(b[15]), makeBtn(b[12]),
-            makeBtn(b[10]), makeBtn(b[11]), makeBtn(b[8]),  makeBtn(b[9]),
-            makeBtn(b[0]),  makeBtn(b[3]),  makeBtn(b[1]),  makeBtn(b[2]),
-            makeBtn(b[4]),  makeBtn(b[6]),  makeBtn(b[7]),  makeBtn(b[5]),
-            makeBtn(b[16]),
-          ];
-          const axes = [
-            applyDeadzone(pad.axes[0], 0.16),
-            applyDeadzone(pad.axes[1], 0.16),
-            applyDeadzone(pad.axes[2], 0.16),
-            applyDeadzone(pad.axes[3], 0.16),
-          ];
           return {
-            id: pad.id,
-            index: pad.index,
-            connected: pad.connected,
-            timestamp: pad.timestamp,
-            mapping: 'standard',
-            axes,
-            buttons: mappedButtons,
-            vibrationActuator: pad.vibrationActuator || null,
+            south: b(14) > 0.5 ? 1 : 0,
+            east: b(13) > 0.5 ? 1 : 0,
+            west: b(15) > 0.5 ? 1 : 0,
+            north: b(12) > 0.5 ? 1 : 0,
+            l1: b(10) > 0.5 ? 1 : 0,
+            r1: b(11) > 0.5 ? 1 : 0,
+            l2: b(8) > 0.25 ? 1 : 0,
+            r2: b(9) > 0.25 ? 1 : 0,
+            select: b(0) > 0.5 ? 1 : 0,
+            start: b(3) > 0.5 ? 1 : 0,
+            l3: b(1) > 0.5 ? 1 : 0,
+            r3: b(2) > 0.5 ? 1 : 0,
+            up: b(4) > 0.5 ? 1 : 0,
+            down: b(6) > 0.5 ? 1 : 0,
+            left: b(7) > 0.5 ? 1 : 0,
+            right: b(5) > 0.5 ? 1 : 0,
+            lx: ax(0),
+            ly: ax(1),
+            rx: ax(2),
+            ry: ax(3),
           };
         }
 
-        const dz = 0.08;
+        // Standard W3C layout (Xbox, PS4, PS5, Steam Deck, modern PS3 USB/DsHidMini)
+        // Also supports Hat-Switch D-Pad fallback on axes[6]/axes[7] or axes[9] if buttons 12..15 absent
+        let up = b(12) > 0.5 ? 1 : 0;
+        let down = b(13) > 0.5 ? 1 : 0;
+        let left = b(14) > 0.5 ? 1 : 0;
+        let right = b(15) > 0.5 ? 1 : 0;
+        if (!up && !down && !left && !right && pad.axes && pad.axes.length >= 8) {
+          if (pad.axes[6] < -0.5) left = 1;
+          if (pad.axes[6] > 0.5) right = 1;
+          if (pad.axes[7] < -0.5) up = 1;
+          if (pad.axes[7] > 0.5) down = 1;
+        }
+
         return {
-          id: pad.id,
-          index: pad.index,
-          connected: pad.connected,
-          timestamp: pad.timestamp,
-          mapping: pad.mapping || 'standard',
-          axes: Array.from(pad.axes || []).map((a) => applyDeadzone(a, dz)),
-          buttons: Array.from(pad.buttons || []).map(makeBtn),
-          vibrationActuator: pad.vibrationActuator || null,
+          south: b(0) > 0.5 ? 1 : 0,
+          east: b(1) > 0.5 ? 1 : 0,
+          west: b(2) > 0.5 ? 1 : 0,
+          north: b(3) > 0.5 ? 1 : 0,
+          l1: b(4) > 0.5 ? 1 : 0,
+          r1: b(5) > 0.5 ? 1 : 0,
+          l2: b(6) > 0.25 ? 1 : 0,
+          r2: b(7) > 0.25 ? 1 : 0,
+          select: b(8) > 0.5 ? 1 : 0,
+          start: b(9) > 0.5 ? 1 : 0,
+          l3: b(10) > 0.5 ? 1 : 0,
+          r3: b(11) > 0.5 ? 1 : 0,
+          up,
+          down,
+          left,
+          right,
+          lx: ax(0),
+          ly: ax(1),
+          rx: ax(2),
+          ry: ax(3),
         };
       }
 
-      navigator.getGamepads = function patchedGetGamepads() {
-        const raw = nativeGetGamepads();
-        if (!raw) return raw;
-        let needsPatch = false;
-        for (let i = 0; i < raw.length; i++) {
-          if (raw[i] && isPS3Raw(raw[i])) {
-            needsPatch = true;
+      function hasAnyInput(st) {
+        return (
+          st.south || st.east || st.west || st.north ||
+          st.l1 || st.r1 || st.l2 || st.r2 ||
+          st.select || st.start || st.up || st.down || st.left || st.right ||
+          Math.abs(st.lx) > 0.25 || Math.abs(st.ly) > 0.25
+        );
+      }
+
+      const prevInputs = new Map();
+      let preferredKey = null;
+      let is2DOnlyCore = false;
+      let running = false;
+      let lastReportLabel = '';
+
+      function sendInput(gm, code, val) {
+        if (prevInputs.get(code) === val) return;
+        prevInputs.set(code, val);
+        try {
+          gm.simulateInput(0, code, val);
+        } catch (_) {}
+      }
+
+      function reportParentStatus(label, activeNow) {
+        try {
+          if (window.parent && window.parent.__PS_OMNI_PAD_STATUS__) {
+            window.parent.__PS_OMNI_PAD_STATUS__(label, activeNow);
+          }
+        } catch (_) {}
+      }
+
+      function tick() {
+        if (!running) return;
+        requestAnimationFrame(tick);
+
+        const pads = collectRealPads();
+        if (!pads.length) {
+          if (lastReportLabel) {
+            lastReportLabel = '';
+            reportParentStatus('', false);
+          }
+          return;
+        }
+
+        // Auto-lock onto whichever real controller the user presses a button on!
+        let activePad = pads[0];
+        let activeState = readState(activePad);
+        for (const p of pads) {
+          const st = readState(p);
+          const key = `${p.id}_${p.index}`;
+          if (hasAnyInput(st)) {
+            preferredKey = key;
+            activePad = p;
+            activeState = st;
             break;
           }
+          if (preferredKey && key === preferredKey) {
+            activePad = p;
+            activeState = st;
+          }
         }
-        // Leave native GamepadList completely untouched for standard Xbox / PS4 / PS5 / Steam Deck controllers!
-        if (!needsPatch) return raw;
-        const out = [];
-        for (let i = 0; i < raw.length; i++) {
-          out[i] = raw[i] ? (isPS3Raw(raw[i]) ? normalizePad(raw[i]) : raw[i]) : null;
+
+        const label = detectPadLabel(activePad);
+        const pressedNow = hasAnyInput(activeState);
+        if (label !== lastReportLabel || pressedNow) {
+          lastReportLabel = label;
+          reportParentStatus(label, pressedNow);
         }
-        return out;
-      };
+
+        const emu = window.EJS_emulator;
+        const gm = emu && emu.gameManager;
+        if (!gm || typeof gm.simulateInput !== 'function') return;
+
+        const s = activeState;
+
+        // Mirror Left Stick onto D-Pad for 2D consoles (NES/SNES/GBA/GB/Genesis/Arcade/Atari) so Left Stick ALWAYS moves your character!
+        const dUp = s.up || (is2DOnlyCore && s.ly < -0.45 ? 1 : 0);
+        const dDown = s.down || (is2DOnlyCore && s.ly > 0.45 ? 1 : 0);
+        const dLeft = s.left || (is2DOnlyCore && s.lx < -0.45 ? 1 : 0);
+        const dRight = s.right || (is2DOnlyCore && s.lx > 0.45 ? 1 : 0);
+
+        // Standard Libretro / EmulatorJS RetroPad indices (0..23)
+        sendInput(gm, 0, s.south);  // B / Cross (Confirm)
+        sendInput(gm, 8, s.east);   // A / Circle
+        sendInput(gm, 1, s.west);   // Y / Square
+        sendInput(gm, 9, s.north);  // X / Triangle
+        sendInput(gm, 2, s.select); // Select / Share / View
+        sendInput(gm, 3, s.start);  // Start / Options / Menu
+        sendInput(gm, 4, dUp);      // D-Pad Up
+        sendInput(gm, 5, dDown);    // D-Pad Down
+        sendInput(gm, 6, dLeft);    // D-Pad Left
+        sendInput(gm, 7, dRight);   // D-Pad Right
+        sendInput(gm, 10, s.l1);    // L1 / LB
+        sendInput(gm, 11, s.r1);    // R1 / RB
+        sendInput(gm, 12, s.l2);    // L2 / LT
+        sendInput(gm, 13, s.r2);    // R2 / RT
+        sendInput(gm, 14, s.l3);    // L3
+        sendInput(gm, 15, s.r3);    // R3
+
+        // Analog Sticks (16..19 Left Stick, 20..23 Right Stick — 0..1 amplitude)
+        sendInput(gm, 16, s.lx > 0.16 ? Number(s.lx.toFixed(2)) : 0);
+        sendInput(gm, 17, s.lx < -0.16 ? Number((-s.lx).toFixed(2)) : 0);
+        sendInput(gm, 18, s.ly > 0.16 ? Number(s.ly.toFixed(2)) : 0);
+        sendInput(gm, 19, s.ly < -0.16 ? Number((-s.ly).toFixed(2)) : 0);
+        sendInput(gm, 20, s.rx > 0.16 ? Number(s.rx.toFixed(2)) : 0);
+        sendInput(gm, 21, s.rx < -0.16 ? Number((-s.rx).toFixed(2)) : 0);
+        sendInput(gm, 22, s.ry > 0.16 ? Number(s.ry.toFixed(2)) : 0);
+        sendInput(gm, 23, s.ry < -0.16 ? Number((-s.ry).toFixed(2)) : 0);
+      }
+
+      function start(core) {
+        const coresWithAnalog = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'segaSaturn'];
+        is2DOnlyCore = !coresWithAnalog.includes(core);
+        if (!running) {
+          running = true;
+          requestAnimationFrame(tick);
+        }
+      }
 
       window.__WAKE_GAMEPADS__ = function wakeGamepads() {
         window.focus();
@@ -172,17 +385,26 @@
           canvas.setAttribute('tabindex', '0');
           canvas.focus();
         }
-        try {
-          const pads = navigator.getGamepads() || [];
-          for (const pad of pads) {
-            if (pad && pad.connected) {
-              const ev = new Event('gamepadconnected');
-              Object.defineProperty(ev, 'gamepad', { value: pad, enumerable: true });
-              window.dispatchEvent(ev);
-            }
-          }
-        } catch (_) {}
+        const pads = collectRealPads();
+        if (pads.length) {
+          const label = detectPadLabel(pads[0]);
+          reportParentStatus(label, true);
+          return label;
+        }
+        return '';
       };
+
+      // Expose test helper for automated verification
+      window.__DIRECT_GAMEPAD_TEST__ = function () {
+        const emu = window.EJS_emulator;
+        const gm = emu && emu.gameManager;
+        if (!gm || typeof gm.simulateInput !== 'function') return { ready: false };
+        gm.simulateInput(0, 3, 1); // Start press
+        setTimeout(() => gm.simulateInput(0, 3, 0), 80);
+        return { ready: true, padsDetected: collectRealPads().length };
+      };
+
+      return { start };
     })();
 
     /* =====================================================================
@@ -223,7 +445,6 @@
       });
     }
 
-    // Deterministic positive 32-bit integer hash for EJS_gameID so every game gets its own permanent save slot
     function computeGameId(core, fileName, size) {
       const str = `${core}|${(fileName || '').toLowerCase()}|${size || 0}`;
       let h = 2166136261;
@@ -235,7 +456,7 @@
     }
 
     /* =====================================================================
-       3. BOOT EMULATORJS WITH 100% WASM-SAFE SETTINGS & PERSISTENT SAVES
+       3. BOOT EMULATORJS WITH SMOOTH / REALISM SHADERS & DIRECT GAMEPAD
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -300,7 +521,13 @@
 
       const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'nds', 'desmume', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
       const smoothMode = config.smoothMode || 'auto';
-      document.body.classList.add(smoothMode === 'off' ? 'disp-off' : 'disp-smooth');
+      if (smoothMode === 'realism') {
+        document.body.classList.add('disp-realism');
+      } else if (smoothMode === 'off') {
+        document.body.classList.add('disp-off');
+      } else {
+        document.body.classList.add('disp-smooth');
+      }
 
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
@@ -355,13 +582,13 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Smooth HD WebGL GPU shaders only (removes blocky pixels cleanly without touching risky native CPU/GPU core options!)
+      // Smooth HD & Realism WebGL GPU shaders (zero risky native CPU/GPU core overrides!)
       const shaderMap = {
         auto: is3DCore ? 'bicubic' : 'sabr',
+        realism: 'bicubic',
         sabr: 'sabr',
         bicubic: 'bicubic',
         hq2x: '2xScaleHQ.glslp',
-        hq4x: '4xScaleHQ.glslp',
       };
       if (smoothMode !== 'off' && shaderMap[smoothMode]) {
         window.EJS_defaultOptions = { shader: shaderMap[smoothMode] };
@@ -371,14 +598,12 @@
         window.EJS_biosUrl = biosUrl;
       }
 
-      // Mirror in-game SRAM / Memory Card updates into our persistent IndexedDB backup
       window.EJS_onSaveUpdate = function (e) {
         if (e && e.save && e.save.byteLength) {
           idbSaveState(sramKey, new Uint8Array(e.save), { core: config.core, fileName }).catch(() => {});
         }
       };
 
-      // Expose reliable Save State / Load State / Flush SRAM helpers for the parent player bar
       window.__FLUSH_SAVES__ = function flushSaves() {
         try {
           const emu = window.EJS_emulator;
@@ -389,8 +614,7 @@
             emu.saveSaveFiles();
           }
           return true;
-        } catch (err) {
-          console.warn('[ps4.arcade] Flush SRAM skipped:', err);
+        } catch (_) {
           return false;
         }
       };
@@ -430,9 +654,10 @@
 
       function onBootReady() {
         statusEl.style.display = 'none';
+        DirectGamepad.start(config.core);
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
-          setTimeout(window.__WAKE_GAMEPADS__, 800);
+          setTimeout(window.__WAKE_GAMEPADS__, 700);
         }
       }
 

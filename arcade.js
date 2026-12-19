@@ -59,7 +59,19 @@ window.PSOmniArcade = (() => {
 
   function pollGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads && Array.from(pads).find(Boolean);
+    const pad =
+      pads &&
+      Array.from(pads).find((p) => {
+        if (!p || !p.connected || !p.buttons || p.buttons.length < 8) return false;
+        const id = (p.id || '').toLowerCase();
+        return !(
+          id.includes('touchpad') ||
+          id.includes('motion') ||
+          id.includes('sensor') ||
+          id.includes('headset') ||
+          id.includes('audio')
+        );
+      });
     if (!pad) return { lx: 0, ly: 0, fire: false, rotate: false, hardDrop: false, up: false, left: false, right: false, down: false };
     if (window.PS4ArcadeControllers) {
       const st = window.PS4ArcadeControllers.readNormalizedState(pad);
