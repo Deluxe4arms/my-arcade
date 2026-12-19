@@ -618,10 +618,11 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, smoothMode }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const disp = (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : localStorage.getItem('my_arcade_disp')) || 'hd';
+    const savedSmooth = localStorage.getItem('my_arcade_smooth') || 'auto';
+    const mode = smoothMode || (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : savedSmooth) || 'auto';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -629,9 +630,10 @@
       romBlob,
       biosBlob: biosBlob || null,
       biosName: biosName || (biosBlob && biosBlob.name) || null,
+      smoothMode: mode,
     };
 
-    // Pass File/Blob + full filename (with extension); zero EJS_defaultOptions injection so every WASM core boots crash-free!
+    // Pass File/Blob + full filename (with extension) + smooth WebGL shader mode
     window.__PS_OMNI_LAUNCH__ = {
       gameName: activeSession.name,
       fileName: activeSession.fileName,
@@ -640,17 +642,17 @@
       romBlob: activeSession.romBlob,
       biosBlob: activeSession.biosBlob,
       biosName: activeSession.biosName,
-      displayMode: disp,
+      smoothMode: activeSession.smoothMode,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
-    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = disp;
+    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=20';
+    iframe.src = './player.html?v=21';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -670,18 +672,14 @@
   };
 
   if (el.emuDisplaySwitch) {
-    const savedDisp = localStorage.getItem('my_arcade_disp');
-    if (savedDisp) el.emuDisplaySwitch.value = savedDisp;
+    const savedSmooth = localStorage.getItem('my_arcade_smooth');
+    if (savedSmooth) el.emuDisplaySwitch.value = savedSmooth;
     el.emuDisplaySwitch.addEventListener('change', () => {
       const mode = el.emuDisplaySwitch.value;
-      localStorage.setItem('my_arcade_disp', mode);
-      // Applies live without rebooting the game!
-      const iframe = el.emuStage.querySelector('iframe');
-      try {
-        if (iframe && iframe.contentWindow && iframe.contentWindow.__SET_DISPLAY_MODE__) {
-          iframe.contentWindow.__SET_DISPLAY_MODE__(mode);
-        }
-      } catch (_) {}
+      localStorage.setItem('my_arcade_smooth', mode);
+      if (!activeSession) return;
+      showToast(`Applying ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}…`);
+      launchEmulatorSession({ ...activeSession, smoothMode: mode });
     });
   }
 

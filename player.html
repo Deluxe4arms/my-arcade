@@ -19,15 +19,11 @@
       width: 100vw;
       height: 100vh;
     }
-    body.disp-hd #game canvas {
+    body.disp-smooth #game canvas {
       image-rendering: auto;
-      filter: contrast(1.06) saturate(1.1) brightness(1.02);
+      filter: contrast(1.04) saturate(1.08) brightness(1.01);
     }
-    body.disp-sharp #game canvas {
-      image-rendering: pixelated;
-      filter: contrast(1.04) saturate(1.06);
-    }
-    body.disp-standard #game canvas {
+    body.disp-off #game canvas {
       image-rendering: auto;
       filter: none;
     }
@@ -302,13 +298,9 @@
         return;
       }
 
-      function applyDisplayMode(mode) {
-        document.body.classList.remove('disp-hd', 'disp-sharp', 'disp-standard');
-        const m = mode === 'sharp' ? 'disp-sharp' : mode === 'standard' ? 'disp-standard' : 'disp-hd';
-        document.body.classList.add(m);
-      }
-      applyDisplayMode(config.displayMode || 'hd');
-      window.__SET_DISPLAY_MODE__ = applyDisplayMode;
+      const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'nds', 'desmume', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
+      const smoothMode = config.smoothMode || 'auto';
+      document.body.classList.add(smoothMode === 'off' ? 'disp-off' : 'disp-smooth');
 
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
@@ -363,8 +355,17 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // NEVER inject EJS_defaultOptions at boot — lets every WASM core boot 100% crash-free!
-      // Users can still adjust core-specific internal resolution safely inside EmulatorJS's built-in ⚙️ menu.
+      // Smooth HD WebGL GPU shaders only (removes blocky pixels cleanly without touching risky native CPU/GPU core options!)
+      const shaderMap = {
+        auto: is3DCore ? 'bicubic' : 'sabr',
+        sabr: 'sabr',
+        bicubic: 'bicubic',
+        hq2x: '2xScaleHQ.glslp',
+        hq4x: '4xScaleHQ.glslp',
+      };
+      if (smoothMode !== 'off' && shaderMap[smoothMode]) {
+        window.EJS_defaultOptions = { shader: shaderMap[smoothMode] };
+      }
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
