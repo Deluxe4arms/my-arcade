@@ -102,22 +102,37 @@
         return;
       }
 
-      // Create Blob URLs inside this iframe's own document context for maximum compatibility
+      // Wrap incoming Blob in this iframe's own File realm WITH its exact filename & extension
+      // (so EmulatorJS & RetroArch cores like PPSSPP / PCSX-ReARMed always see .iso / .cso / .chd / .zip!)
+      const fileName = config.fileName || config.gameName || 'game.bin';
+      const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
       const createdUrls = [];
-      const gameUrl = config.romBlob ? URL.createObjectURL(config.romBlob) : config.gameUrl;
-      if (config.romBlob) createdUrls.push(gameUrl);
+      let gameUrl = config.gameUrl || '';
+      if (config.romBlob) {
+        try {
+          gameUrl = new File([config.romBlob], fileName, { type: config.romBlob.type || 'application/octet-stream' });
+        } catch (_) {
+          gameUrl = URL.createObjectURL(config.romBlob);
+          createdUrls.push(gameUrl);
+        }
+      }
 
       let biosUrl = config.biosUrl || '';
       if (config.biosBlob) {
-        biosUrl = URL.createObjectURL(config.biosBlob);
-        createdUrls.push(biosUrl);
+        const biosName = config.biosName || 'bios.bin';
+        try {
+          biosUrl = new File([config.biosBlob], biosName, { type: config.biosBlob.type || 'application/octet-stream' });
+        } catch (_) {
+          biosUrl = URL.createObjectURL(config.biosBlob);
+          createdUrls.push(biosUrl);
+        }
       }
 
       window.addEventListener('beforeunload', () => {
         createdUrls.forEach((u) => URL.revokeObjectURL(u));
       });
 
-      titleEl.textContent = `Loading ${config.gameName || 'Game'} (${config.coreLabel || config.core})…`;
+      titleEl.textContent = `Loading ${displayName} (${config.coreLabel || config.core})…`;
 
       // Only require multi-threading for cores that need it (PSP). Standard cores boot faster & more reliably without threads.
       const needsThreads = config.core === 'psp';
@@ -127,7 +142,7 @@
 
       window.EJS_player = '#game';
       window.EJS_core = config.core;
-      window.EJS_gameName = config.gameName || 'Game';
+      window.EJS_gameName = fileName;
       window.EJS_gameUrl = gameUrl;
       window.EJS_color = '#0a84ff';
       window.EJS_startOnLoaded = true;

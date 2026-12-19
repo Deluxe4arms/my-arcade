@@ -198,7 +198,72 @@
   function detectCoreFromFilename(filename) {
     const lower = (filename || '').toLowerCase();
     const dot = lower.lastIndexOf('.');
-    return dot === -1 ? null : EXT_MAP[lower.slice(dot)] || null;
+    const ext = dot === -1 ? '' : lower.slice(dot);
+    // Quick filename hint for PSP ISOs before binary inspection
+    if (ext === '.iso' && (lower.includes('psp') || lower.includes('portable'))) {
+      return 'psp';
+    }
+    return EXT_MAP[ext] || null;
+  }
+
+  /**
+   * Inspects the first 64 KB of disc images (.iso, .bin, .cso, .img, .pbp) to accurately
+   * distinguish PSP UMD ISOs ("PSP GAME") from PS1 ("PLAYSTATION"), Sega Saturn, Sega CD, and Wii/GameCube!
+   */
+  async function detectCoreAsync(file) {
+    if (!file) return 'psx';
+    const lower = (file.name || '').toLowerCase();
+    const dot = lower.lastIndexOf('.');
+    const ext = dot === -1 ? '' : lower.slice(dot);
+
+    if (isWiiOrGameCubeFile(lower)) return 'wii_gc';
+
+    // Binary header check for ambiguous disc formats (.iso, .bin, .img, .cso, .pbp)
+    if (['.iso', '.bin', '.img', '.cso', '.pbp', ''].includes(ext)) {
+      try {
+        const buf = await file.slice(0, 65536).arrayBuffer();
+        const bytes = new Uint8Array(buf);
+
+        // Wii (0x18 = 5D 1C 9E A3) or GameCube (0x1C = C2 33 9F 3D)
+        if (bytes.length >= 32) {
+          if (bytes[0x18] === 0x5d && bytes[0x19] === 0x1c && bytes[0x1a] === 0x9e && bytes[0x1b] === 0xa3) {
+            return 'wii_gc';
+          }
+          if (bytes[0x1c] === 0xc2 && bytes[0x1d] === 0x33 && bytes[0x1e] === 0x9f && bytes[0x1f] === 0x3d) {
+            return 'wii_gc';
+          }
+        }
+
+        // CSO magic header ("CISO" = PSP compressed ISO)
+        if (bytes.length >= 4 && bytes[0] === 0x43 && bytes[1] === 0x49 && bytes[2] === 0x53 && bytes[3] === 0x4f) {
+          return 'psp';
+        }
+
+        // Decode ASCII slice to match standard disc system identifiers
+        let ascii = '';
+        for (let i = 0; i < bytes.length; i++) {
+          const b = bytes[i];
+          ascii += b >= 32 && b <= 126 ? String.fromCharCode(b) : ' ';
+        }
+
+        if (ascii.includes('PSP GAME') || ascii.includes('PSP_GAME') || ascii.includes('UMD_DATA.BIN')) {
+          return 'psp';
+        }
+        if (ascii.includes('SEGA SEGASATURN')) {
+          return 'segaSaturn';
+        }
+        if (ascii.includes('SEGADISCSYSTEM') || ascii.includes('SEGA MEGA-CD')) {
+          return 'segaCD';
+        }
+        if (ascii.includes('PLAYSTATION') || ascii.includes('BOOT = cdrom:') || ascii.includes('BOOT=cdrom:')) {
+          return 'psx';
+        }
+      } catch (err) {
+        console.warn('[ps4.arcade] Header scan skipped:', err);
+      }
+    }
+
+    return detectCoreFromFilename(file.name) || 'psx';
   }
 
   /* Navigation */
@@ -329,7 +394,14 @@
             <button class="btn btn-primary btn-sm">▶ Play</button>
           `;
           card.querySelector('button').addEventListener('click', () => {
-            launchEmulatorSession({ name: item.name, core: item.core, romBlob: item.romBlob, biosBlob: item.biosBlob || null });
+            launchEmulatorSession({
+              name: item.name,
+              fileName: item.fileName || item.name,
+              core: item.core,
+              romBlob: item.romBlob,
+              biosBlob: item.biosBlob || null,
+              biosName: item.biosName || null,
+            });
           });
           el.homeSavedRow.appendChild(card);
         });
@@ -364,7 +436,14 @@
           </div>
         `;
         card.querySelector('[data-launch-lib]').addEventListener('click', () => {
-          launchEmulatorSession({ name: item.name, core: item.core, romBlob: item.romBlob, biosBlob: item.biosBlob || null });
+          launchEmulatorSession({
+            name: item.name,
+            fileName: item.fileName || item.name,
+            core: item.core,
+            romBlob: item.romBlob,
+            biosBlob: item.biosBlob || null,
+            biosName: item.biosName || null,
+          });
         });
         card.querySelector('[data-del-lib]').addEventListener('click', async () => {
           await dbDelete(item.id);
@@ -442,10 +521,11 @@
     updateCoreHint();
   });
 
-  el.romFileInput.addEventListener('change', (e) => {
+  el.romFileInput.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    if (isWiiOrGameCubeFile(file.name)) {
+    const detected = await detectCoreAsync(file);
+    if (detected === 'wii_gc') {
       closeModal('launcher-modal');
       switchTab('controllers');
       showToast('Wii / GameCube files require WebGPU — check status in Controllers & Help');
@@ -456,7 +536,6 @@
     el.romFileMeta.textContent = `${formatBytes(file.size)} · Ready to play`;
     el.launchGameBtn.disabled = false;
 
-    const detected = detectCoreFromFilename(file.name);
     if (detected) {
       el.coreSelect.value = detected;
       const c = getConsoleById(detected);
@@ -492,6 +571,7 @@
           size: selectedRomFile.size,
           romBlob: selectedRomFile,
           biosBlob: selectedBiosFile || null,
+          biosName: selectedBiosFile ? selectedBiosFile.name : null,
           addedAt: Date.now(),
         });
         renderLibrary();
@@ -501,7 +581,14 @@
     }
 
     closeModal('launcher-modal');
-    launchEmulatorSession({ name: cleanName, core, romBlob: selectedRomFile, biosBlob: selectedBiosFile });
+    launchEmulatorSession({
+      name: cleanName,
+      fileName: selectedRomFile.name,
+      core,
+      romBlob: selectedRomFile,
+      biosBlob: selectedBiosFile,
+      biosName: selectedBiosFile ? selectedBiosFile.name : null,
+    });
   });
 
   function revokeActiveUrls() {
@@ -509,17 +596,19 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, core, romBlob, biosBlob }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
 
-    // Pass File/Blob directly so player.html creates same-document object URLs cleanly
+    // Pass File/Blob + full filename (with extension) so EmulatorJS & RetroArch cores recognize the disc/ROM format
     window.__PS_OMNI_LAUNCH__ = {
       gameName: name,
+      fileName: fileName || (romBlob && romBlob.name) || name,
       core,
       coreLabel: c.name,
       romBlob,
       biosBlob: biosBlob || null,
+      biosName: biosName || (biosBlob && biosBlob.name) || null,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
@@ -527,7 +616,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=5';
+    iframe.src = './player.html?v=6';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     el.emuStage.appendChild(iframe);
@@ -570,17 +659,24 @@
   el.arcadeExitBtn.addEventListener('click', exitArcade);
   el.arcadeRestartBtn.addEventListener('click', () => activeArcadeId && launchArcadeGame(activeArcadeId));
 
-  /* Instant 1-Step Launch (Pick or Drop -> Runs Immediately, No Modal/OS) */
-  function instantBootFile(file, forcedCore = null) {
+  /* Instant 1-Step Launch (Pick or Drop -> Binary Header Auto-Detect -> Runs Immediately!) */
+  async function instantBootFile(file, forcedCore = null) {
     if (!file) return;
-    if (isWiiOrGameCubeFile(file.name)) {
+    const detected = forcedCore || (await detectCoreAsync(file));
+    if (detected === 'wii_gc') {
       switchTab('controllers');
       showToast('Wii / GameCube discs require WebGPU — see Controllers & Help');
       return;
     }
-    const core = forcedCore || detectCoreFromFilename(file.name) || 'psx';
+    const core = detected || 'psx';
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
-    launchEmulatorSession({ name: cleanName, core, romBlob: file, biosBlob: null });
+    launchEmulatorSession({
+      name: cleanName,
+      fileName: file.name,
+      core,
+      romBlob: file,
+      biosBlob: null,
+    });
   }
 
   function triggerInstantPicker(forcedCore = null) {
