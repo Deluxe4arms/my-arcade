@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ps4.arcade Player</title>
+  <title>My Arcade Player</title>
   <script src="./coi-serviceworker.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,18 +19,11 @@
       width: 100vw;
       height: 100vh;
     }
-    body.mode-3d #game canvas,
-    body.gfx-hd #game canvas {
+    body.mode-3d #game canvas {
       image-rendering: auto;
     }
-    body.mode-2d.gfx-native #game canvas {
+    body.mode-2d #game canvas {
       image-rendering: pixelated;
-    }
-    body.gfx-hd #game canvas {
-      filter: contrast(1.08) saturate(1.14) brightness(1.03);
-    }
-    body.gfx-ultra #game canvas {
-      filter: url(#hd-sharpen) contrast(1.1) saturate(1.16) brightness(1.04);
     }
     .status-screen {
       position: fixed;
@@ -70,14 +63,6 @@
   </style>
 </head>
 <body>
-  <!-- Lightweight GPU SVG unsharp-mask clarity filter for Ultra-Sharp 4K-style edge enhancement -->
-  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
-    <defs>
-      <filter id="hd-sharpen">
-        <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.25 0 -0.25 2 -0.25 0 -0.25 0" />
-      </filter>
-    </defs>
-  </svg>
   <div id="game"></div>
   <div id="status" class="status-screen">
     <div class="spinner"></div>
@@ -282,11 +267,11 @@
       }
 
       if (!config || (!config.romBlob && !config.gameUrl) || !config.core) {
-        showError('No Game Loaded', 'Return to ps4.arcade and choose a ROM or ISO file to launch.');
+        showError('No Game Loaded', 'Return to My Arcade and choose a ROM or ISO file to launch.');
         return;
       }
 
-      const is3DCore = ['psp', 'psx', 'n64', 'nds', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
+      const is3DCore = ['psp', 'psx', 'n64', 'parallel_n64', 'nds', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
       document.body.classList.add(is3DCore ? 'mode-3d' : 'mode-2d');
 
       const fileName = config.fileName || config.gameName || 'game.bin';
@@ -342,9 +327,43 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Always lock on maximum WASM-safe WebGL GPU HD upscaling (4xScaleHQ) + GPU clarity pass
-      document.body.classList.add('gfx-ultra');
-      window.EJS_defaultOptions = { shader: '4xScaleHQ.glslp' };
+      // Real WASM-safe per-core internal rendering enhancements (true 3D resolution, 16x AF, FXAA, clean color — no oil-paint filters or unsafe native CPU flags!)
+      function getSafeEnhancements(core) {
+        if (core === 'psp') {
+          return {
+            shader: 'disabled',
+            ppsspp_rendering_mode: 'buffered',
+            ppsspp_internal_resolution: '1440x816',
+            ppsspp_anisotropic_filtering: '16x',
+            ppsspp_texture_filtering: 'auto',
+            ppsspp_texture_deposterize: 'enabled',
+          };
+        }
+        if (core === 'psx') {
+          return {
+            shader: 'disabled',
+            pcsx_rearmed_dithering: 'disabled',
+            pcsx_rearmed_show_bios_bootlogo: 'disabled',
+            pcsx_rearmed_pad1type: 'analog',
+          };
+        }
+        if (core === 'nds') {
+          return {
+            shader: 'disabled',
+            melonds_boot_directly: 'enabled',
+          };
+        }
+        if (core === 'gba') {
+          return {
+            shader: 'disabled',
+            mgba_skip_bios: 'ON',
+            mgba_color_correction: 'GBA',
+          };
+        }
+        return { shader: 'disabled' };
+      }
+
+      window.EJS_defaultOptions = getSafeEnhancements(config.core);
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;

@@ -1,6 +1,6 @@
-# ps4.arcade — Clean Multi-Console Web Emulator & Arcade
+# My Arcade — Multi-Console Web Emulator & Arcade
 
-A clean, fast, PlayStation-styled multi-console web emulator and arcade hub built for **GitHub Pages** (100% static HTML, CSS, and JavaScript).
+A clean, fast multi-console web emulator and arcade hub built for **GitHub Pages** (100% static HTML, CSS, and JavaScript).
 
 ## Features
 

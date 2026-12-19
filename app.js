@@ -1,4 +1,4 @@
-/* ps4.arcade — Clean, Fast Multi-Console Browser Emulator */
+/* My Arcade — Clean, Fast Multi-Console Browser Emulator */
 (() => {
   'use strict';
 
@@ -6,6 +6,7 @@
     { id: 'psx', name: 'PlayStation 1', short: 'PS1', maker: 'Sony', cat: 'playstation', icon: '🎮', color: '#0050b8', exts: ['.chd', '.pbp', '.bin', '.cue', '.iso', '.img'], biosHint: 'Optional PS1 BIOS improves compatibility.', popular: true },
     { id: 'psp', name: 'PlayStation Portable', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.cso', '.iso', '.pbp'], biosHint: 'PPSSPP WebAssembly core (multi-threaded on HTTPS).', popular: true },
     { id: 'n64', name: 'Nintendo 64', short: 'N64', maker: 'Nintendo', cat: 'nintendo', icon: '⭐', color: '#217346', exts: ['.z64', '.n64', '.v64'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'parallel_n64', name: 'Nintendo 64 (Alt Core)', short: 'N64-ALT', maker: 'Nintendo', cat: 'nintendo', icon: '🌟', color: '#1b5e20', exts: ['.z64', '.n64', '.v64'], biosHint: 'Alternative N64 core if a game glitches in standard N64.' },
     { id: 'nds', name: 'Nintendo DS', short: 'NDS', maker: 'Nintendo', cat: 'nintendo', icon: '📱', color: '#3f51b5', exts: ['.nds'], biosHint: 'Touch screen works with mouse or touch.', popular: true },
     { id: 'gba', name: 'Game Boy Advance', short: 'GBA', maker: 'Nintendo', cat: 'nintendo', icon: '👾', color: '#6a1b9a', exts: ['.gba'], biosHint: 'No BIOS required.', popular: true },
     { id: 'snes', name: 'Super Nintendo', short: 'SNES', maker: 'Nintendo', cat: 'nintendo', icon: '🍄', color: '#5e35b1', exts: ['.sfc', '.smc'], biosHint: 'No BIOS required.', popular: true },
@@ -644,7 +645,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=13';
+    iframe.src = './player.html?v=17';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {

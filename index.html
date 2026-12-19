@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ps4.arcade — Web Emulator &amp; Arcade</title>
-  <meta name="description" content="ps4.arcade — Clean, fast multi-console browser emulator supporting PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade, Xbox/PS4/PS3 controllers, and instant games." />
+  <title>My Arcade — Web Emulator &amp; Arcade</title>
+  <meta name="description" content="My Arcade — Clean, fast multi-console browser emulator supporting PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade, Xbox/PS4/PS3 controllers, persistent saves, and instant games." />
   <script src="./coi-serviceworker.js"></script>
   <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
@@ -22,16 +22,16 @@
     <!-- Clean Top Navigation -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <div class="ps-logo" aria-hidden="true">PS4</div>
+        <div class="ps-logo" aria-hidden="true">MA</div>
         <div>
-          <h1 class="brand-title">ps4.arcade</h1>
+          <h1 class="brand-title">My Arcade</h1>
           <span class="brand-sub">Browser Emulator &amp; Arcade</span>
         </div>
       </div>
 
       <nav class="main-tabs" role="tablist" aria-label="Main navigation">
         <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Play</button>
-        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">Consoles <span class="badge" id="console-count-badge">24</span></button>
+        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">Consoles <span class="badge" id="console-count-badge">25</span></button>
         <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Instant Games <span class="badge">3</span></button>
         <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">Saved <span class="badge" id="library-count-badge">0</span></button>
         <button class="tab-btn" data-tab="controllers" role="tab" aria-selected="false">Controllers &amp; Help</button>
@@ -133,7 +133,7 @@
         <div class="view-toolbar">
           <div>
             <h2>Instant Play Games</h2>
-            <p class="muted">Built right into ps4.arcade — play immediately with keyboard or controller.</p>
+            <p class="muted">Built right into My Arcade — play immediately with keyboard or controller.</p>
           </div>
         </div>
         <div class="arcade-grid" id="arcade-grid"></div>
@@ -253,7 +253,7 @@
     </main>
 
     <footer class="bottom-bar">
-      <span><strong>ps4.arcade</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a></span>
+      <span><strong>My Arcade</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a></span>
       <span>100% client-side in your browser · No ROMs hosted</span>
     </footer>
   </div>
@@ -329,7 +329,7 @@
         <strong id="emu-game-title">Loading…</strong>
       </div>
       <div class="player-controls">
-        <span class="badge ok" title="4xScaleHQ WebGL GPU Upscaling + Clarity Filter Active">✨ 4K HD</span>
+        <span class="badge ok" title="Per-console internal HD resolution, 16x anisotropic filtering, FXAA & clean color active">✨ Enhanced HD</span>
         <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
         <button class="btn btn-primary btn-sm" id="emu-save-state-btn" title="Save your exact game progress to browser storage (persists across reloads)">💾 Save State</button>
         <button class="btn btn-secondary btn-sm" id="emu-load-state-btn" title="Load your last saved state for this game">📂 Load State</button>
@@ -375,8 +375,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=13"></script>
-  <script src="./arcade.js?v=13"></script>
-  <script src="./app.js?v=13"></script>
+  <script src="./controllers.js?v=17"></script>
+  <script src="./arcade.js?v=17"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>
