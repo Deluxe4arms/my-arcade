@@ -4,6 +4,7 @@
 
   const CONSOLES = [
     { id: 'psx', name: 'PlayStation 1', short: 'PS1', maker: 'Sony', cat: 'playstation', icon: '🎮', color: '#0050b8', exts: ['.chd', '.pbp', '.bin', '.cue', '.iso', '.img'], biosHint: 'Optional PS1 BIOS improves compatibility.', popular: true },
+    { id: 'mednafen_psx_hw', name: 'PlayStation 1 HD (Beetle 4x)', short: 'PS1-HD', maker: 'Sony', cat: 'playstation', icon: '💎', color: '#00388c', exts: ['.chd', '.pbp', '.cue', '.iso'], biosHint: 'True 2x/4x internal 3D resolution for PS1 (requires PS1 BIOS like scph5501.bin).' },
     { id: 'psp', name: 'PlayStation Portable', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.cso', '.iso', '.pbp'], biosHint: 'PPSSPP WebAssembly core (multi-threaded on HTTPS).', popular: true },
     { id: 'n64', name: 'Nintendo 64', short: 'N64', maker: 'Nintendo', cat: 'nintendo', icon: '⭐', color: '#217346', exts: ['.z64', '.n64', '.v64'], biosHint: 'No BIOS required.', popular: true },
     { id: 'parallel_n64', name: 'Nintendo 64 (Alt Core)', short: 'N64-ALT', maker: 'Nintendo', cat: 'nintendo', icon: '🌟', color: '#1b5e20', exts: ['.z64', '.n64', '.v64'], biosHint: 'Alternative N64 core if a game glitches in standard N64.' },
@@ -149,6 +150,7 @@
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
+    emuResSwitch: document.getElementById('emu-res-switch'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
     emuSaveStateBtn: document.getElementById('emu-save-state-btn'),
     emuLoadStateBtn: document.getElementById('emu-load-state-btn'),
@@ -616,9 +618,11 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, resScale }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
+    const savedRes = localStorage.getItem('my_arcade_res') || '3x';
+    const scale = resScale || (el.emuResSwitch ? el.emuResSwitch.value : savedRes) || '3x';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -626,9 +630,10 @@
       romBlob,
       biosBlob: biosBlob || null,
       biosName: biosName || (biosBlob && biosBlob.name) || null,
+      resScale: scale,
     };
 
-    // Pass File/Blob + full filename (with extension); player.html locks on 4K HD 4xScaleHQ upscaling
+    // Pass File/Blob + full filename (with extension) + Dolphin-style 3x/4x internal resolution scale
     window.__PS_OMNI_LAUNCH__ = {
       gameName: activeSession.name,
       fileName: activeSession.fileName,
@@ -637,15 +642,17 @@
       romBlob: activeSession.romBlob,
       biosBlob: activeSession.biosBlob,
       biosName: activeSession.biosName,
+      resScale: activeSession.resScale,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
+    if (el.emuResSwitch) el.emuResSwitch.value = scale;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=18';
+    iframe.src = './player.html?v=19';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -663,6 +670,22 @@
     showToast(`Switching to ${getConsoleById(newCore).name}…`);
     launchEmulatorSession({ ...activeSession, core: newCore });
   };
+
+  window.__PS_OMNI_SET_RES__ = function (newScale) {
+    localStorage.setItem('my_arcade_res', newScale);
+    if (el.emuResSwitch) el.emuResSwitch.value = newScale;
+    if (!activeSession) return;
+    showToast(`Reloading at ${newScale} internal resolution…`);
+    launchEmulatorSession({ ...activeSession, resScale: newScale });
+  };
+
+  if (el.emuResSwitch) {
+    const savedRes = localStorage.getItem('my_arcade_res');
+    if (savedRes) el.emuResSwitch.value = savedRes;
+    el.emuResSwitch.addEventListener('change', () => {
+      window.__PS_OMNI_SET_RES__(el.emuResSwitch.value);
+    });
+  }
 
   if (el.emuCoreSwitch) {
     el.emuCoreSwitch.addEventListener('change', () => {
