@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ps4.arcade Player</title>
+  <script src="./coi-serviceworker.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #040915;
+      color: #eef5ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+    .status-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 30%, #0b2c6b 0%, #040915 75%);
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(255,255,255,0.18);
+      border-top-color: #2f9bff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hint {
+      max-width: 520px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(226, 238, 255, 0.78);
+    }
+    .error-box {
+      border: 1px solid rgba(255, 92, 117, 0.45);
+      background: rgba(255, 92, 117, 0.12);
+      padding: 18px 22px;
+      border-radius: 12px;
+      max-width: 540px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="status" class="status-screen">
+    <div class="spinner"></div>
+    <h2 id="status-title">Booting Emulator Core…</h2>
+    <p id="status-desc" class="hint">Loading WebAssembly runtime from EmulatorJS CDN. Large ISO/CHD files may take a few seconds to initialize.</p>
+  </div>
+
+  <script>
+    (function bootPlayer() {
+      const statusEl = document.getElementById('status');
+      const titleEl = document.getElementById('status-title');
+      const descEl = document.getElementById('status-desc');
+
+      function showError(title, msg) {
+        statusEl.innerHTML = `
+          <div class="error-box">
+            <h2 style="margin-bottom:8px;font-size:18px;">${title}</h2>
+            <p class="hint" style="color:#ffd8df;">${msg}</p>
+          </div>
+        `;
+      }
+
+      let config = null;
+      try {
+        config = window.parent && window.parent.__PS_OMNI_LAUNCH__;
+      } catch (e) {
+        config = null;
+      }
+
+      if (!config || !config.gameUrl || !config.core) {
+        showError('No Game Loaded', 'Return to ps4.arcade and select a ROM or ISO file to launch.');
+        return;
+      }
+
+      titleEl.textContent = `Loading ${config.gameName || 'Game'} (${config.coreLabel || config.core})…`;
+      if (config.core === 'psp' && !window.crossOriginIsolated) {
+        descEl.textContent = 'Note: PSP emulation works best over HTTPS (such as GitHub Pages) where SharedArrayBuffer is enabled. Attempting launch…';
+      }
+
+      window.EJS_player = '#game';
+      window.EJS_core = config.core;
+      window.EJS_gameName = config.gameName || 'Game';
+      window.EJS_gameUrl = config.gameUrl;
+      window.EJS_color = '#0070d1';
+      window.EJS_startOnLoaded = true;
+      window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+      window.EJS_threads = Boolean(window.crossOriginIsolated);
+      window.EJS_AdUrl = '';
+
+      if (config.biosUrl) {
+        window.EJS_biosUrl = config.biosUrl;
+      }
+
+      window.EJS_onGameStart = function () {
+        statusEl.style.display = 'none';
+      };
+
+      const script = document.createElement('script');
+      script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+      script.async = true;
+      script.onload = function () {
+        setTimeout(() => {
+          statusEl.style.display = 'none';
+        }, 1800);
+      };
+      script.onerror = function () {
+        showError(
+          'Unable to Reach EmulatorJS Runtime',
+          'Could not download the WebAssembly core from cdn.emulatorjs.org. Please check your internet connection or try again.'
+        );
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
