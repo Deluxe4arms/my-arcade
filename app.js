@@ -32,14 +32,14 @@
     },
     {
       id: 'wii',
-      name: 'Nintendo Wii (Dolphin + Controller Fix)',
+      name: 'Nintendo Wii (WebGPU + Controller Fix)',
       short: 'WII',
       maker: 'Nintendo',
       cat: 'nintendo',
       icon: '🎯',
       color: 'linear-gradient(135deg, #0096c7, #48cae4)',
       exts: ['.wbfs', '.rvz', '.iso', '.wad'],
-      biosHint: 'Opens Wii Hub with Xbox / PS4 / PS3 controller fix, live Wii IR tester & Dolphin .ini profiles.',
+      biosHint: 'Opens Wii Hub with Xbox / PS4 / PS3 controller fix, live Wii IR tester & WebGPU browser player.',
       featured: true,
       externalHubTab: 'wii-controllers',
     },
@@ -1101,14 +1101,6 @@
       ctrlApi.setActiveProfileId(pill.dataset.ctrlProfile);
       syncControllerUI();
       showToast(`Controller profile set to ${pill.textContent}`);
-    });
-  });
-
-  document.querySelectorAll('[data-dl-ini]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!ctrlApi) return;
-      const file = ctrlApi.downloadDolphinProfile(btn.dataset.dlIni);
-      showToast(`Downloaded ${file} — place in Dolphin Profiles/Wiimote/`);
     });
   });
 

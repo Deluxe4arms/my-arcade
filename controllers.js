@@ -1,4 +1,4 @@
-/* ps4.arcade — Xbox / PS4 / PS3 Controller Detection, Wii Virtual Mapper & Dolphin Profile Generator */
+/* ps4.arcade — Xbox / PS4 / PS3 Controller Detection & Wii Virtual Mapper */
 window.PS4ArcadeControllers = (() => {
   'use strict';
 
@@ -232,112 +232,6 @@ window.PS4ArcadeControllers = (() => {
     };
   }
 
-  /**
-   * Generates a real, drop-in Dolphin Emulator Wii Remote + Nunchuk .ini profile
-   * for Xbox (XInput), PS4 (SDL DualShock 4), or PS3 (SDL DualShock 3).
-   */
-  function generateDolphinWiiIni(type) {
-    if (type === 'xbox') {
-      return `[Profile]
-Device = XInput/0/Gamepad
-Buttons/A = \`Button A\`
-Buttons/B = \`Trigger R\`
-Buttons/1 = \`Button X\`
-Buttons/2 = \`Button Y\`
-Buttons/- = Back
-Buttons/+ = Start
-Buttons/Home = \`Thumb R\`
-D-Pad/Up = \`Pad N\`
-D-Pad/Down = \`Pad S\`
-D-Pad/Left = \`Pad W\`
-D-Pad/Right = \`Pad E\`
-IR/Up = \`Right Y+\`
-IR/Down = \`Right Y-\`
-IR/Left = \`Right X-\`
-IR/Right = \`Right X+\`
-IR/Relative Input = True
-IR/Recenter = \`Thumb R\`
-Shake/X = \`Button B\` | \`Shoulder R\`
-Shake/Y = \`Button B\` | \`Shoulder R\`
-Shake/Z = \`Button B\` | \`Shoulder R\`
-Extension = Nunchuk
-Nunchuk/Buttons/C = \`Shoulder L\`
-Nunchuk/Buttons/Z = \`Trigger L\`
-Nunchuk/Stick/Up = \`Left Y+\`
-Nunchuk/Stick/Down = \`Left Y-\`
-Nunchuk/Stick/Left = \`Left X-\`
-Nunchuk/Stick/Right = \`Left X+\`
-Nunchuk/Stick/Modifier/Range = 50.
-Nunchuk/Shake/X = \`Thumb L\`
-Nunchuk/Shake/Y = \`Thumb L\`
-Nunchuk/Shake/Z = \`Thumb L\`
-Rumble/Motor = \`Motor L\`|\`Motor R\`
-`;
-    }
-
-    const deviceName =
-      type === 'ps3'
-        ? 'SDL/0/PS3 Controller'
-        : 'SDL/0/PS4 Controller';
-
-    return `[Profile]
-Device = ${deviceName}
-Buttons/A = \`Button S\`
-Buttons/B = \`Trigger R\`
-Buttons/1 = \`Button W\`
-Buttons/2 = \`Button N\`
-Buttons/- = Back
-Buttons/+ = Start
-Buttons/Home = Guide | \`Thumb R\`
-D-Pad/Up = \`Pad N\`
-D-Pad/Down = \`Pad S\`
-D-Pad/Left = \`Pad W\`
-D-Pad/Right = \`Pad E\`
-IR/Up = \`Right Y+\`
-IR/Down = \`Right Y-\`
-IR/Left = \`Right X-\`
-IR/Right = \`Right X+\`
-IR/Relative Input = True
-IR/Recenter = \`Thumb R\`
-Shake/X = \`Button E\` | \`Shoulder R\`
-Shake/Y = \`Button E\` | \`Shoulder R\`
-Shake/Z = \`Button E\` | \`Shoulder R\`
-Extension = Nunchuk
-Nunchuk/Buttons/C = \`Shoulder L\`
-Nunchuk/Buttons/Z = \`Trigger L\`
-Nunchuk/Stick/Up = \`Left Y+\`
-Nunchuk/Stick/Down = \`Left Y-\`
-Nunchuk/Stick/Left = \`Left X-\`
-Nunchuk/Stick/Right = \`Left X+\`
-Nunchuk/Stick/Modifier/Range = 50.
-Nunchuk/Shake/X = \`Thumb L\`
-Nunchuk/Shake/Y = \`Thumb L\`
-Nunchuk/Shake/Z = \`Thumb L\`
-Rumble/Motor = \`Motor L\`|\`Motor R\`
-`;
-  }
-
-  function downloadDolphinProfile(type) {
-    const valid = ['xbox', 'ps4', 'ps3'].includes(type) ? type : 'ps4';
-    const content = generateDolphinWiiIni(valid);
-    const filename =
-      valid === 'xbox'
-        ? 'Wii_Xbox_Controller.ini'
-        : valid === 'ps3'
-          ? 'Wii_PS3_DualShock3.ini'
-          : 'Wii_PS4_DualShock4.ini';
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return filename;
-  }
-
   return {
     PROFILES,
     detectGamepadType,
@@ -346,7 +240,5 @@ Rumble/Motor = \`Motor L\`|\`Motor R\`
     resolveEffectiveType,
     readNormalizedState,
     buildEmulatorJSControls,
-    generateDolphinWiiIni,
-    downloadDolphinProfile,
   };
 })();
