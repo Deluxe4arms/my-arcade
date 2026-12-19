@@ -70,18 +70,29 @@
         <div class="store-stage-card">
           <div class="store-stage-header">
             <div>
-              <span class="eyebrow">MAKE IT A GAME NIGHT · WALK THE STORE TO CHOOSE WHERE TO GO</span>
-              <h2>Welcome to Blockbuster <code>ps4.arcade</code></h2>
+              <span class="eyebrow">3D FIRST-PERSON WALKTHROUGH · WALK THE AISLES TO CHOOSE WHERE TO GO</span>
+              <h2>Blockbuster <code>ps4.arcade</code> — 3D Store Floor</h2>
             </div>
             <div class="store-action-cluster">
-              <span id="store-nearby-badge" class="nearby-pill">Walk up to any aisle or click a shelf to enter</span>
+              <span id="store-nearby-badge" class="nearby-pill">WASD / Arrows / Drag to Look · Click Any 3D Shelf</span>
               <button class="btn btn-primary btn-sm" id="store-enter-btn" disabled>Enter Aisle</button>
-              <button class="btn btn-secondary btn-sm" id="hero-open-launcher">🧾 Checkout ROM / ISO</button>
+              <button class="btn btn-secondary btn-sm" id="store-cam-btn">🎥 3D Overview</button>
+              <button class="btn btn-ghost btn-sm" id="store-lock-btn">🖱️ FPS Look</button>
+              <button class="btn btn-ghost btn-sm" id="store-fs-btn">⛶ Fullscreen</button>
             </div>
           </div>
 
-          <div class="store-canvas-wrap">
-            <canvas id="store-canvas" width="1040" height="560" aria-label="Interactive walkable Blockbuster video game store"></canvas>
+          <div class="store-canvas-wrap store-3d-wrap" id="store-3d-shell">
+            <div id="store-3d-mount" class="store-3d-mount"></div>
+            <canvas id="store-canvas" class="hidden" width="1040" height="560" aria-label="Fallback 2D Blockbuster store"></canvas>
+            <!-- First-Person Crosshair -->
+            <div id="store-crosshair" class="store-crosshair" aria-hidden="true"></div>
+            <!-- Live Corner Mini-Map -->
+            <canvas id="store-minimap" class="store-minimap" width="148" height="124" aria-label="Store floor mini-map"></canvas>
+            <!-- Bottom-Center Floating Blockbuster Ticket Prompt -->
+            <button id="store-floating-prompt" class="store-floating-prompt hidden"></button>
+            <!-- Controls Hint Chip -->
+            <div class="store-controls-chip">WASD: Walk · Drag / Right Stick: Look · Click Shelf or Press E: Enter</div>
           </div>
 
           <div class="store-quick-walk">
@@ -107,6 +118,7 @@
               or drop a local game file right here to boot instantly via WebAssembly.
             </p>
             <div class="hero-actions">
+              <button class="btn btn-primary" id="hero-open-launcher">🧾 Checkout ROM / ISO</button>
               <button class="btn btn-secondary" data-jump-tab="arcade">🕹️ Play Arcade Corner Now</button>
               <button class="btn btn-ghost" data-jump-tab="consoles">📀 Browse All 26 Consoles</button>
             </div>
@@ -446,7 +458,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" crossorigin="anonymous"></script>
   <script src="./controllers.js"></script>
+  <script src="./store3d.js"></script>
   <script src="./store.js"></script>
   <script src="./arcade.js"></script>
   <script src="./app.js"></script>

@@ -486,6 +486,14 @@
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
     copyFlagsBtn: document.getElementById('copy-flags-btn'),
     storeCanvas: document.getElementById('store-canvas'),
+    store3dShell: document.getElementById('store-3d-shell'),
+    store3dMount: document.getElementById('store-3d-mount'),
+    storeMinimap: document.getElementById('store-minimap'),
+    storeCrosshair: document.getElementById('store-crosshair'),
+    storeFloatingPrompt: document.getElementById('store-floating-prompt'),
+    storeCamBtn: document.getElementById('store-cam-btn'),
+    storeLockBtn: document.getElementById('store-lock-btn'),
+    storeFsBtn: document.getElementById('store-fs-btn'),
     storeNearbyBadge: document.getElementById('store-nearby-badge'),
     storeEnterBtn: document.getElementById('store-enter-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
@@ -1350,35 +1358,92 @@
     }
   }
 
-  if (window.PS4BlockbusterStore && el.storeCanvas) {
-    window.PS4BlockbusterStore.init(el.storeCanvas, {
+  function onStoreStatusChange(station) {
+    if (!el.storeNearbyBadge || !el.storeEnterBtn) return;
+    if (station) {
+      el.storeNearbyBadge.textContent = `${station.icon} Looking at ${station.label}`;
+      el.storeNearbyBadge.classList.add('active');
+      el.storeEnterBtn.disabled = false;
+      el.storeEnterBtn.textContent = `Enter: ${station.actionLabel}`;
+      if (el.storeFloatingPrompt) {
+        el.storeFloatingPrompt.textContent = `${station.icon} PRESS E / CLICK — ${station.actionLabel.toUpperCase()}`;
+        el.storeFloatingPrompt.classList.remove('hidden');
+      }
+    } else {
+      el.storeNearbyBadge.textContent = 'WASD / Arrows / Drag to Look · Click Any 3D Shelf';
+      el.storeNearbyBadge.classList.remove('active');
+      el.storeEnterBtn.disabled = true;
+      el.storeEnterBtn.textContent = 'Enter Aisle';
+      if (el.storeFloatingPrompt) {
+        el.storeFloatingPrompt.classList.add('hidden');
+      }
+    }
+  }
+
+  let activeStoreEngine = null;
+  const loaded3D =
+    window.PS4BlockbusterStore3D &&
+    el.store3dMount &&
+    window.PS4BlockbusterStore3D.init(el.store3dMount, el.storeMinimap, {
       onEnterStation: handleStoreEnter,
-      onStatusChange: (station) => {
-        if (!el.storeNearbyBadge || !el.storeEnterBtn) return;
-        if (station) {
-          el.storeNearbyBadge.textContent = `${station.icon} At ${station.label}`;
-          el.storeNearbyBadge.classList.add('active');
-          el.storeEnterBtn.disabled = false;
-          el.storeEnterBtn.textContent = `Enter: ${station.actionLabel}`;
-        } else {
-          el.storeNearbyBadge.textContent = 'Walk up to any aisle or click a shelf to enter';
-          el.storeNearbyBadge.classList.remove('active');
-          el.storeEnterBtn.disabled = true;
-          el.storeEnterBtn.textContent = 'Enter Aisle';
-        }
-      },
+      onStatusChange: onStoreStatusChange,
     });
 
+  if (loaded3D) {
+    activeStoreEngine = window.PS4BlockbusterStore3D;
+  } else if (window.PS4BlockbusterStore && el.storeCanvas) {
+    // Graceful fallback to 2D walkable store if WebGL/Three.js CDN unavailable
+    el.storeCanvas.classList.remove('hidden');
+    if (el.store3dMount) el.store3dMount.classList.add('hidden');
+    if (el.storeCrosshair) el.storeCrosshair.classList.add('hidden');
+    if (el.storeMinimap) el.storeMinimap.classList.add('hidden');
+    if (el.store3dShell) el.store3dShell.classList.remove('store-3d-wrap');
+    window.PS4BlockbusterStore.init(el.storeCanvas, {
+      onEnterStation: handleStoreEnter,
+      onStatusChange: onStoreStatusChange,
+    });
+    activeStoreEngine = window.PS4BlockbusterStore;
+  }
+
+  if (activeStoreEngine) {
     if (el.storeEnterBtn) {
-      el.storeEnterBtn.addEventListener('click', () => {
-        window.PS4BlockbusterStore.triggerNearby();
+      el.storeEnterBtn.addEventListener('click', () => activeStoreEngine.triggerNearby());
+    }
+    if (el.storeFloatingPrompt) {
+      el.storeFloatingPrompt.addEventListener('click', () => activeStoreEngine.triggerNearby());
+    }
+    if (el.storeCamBtn && activeStoreEngine.toggleViewMode) {
+      el.storeCamBtn.addEventListener('click', () => {
+        const mode = activeStoreEngine.toggleViewMode();
+        el.storeCamBtn.textContent = mode === 'overview' ? '👁️ 1st-Person Walk' : '🎥 3D Overview';
+        if (el.storeCrosshair) el.storeCrosshair.classList.toggle('hidden', mode === 'overview');
+      });
+    }
+    if (el.storeLockBtn && activeStoreEngine.requestPointerLock) {
+      el.storeLockBtn.addEventListener('click', () => {
+        activeStoreEngine.requestPointerLock();
+        showToast('FPS Mouse Look active — move mouse to look, ESC to unlock');
+      });
+    }
+    if (el.storeFsBtn && el.store3dShell) {
+      el.storeFsBtn.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (el.store3dShell.requestFullscreen) {
+          el.store3dShell.requestFullscreen().catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (activeStoreEngine.handleResize) setTimeout(() => activeStoreEngine.handleResize(), 80);
       });
     }
 
     document.querySelectorAll('[data-walk-station]').forEach((btn) => {
       btn.addEventListener('click', () => {
         playBeep(480, 0.04, 0.03);
-        window.PS4BlockbusterStore.walkToStation(btn.dataset.walkStation);
+        if (el.storeCamBtn) el.storeCamBtn.textContent = '🎥 3D Overview';
+        if (el.storeCrosshair) el.storeCrosshair.classList.remove('hidden');
+        activeStoreEngine.walkToStation(btn.dataset.walkStation);
       });
     });
   }
