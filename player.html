@@ -19,11 +19,18 @@
       width: 100vw;
       height: 100vh;
     }
-    body.mode-3d #game canvas {
+    body.mode-3d #game canvas,
+    body.gfx-hd #game canvas {
       image-rendering: auto;
     }
-    body.mode-2d #game canvas {
+    body.mode-2d.gfx-native #game canvas {
       image-rendering: pixelated;
+    }
+    body.gfx-hd #game canvas {
+      filter: contrast(1.08) saturate(1.14) brightness(1.03);
+    }
+    body.gfx-ultra #game canvas {
+      filter: url(#hd-sharpen) contrast(1.1) saturate(1.16) brightness(1.04);
     }
     .status-screen {
       position: fixed;
@@ -63,6 +70,14 @@
   </style>
 </head>
 <body>
+  <!-- Lightweight GPU SVG unsharp-mask clarity filter for Ultra-Sharp 4K-style edge enhancement -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="hd-sharpen">
+        <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.25 0 -0.25 2 -0.25 0 -0.25 0" />
+      </filter>
+    </defs>
+  </svg>
   <div id="game"></div>
   <div id="status" class="status-screen">
     <div class="spinner"></div>
@@ -271,13 +286,9 @@
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_AdUrl = '';
 
-      // Only pass safe WebGL canvas shaders (never native CPU/GPU core overrides!)
-      const gfx = config.graphicsMode || 'auto';
-      if (gfx === 'sharp') {
-        window.EJS_defaultOptions = { shader: '2xScaleHQ.glslp' };
-      } else if (gfx === 'crt') {
-        window.EJS_defaultOptions = { shader: 'crt-easymode.glslp' };
-      }
+      // Always lock on maximum WASM-safe WebGL GPU HD upscaling (4xScaleHQ) + GPU clarity pass
+      document.body.classList.add('gfx-ultra');
+      window.EJS_defaultOptions = { shader: '4xScaleHQ.glslp' };
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;

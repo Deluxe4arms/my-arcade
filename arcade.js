@@ -102,8 +102,15 @@ window.PSOmniArcade = (() => {
     currentGame = gameId;
 
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
+    // HiDPI / 4K-sharp backing resolution (up to 2x–3x native display density!)
+    const W = 900;
+    const H = 580;
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const keys = new Set();
     let paused = false;
 

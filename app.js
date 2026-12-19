@@ -149,7 +149,6 @@
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
-    emuGfxSwitch: document.getElementById('emu-gfx-switch'),
     emuSaveLibBtn: document.getElementById('emu-save-lib-btn'),
     emuBiosBtn: document.getElementById('emu-bios-btn'),
     emuBiosInput: document.getElementById('emu-bios-input'),
@@ -614,10 +613,9 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, graphicsMode }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const gfx = graphicsMode || (el.emuGfxSwitch ? el.emuGfxSwitch.value : 'auto') || 'auto';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -625,10 +623,9 @@
       romBlob,
       biosBlob: biosBlob || null,
       biosName: biosName || (biosBlob && biosBlob.name) || null,
-      graphicsMode: gfx,
     };
 
-    // Pass File/Blob + full filename (with extension) + 3D graphics preset
+    // Pass File/Blob + full filename (with extension); player.html locks on 4K HD 4xScaleHQ upscaling
     window.__PS_OMNI_LAUNCH__ = {
       gameName: activeSession.name,
       fileName: activeSession.fileName,
@@ -637,17 +634,15 @@
       romBlob: activeSession.romBlob,
       biosBlob: activeSession.biosBlob,
       biosName: activeSession.biosName,
-      graphicsMode: activeSession.graphicsMode,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
-    if (el.emuGfxSwitch) el.emuGfxSwitch.value = gfx;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=10';
+    iframe.src = './player.html?v=12';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -666,16 +661,6 @@
       const newCore = el.emuCoreSwitch.value;
       showToast(`Switching to ${getConsoleById(newCore).name}…`);
       launchEmulatorSession({ ...activeSession, core: newCore });
-    });
-  }
-
-  if (el.emuGfxSwitch) {
-    el.emuGfxSwitch.addEventListener('change', () => {
-      if (!activeSession) return;
-      const mode = el.emuGfxSwitch.value;
-      const label = mode === 'sharp' ? 'Sharp 2xHQ' : mode === 'crt' ? 'Retro CRT' : 'Auto (Clean)';
-      showToast(`Reloading with ${label} shader…`);
-      launchEmulatorSession({ ...activeSession, graphicsMode: mode });
     });
   }
 

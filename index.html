@@ -329,12 +329,8 @@
         <strong id="emu-game-title">Loading…</strong>
       </div>
       <div class="player-controls">
+        <span class="badge ok" title="4xScaleHQ WebGL GPU Upscaling + Clarity Filter Active">✨ 4K HD</span>
         <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
-        <select id="emu-gfx-switch" class="select-input select-sm" title="WebGL Shader Preset" aria-label="WebGL Shader Preset">
-          <option value="auto">✨ Auto (Clean)</option>
-          <option value="sharp">🔍 Sharp 2xHQ</option>
-          <option value="crt">📺 Retro CRT</option>
-        </select>
         <button class="btn btn-secondary btn-sm" id="emu-save-lib-btn" title="Save this game to Saved Games for 1-click relaunch">💾 Save</button>
         <button class="btn btn-secondary btn-sm" id="emu-bios-btn" title="Attach a console BIOS file (e.g. PS1 scph5501.bin) and reboot">🧩 BIOS</button>
         <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
@@ -377,8 +373,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=10"></script>
-  <script src="./arcade.js?v=10"></script>
-  <script src="./app.js?v=10"></script>
+  <script src="./controllers.js?v=12"></script>
+  <script src="./arcade.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>
