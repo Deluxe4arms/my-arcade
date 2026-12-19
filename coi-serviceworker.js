@@ -9,12 +9,15 @@ if (typeof window === 'undefined') {
       return;
     }
 
+    const fetchReq =
+      request.mode === 'navigate' || /\.(html|css|js)(\?|$)/i.test(request.url)
+        ? new Request(request, { cache: 'no-cache' })
+        : request;
+
     event.respondWith(
-      fetch(request)
+      fetch(fetchReq)
         .then((response) => {
-          if (response.status === 0) {
-            return response;
-          }
+          if (response.status === 0) return response;
           const newHeaders = new Headers(response.headers);
           newHeaders.set('Cross-Origin-Embedder-Policy', 'credentialless');
           newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
@@ -25,10 +28,7 @@ if (typeof window === 'undefined') {
             headers: newHeaders,
           });
         })
-        .catch((err) => {
-          console.error('[COI SW] Fetch failed:', err);
-          return fetch(request);
-        })
+        .catch(() => fetch(request))
     );
   });
 } else {
@@ -36,7 +36,7 @@ if (typeof window === 'undefined') {
     if (window.crossOriginIsolated) return;
     if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
 
-    const reloadedKey = 'ps_omni_coi_reloaded';
+    const reloadedKey = 'ps4_arcade_coi_reloaded';
     navigator.serviceWorker
       .register('./coi-serviceworker.js')
       .then((registration) => {
@@ -56,8 +56,6 @@ if (typeof window === 'undefined') {
           window.location.reload();
         }
       })
-      .catch((err) => {
-        console.warn('[COI] Service worker registration skipped:', err);
-      });
+      .catch((err) => console.warn('[COI] Service worker skipped:', err));
   })();
 }

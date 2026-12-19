@@ -1,380 +1,44 @@
-/* ps4.arcade — Multi-Console Browser Emulator & Arcade */
+/* ps4.arcade — Clean, Fast Multi-Console Browser Emulator */
 (() => {
   'use strict';
 
-  /* =========================================================
-     1. SUPPORTED CONSOLES CATALOG (24 EmulatorJS Cores)
-     ========================================================= */
   const CONSOLES = [
-    {
-      id: 'psx',
-      name: 'PlayStation 1',
-      short: 'PS1',
-      maker: 'Sony',
-      cat: 'playstation',
-      icon: '🎮',
-      color: 'linear-gradient(135deg, #00439c, #0070d1)',
-      exts: ['.chd', '.pbp', '.bin', '.cue', '.iso', '.img', '.mdf'],
-      biosHint: 'Optional PS1 BIOS (e.g. scph5501.bin) improves compatibility for some discs.',
-      featured: true,
-    },
-    {
-      id: 'psp',
-      name: 'PlayStation Portable',
-      short: 'PSP',
-      maker: 'Sony',
-      cat: 'playstation',
-      icon: '🕹️',
-      color: 'linear-gradient(135deg, #0b1e4a, #2472fc)',
-      exts: ['.cso', '.iso', '.pbp'],
-      biosHint: 'Uses PPSSPP WebAssembly core. Requires HTTPS (GitHub Pages) for multi-threading.',
-      featured: true,
-    },
-    {
-      id: 'wii',
-      name: 'Nintendo Wii (WebGPU + Controller Fix)',
-      short: 'WII',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🎯',
-      color: 'linear-gradient(135deg, #0096c7, #48cae4)',
-      exts: ['.wbfs', '.rvz', '.iso', '.wad'],
-      biosHint: 'Opens Wii / GC Hub with Live WebGPU Checker, Linux Chrome flag fix & Xbox/PS4/PS3 mapper.',
-      featured: true,
-      externalHubTab: 'wii-controllers',
-    },
-    {
-      id: 'gamecube',
-      name: 'Nintendo GameCube (WebGPU)',
-      short: 'GC',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🟣',
-      color: 'linear-gradient(135deg, #5e35b1, #7e57c2)',
-      exts: ['.gcm', '.rvz', '.ciso', '.iso'],
-      biosHint: 'Opens Wii / GC Hub with Live WebGPU Checker & Linux Chrome flag fix.',
-      featured: true,
-      externalHubTab: 'wii-controllers',
-    },
-    {
-      id: 'n64',
-      name: 'Nintendo 64',
-      short: 'N64',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '⭐',
-      color: 'linear-gradient(135deg, #1b5e20, #2e7d32)',
-      exts: ['.z64', '.n64', '.v64'],
-      biosHint: 'No BIOS required. Analog stick and DualShock/Xbox controllers work great.',
-      featured: true,
-    },
-    {
-      id: 'nds',
-      name: 'Nintendo DS',
-      short: 'NDS',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '📱',
-      color: 'linear-gradient(135deg, #283593, #5c6bc0)',
-      exts: ['.nds'],
-      biosHint: 'Touch screen works with mouse click or mobile touch.',
-      featured: true,
-    },
-    {
-      id: 'gba',
-      name: 'Game Boy Advance',
-      short: 'GBA',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '👾',
-      color: 'linear-gradient(135deg, #4a148c, #7b1fa2)',
-      exts: ['.gba'],
-      biosHint: 'No BIOS required. Fast performance on all devices.',
-      featured: true,
-    },
-    {
-      id: 'snes',
-      name: 'Super Nintendo',
-      short: 'SNES',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🍄',
-      color: 'linear-gradient(135deg, #512da8, #7e57c2)',
-      exts: ['.sfc', '.smc', '.fig', '.swc'],
-      biosHint: 'No BIOS required.',
-      featured: true,
-    },
-    {
-      id: 'nes',
-      name: 'Nintendo Entertainment System',
-      short: 'NES',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🎯',
-      color: 'linear-gradient(135deg, #b71c1c, #e53935)',
-      exts: ['.nes', '.fds', '.unif'],
-      biosHint: 'No BIOS required for standard .nes files.',
-    },
-    {
-      id: 'gb',
-      name: 'Game Boy / Color',
-      short: 'GB / GBC',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🔋',
-      color: 'linear-gradient(135deg, #00695c, #26a69a)',
-      exts: ['.gbc', '.gb'],
-      biosHint: 'Supports both classic Game Boy and Game Boy Color cartridges.',
-    },
-    {
-      id: 'vb',
-      name: 'Virtual Boy',
-      short: 'VB',
-      maker: 'Nintendo',
-      cat: 'nintendo',
-      icon: '🥽',
-      color: 'linear-gradient(135deg, #880e4f, #d81b60)',
-      exts: ['.vb', '.vboy'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'segaMD',
-      name: 'Sega Genesis / Mega Drive',
-      short: 'GENESIS',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '💨',
-      color: 'linear-gradient(135deg, #0d47a1, #1976d2)',
-      exts: ['.md', '.gen', '.smd'],
-      biosHint: 'No BIOS required.',
-      featured: true,
-    },
-    {
-      id: 'segaSaturn',
-      name: 'Sega Saturn',
-      short: 'SATURN',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '🪐',
-      color: 'linear-gradient(135deg, #1a237e, #3949ab)',
-      exts: ['.chd', '.cue', '.iso', '.bin'],
-      biosHint: 'Recommended to load a Sega Saturn BIOS file for best compatibility.',
-    },
-    {
-      id: 'segaCD',
-      name: 'Sega CD',
-      short: 'SEGA CD',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '💿',
-      color: 'linear-gradient(135deg, #004d40, #00897b)',
-      exts: ['.chd', '.cue', '.iso', '.bin'],
-      biosHint: 'Sega CD BIOS is typically required to boot discs.',
-    },
-    {
-      id: 'sega32x',
-      name: 'Sega 32X',
-      short: '32X',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '⚡',
-      color: 'linear-gradient(135deg, #263238, #455a64)',
-      exts: ['.32x'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'segaMS',
-      name: 'Sega Master System',
-      short: 'SMS',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '📺',
-      color: 'linear-gradient(135deg, #1565c0, #42a5f5)',
-      exts: ['.sms'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'segaGG',
-      name: 'Sega Game Gear',
-      short: 'GG',
-      maker: 'Sega',
-      cat: 'sega',
-      icon: '🎛️',
-      color: 'linear-gradient(135deg, #37474f, #607d8b)',
-      exts: ['.gg'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'arcade',
-      name: 'Arcade (FinalBurn Neo)',
-      short: 'ARCADE',
-      maker: 'Arcade',
-      cat: 'arcade',
-      icon: '🕹️',
-      color: 'linear-gradient(135deg, #e65100, #fb8c00)',
-      exts: ['.zip'],
-      biosHint: 'Supports Neo Geo, CPS1/2/3 & classic arcade ZIP ROMsets.',
-      featured: true,
-    },
-    {
-      id: 'mame2003',
-      name: 'MAME 2003',
-      short: 'MAME',
-      maker: 'Arcade',
-      cat: 'arcade',
-      icon: '👾',
-      color: 'linear-gradient(135deg, #bf360c, #ff7043)',
-      exts: ['.zip'],
-      biosHint: 'Classic MAME 0.78 arcade ROMsets (.zip).',
-    },
-    {
-      id: 'pce',
-      name: 'PC Engine / TurboGrafx-16',
-      short: 'PCE',
-      maker: 'NEC',
-      cat: 'retro',
-      icon: '🚀',
-      color: 'linear-gradient(135deg, #311b92, #673ab7)',
-      exts: ['.pce', '.sgx'],
-      biosHint: 'No BIOS required for HuCard (.pce) games.',
-    },
-    {
-      id: 'atari2600',
-      name: 'Atari 2600',
-      short: '2600',
-      maker: 'Atari',
-      cat: 'retro',
-      icon: '🛸',
-      color: 'linear-gradient(135deg, #4e342e, #8d6e63)',
-      exts: ['.a26'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'atari7800',
-      name: 'Atari 7800',
-      short: '7800',
-      maker: 'Atari',
-      cat: 'retro',
-      icon: '☄️',
-      color: 'linear-gradient(135deg, #3e2723, #6d4c41)',
-      exts: ['.a78'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'lynx',
-      name: 'Atari Lynx',
-      short: 'LYNX',
-      maker: 'Atari',
-      cat: 'retro',
-      icon: '🐱',
-      color: 'linear-gradient(135deg, #212121, #616161)',
-      exts: ['.lnx'],
-      biosHint: 'Optional lynxboot.img BIOS.',
-    },
-    {
-      id: 'jaguar',
-      name: 'Atari Jaguar',
-      short: 'JAGUAR',
-      maker: 'Atari',
-      cat: 'retro',
-      icon: '🐆',
-      color: 'linear-gradient(135deg, #8e0000, #c62828)',
-      exts: ['.j64', '.jag'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'ngp',
-      name: 'Neo Geo Pocket / Color',
-      short: 'NGP',
-      maker: 'SNK',
-      cat: 'retro',
-      icon: '💎',
-      color: 'linear-gradient(135deg, #006064, #00acc1)',
-      exts: ['.ngp', '.ngc'],
-      biosHint: 'No BIOS required.',
-    },
-    {
-      id: 'ws',
-      name: 'WonderSwan / Color',
-      short: 'WS',
-      maker: 'Bandai',
-      cat: 'retro',
-      icon: '🦢',
-      color: 'linear-gradient(135deg, #01579b, #039be5)',
-      exts: ['.ws', '.wsc'],
-      biosHint: 'No BIOS required.',
-    },
+    { id: 'psx', name: 'PlayStation 1', short: 'PS1', maker: 'Sony', cat: 'playstation', icon: '🎮', color: '#0050b8', exts: ['.chd', '.pbp', '.bin', '.cue', '.iso', '.img'], biosHint: 'Optional PS1 BIOS improves compatibility.', popular: true },
+    { id: 'psp', name: 'PlayStation Portable', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.cso', '.iso', '.pbp'], biosHint: 'PPSSPP WebAssembly core (multi-threaded on HTTPS).', popular: true },
+    { id: 'n64', name: 'Nintendo 64', short: 'N64', maker: 'Nintendo', cat: 'nintendo', icon: '⭐', color: '#217346', exts: ['.z64', '.n64', '.v64'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'nds', name: 'Nintendo DS', short: 'NDS', maker: 'Nintendo', cat: 'nintendo', icon: '📱', color: '#3f51b5', exts: ['.nds'], biosHint: 'Touch screen works with mouse or touch.', popular: true },
+    { id: 'gba', name: 'Game Boy Advance', short: 'GBA', maker: 'Nintendo', cat: 'nintendo', icon: '👾', color: '#6a1b9a', exts: ['.gba'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'snes', name: 'Super Nintendo', short: 'SNES', maker: 'Nintendo', cat: 'nintendo', icon: '🍄', color: '#5e35b1', exts: ['.sfc', '.smc'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'nes', name: 'NES', short: 'NES', maker: 'Nintendo', cat: 'nintendo', icon: '🎯', color: '#c62828', exts: ['.nes', '.fds'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'gb', name: 'Game Boy / Color', short: 'GBC', maker: 'Nintendo', cat: 'nintendo', icon: '🔋', color: '#00796b', exts: ['.gbc', '.gb'], biosHint: 'Supports GB & GBC.' },
+    { id: 'vb', name: 'Virtual Boy', short: 'VB', maker: 'Nintendo', cat: 'nintendo', icon: '🥽', color: '#ad1457', exts: ['.vb', '.vboy'], biosHint: 'No BIOS required.' },
+    { id: 'segaMD', name: 'Sega Genesis', short: 'GENESIS', maker: 'Sega', cat: 'sega', icon: '💨', color: '#1565c0', exts: ['.md', '.gen', '.smd'], biosHint: 'No BIOS required.', popular: true },
+    { id: 'segaSaturn', name: 'Sega Saturn', short: 'SATURN', maker: 'Sega', cat: 'sega', icon: '🪐', color: '#283593', exts: ['.chd', '.cue', '.iso'], biosHint: 'Saturn BIOS recommended.' },
+    { id: 'segaCD', name: 'Sega CD', short: 'SEGA CD', maker: 'Sega', cat: 'sega', icon: '💿', color: '#00695c', exts: ['.chd', '.cue', '.iso'], biosHint: 'Sega CD BIOS typically required.' },
+    { id: 'sega32x', name: 'Sega 32X', short: '32X', maker: 'Sega', cat: 'sega', icon: '⚡', color: '#455a64', exts: ['.32x'], biosHint: 'No BIOS required.' },
+    { id: 'segaMS', name: 'Master System', short: 'SMS', maker: 'Sega', cat: 'sega', icon: '📺', color: '#1976d2', exts: ['.sms'], biosHint: 'No BIOS required.' },
+    { id: 'segaGG', name: 'Game Gear', short: 'GG', maker: 'Sega', cat: 'sega', icon: '🎛️', color: '#546e7a', exts: ['.gg'], biosHint: 'No BIOS required.' },
+    { id: 'arcade', name: 'Arcade (FBNeo)', short: 'ARCADE', maker: 'Arcade', cat: 'arcade', icon: '🕹️', color: '#e65100', exts: ['.zip'], biosHint: 'Neo Geo, CPS1/2/3 & arcade ZIP ROMsets.', popular: true },
+    { id: 'mame2003', name: 'MAME 2003', short: 'MAME', maker: 'Arcade', cat: 'arcade', icon: '👾', color: '#d84315', exts: ['.zip'], biosHint: 'MAME 0.78 arcade ZIP ROMsets.' },
+    { id: 'pce', name: 'PC Engine / TG-16', short: 'PCE', maker: 'NEC', cat: 'retro', icon: '🚀', color: '#4527a0', exts: ['.pce', '.sgx'], biosHint: 'No BIOS required.' },
+    { id: 'atari2600', name: 'Atari 2600', short: '2600', maker: 'Atari', cat: 'retro', icon: '🛸', color: '#6d4c41', exts: ['.a26'], biosHint: 'No BIOS required.' },
+    { id: 'atari7800', name: 'Atari 7800', short: '7800', maker: 'Atari', cat: 'retro', icon: '☄️', color: '#5d4037', exts: ['.a78'], biosHint: 'No BIOS required.' },
+    { id: 'lynx', name: 'Atari Lynx', short: 'LYNX', maker: 'Atari', cat: 'retro', icon: '🐱', color: '#424242', exts: ['.lnx'], biosHint: 'Optional lynxboot.img BIOS.' },
+    { id: 'jaguar', name: 'Atari Jaguar', short: 'JAGUAR', maker: 'Atari', cat: 'retro', icon: '🐆', color: '#b71c1c', exts: ['.j64', '.jag'], biosHint: 'No BIOS required.' },
+    { id: 'ngp', name: 'Neo Geo Pocket', short: 'NGP', maker: 'SNK', cat: 'retro', icon: '💎', color: '#00838f', exts: ['.ngp', '.ngc'], biosHint: 'No BIOS required.' },
+    { id: 'ws', name: 'WonderSwan', short: 'WS', maker: 'Bandai', cat: 'retro', icon: '🦢', color: '#0277bd', exts: ['.ws', '.wsc'], biosHint: 'No BIOS required.' },
   ];
 
-  // Unambiguous extension -> core mapping
   const EXT_MAP = {
-    '.cso': 'psp',
-    '.pbp': 'psx',
-    '.chd': 'psx',
-    '.iso': 'psx',
-    '.cue': 'psx',
-    '.img': 'psx',
-    '.z64': 'n64',
-    '.n64': 'n64',
-    '.v64': 'n64',
-    '.nds': 'nds',
-    '.gba': 'gba',
-    '.gbc': 'gb',
-    '.gb': 'gb',
-    '.sfc': 'snes',
-    '.smc': 'snes',
-    '.nes': 'nes',
-    '.fds': 'nes',
-    '.vb': 'vb',
-    '.md': 'segaMD',
-    '.gen': 'segaMD',
-    '.smd': 'segaMD',
-    '.32x': 'sega32x',
-    '.sms': 'segaMS',
-    '.gg': 'segaGG',
-    '.zip': 'arcade',
-    '.pce': 'pce',
-    '.a26': 'atari2600',
-    '.a78': 'atari7800',
-    '.lnx': 'lynx',
-    '.j64': 'jaguar',
-    '.jag': 'jaguar',
-    '.ngp': 'ngp',
-    '.ngc': 'ngp',
-    '.ws': 'ws',
-    '.wsc': 'ws',
+    '.cso': 'psp', '.pbp': 'psx', '.chd': 'psx', '.iso': 'psx', '.cue': 'psx', '.img': 'psx',
+    '.z64': 'n64', '.n64': 'n64', '.v64': 'n64', '.nds': 'nds', '.gba': 'gba', '.gbc': 'gb', '.gb': 'gb',
+    '.sfc': 'snes', '.smc': 'snes', '.nes': 'nes', '.fds': 'nes', '.vb': 'vb',
+    '.md': 'segaMD', '.gen': 'segaMD', '.smd': 'segaMD', '.32x': 'sega32x', '.sms': 'segaMS', '.gg': 'segaGG',
+    '.zip': 'arcade', '.pce': 'pce', '.a26': 'atari2600', '.a78': 'atari7800', '.lnx': 'lynx',
+    '.j64': 'jaguar', '.jag': 'jaguar', '.ngp': 'ngp', '.ngc': 'ngp', '.ws': 'ws', '.wsc': 'ws',
   };
 
-  /* =========================================================
-     2. SUBTLE PS4-STYLE WEB AUDIO UI SOUNDS
-     ========================================================= */
-  let soundEnabled = true;
-  let audioCtx = null;
-
-  function playBeep(freq = 520, duration = 0.055, vol = 0.04) {
-    if (!soundEnabled) return;
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, audioCtx.currentTime + duration);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {
-      // Ignore autoplay errors
-    }
-  }
-
-  /* =========================================================
-     3. LOCAL INDEXEDDB LIBRARY (PRIVATE BROWSER STORAGE)
-     ========================================================= */
+  /* IndexedDB Local Library */
   const DB_NAME = 'PS4ArcadeLibraryDB';
   const STORE_NAME = 'games';
 
@@ -382,9 +46,8 @@
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+          req.result.createObjectStore(STORE_NAME, { keyPath: 'id' });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -395,8 +58,7 @@
   async function dbGetAll() {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).getAll();
+      const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
     });
@@ -432,13 +94,14 @@
     });
   }
 
-  /* =========================================================
-     4. DOM REFERENCES & STATE
-     ========================================================= */
+  /* DOM References */
   const el = {
     tabs: document.querySelectorAll('.tab-btn'),
     views: document.querySelectorAll('.view'),
-    homeRibbon: document.getElementById('home-ribbon'),
+    popularGrid: document.getElementById('popular-grid'),
+    homeArcadeGrid: document.getElementById('home-arcade-grid'),
+    homeSavedWrap: document.getElementById('home-saved-wrap'),
+    homeSavedRow: document.getElementById('home-saved-row'),
     consoleGrid: document.getElementById('console-grid'),
     consoleSearch: document.getElementById('console-search'),
     categoryPills: document.querySelectorAll('#category-pills .pill'),
@@ -451,8 +114,6 @@
     heroOpenLauncher: document.getElementById('hero-open-launcher'),
     libraryAddBtn: document.getElementById('library-add-btn'),
     libraryClearBtn: document.getElementById('library-clear-btn'),
-    soundToggle: document.getElementById('sound-toggle'),
-    clock: document.getElementById('clock'),
     sabPill: document.getElementById('sab-pill'),
     sabText: document.getElementById('sab-text'),
     gamepadPill: document.getElementById('gamepad-pill'),
@@ -480,22 +141,9 @@
     wiiIrCursor: document.getElementById('wii-ir-cursor'),
     wiiShakeBanner: document.getElementById('wii-shake-banner'),
     webgpuStatusBadge: document.getElementById('webgpu-status-badge'),
-    webgpuStatusTitle: document.getElementById('webgpu-status-title'),
     webgpuStatusDesc: document.getElementById('webgpu-status-desc'),
     linuxWebgpuFix: document.getElementById('linux-webgpu-fix'),
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
-    copyFlagsBtn: document.getElementById('copy-flags-btn'),
-    storeCanvas: document.getElementById('store-canvas'),
-    store3dShell: document.getElementById('store-3d-shell'),
-    store3dMount: document.getElementById('store-3d-mount'),
-    storeMinimap: document.getElementById('store-minimap'),
-    storeCrosshair: document.getElementById('store-crosshair'),
-    storeFloatingPrompt: document.getElementById('store-floating-prompt'),
-    storeCamBtn: document.getElementById('store-cam-btn'),
-    storeLockBtn: document.getElementById('store-lock-btn'),
-    storeFsBtn: document.getElementById('store-fs-btn'),
-    storeNearbyBadge: document.getElementById('store-nearby-badge'),
-    storeEnterBtn: document.getElementById('store-enter-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuGameTitle: document.getElementById('emu-game-title'),
@@ -518,7 +166,6 @@
   let selectedBiosFile = null;
   let activeBlobUrls = [];
   let activeArcadeId = null;
-  let focusedTileIndex = 0;
   let toastTimer = null;
 
   function showToast(msg) {
@@ -531,12 +178,8 @@
   function formatBytes(bytes) {
     if (!bytes) return '0 B';
     const units = ['B', 'KB', 'MB', 'GB'];
-    let i = 0;
-    let n = bytes;
-    while (n >= 1024 && i < units.length - 1) {
-      n /= 1024;
-      i++;
-    }
+    let i = 0, n = bytes;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
     return `${n.toFixed(i >= 2 ? 1 : 0)} ${units[i]}`;
   }
 
@@ -550,26 +193,19 @@
   }
 
   function detectCoreFromFilename(filename) {
-    const lower = filename.toLowerCase();
+    const lower = (filename || '').toLowerCase();
     const dot = lower.lastIndexOf('.');
-    if (dot === -1) return null;
-    const ext = lower.slice(dot);
-    return EXT_MAP[ext] || null;
+    return dot === -1 ? null : EXT_MAP[lower.slice(dot)] || null;
   }
 
-  /* =========================================================
-     5. NAVIGATION & VIEWS
-     ========================================================= */
+  /* Navigation */
   function switchTab(tabId) {
-    playBeep(480, 0.045, 0.03);
     el.tabs.forEach((btn) => {
       const active = btn.dataset.tab === tabId;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-    el.views.forEach((view) => {
-      view.classList.toggle('active', view.id === `view-${tabId}`);
-    });
+    el.views.forEach((view) => view.classList.toggle('active', view.id === `view-${tabId}`));
     if (tabId === 'library') renderLibrary();
     if (tabId === 'arcade') renderArcadeCards();
   }
@@ -579,69 +215,22 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
   });
 
-  /* =========================================================
-     6. RENDERING: HOME RIBBON, CONSOLES, ARCADE, LIBRARY
-     ========================================================= */
-  function renderHomeRibbon() {
-    const tiles = [
-      {
-        tag: 'LOAD ANY GAME',
-        icon: '💿',
-        title: 'Load ROM / ISO',
-        sub: '24+ systems supported',
-        bg: 'linear-gradient(145deg, #0070d1, #003b95)',
-        onClick: () => openLauncherModal('psx'),
-      },
-      ...window.PSOmniArcade.GAMES.map((g) => ({
-        tag: 'PLAY NOW',
-        icon: g.icon,
-        title: g.title,
-        sub: g.tag,
-        bg: g.gradient,
-        onClick: () => launchArcadeGame(g.id),
-      })),
-      ...CONSOLES.filter((c) => c.featured).map((c) => ({
-        tag: c.maker,
-        icon: c.icon,
-        title: c.name,
-        sub: c.exts.slice(0, 3).join(' '),
-        bg: c.color,
-        onClick: () => (c.externalHubTab ? switchTab(c.externalHubTab) : openLauncherModal(c.id)),
-      })),
-    ];
-
-    el.homeRibbon.innerHTML = '';
-    tiles.forEach((t, idx) => {
+  /* Rendering */
+  function renderPopular() {
+    el.popularGrid.innerHTML = '';
+    CONSOLES.filter((c) => c.popular).forEach((c) => {
       const btn = document.createElement('button');
-      btn.className = 'xmb-tile' + (idx === focusedTileIndex ? ' focused' : '');
-      btn.style.background = t.bg;
+      btn.className = 'pop-card';
       btn.innerHTML = `
-        <span class="tile-tag">${t.tag}</span>
-        <div class="tile-art">${t.icon}</div>
+        <div class="pop-icon" style="background:${c.color}">${c.icon}</div>
         <div>
-          <div class="tile-title">${t.title}</div>
-          <div class="tile-sub">${t.sub}</div>
+          <div class="pop-name">${c.name}</div>
+          <div class="pop-ext">${c.exts.slice(0, 3).join(' ')}</div>
         </div>
       `;
-      btn.addEventListener('mouseenter', () => {
-        setFocusedTile(idx, false);
-      });
-      btn.addEventListener('click', () => {
-        playBeep(660, 0.07, 0.045);
-        t.onClick();
-      });
-      el.homeRibbon.appendChild(btn);
+      btn.addEventListener('click', () => openLauncherModal(c.id));
+      el.popularGrid.appendChild(btn);
     });
-  }
-
-  function setFocusedTile(index, scrollIntoView = true) {
-    const tiles = el.homeRibbon.querySelectorAll('.xmb-tile');
-    if (!tiles.length) return;
-    focusedTileIndex = Math.max(0, Math.min(tiles.length - 1, index));
-    tiles.forEach((t, i) => t.classList.toggle('focused', i === focusedTileIndex));
-    if (scrollIntoView) {
-      tiles[focusedTileIndex].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
   }
 
   function renderConsoles() {
@@ -661,7 +250,7 @@
     el.consoleGrid.innerHTML = '';
 
     if (!list.length) {
-      el.consoleGrid.innerHTML = `<div class="empty-state"><h3>No matching consoles</h3><p>Try searching for PS1, PSP, N64, GBA, SNES, Sega, or Arcade.</p></div>`;
+      el.consoleGrid.innerHTML = `<div class="empty-state"><h3>No matching consoles</h3><p>Try PS1, PSP, N64, GBA, SNES, Genesis, or Arcade.</p></div>`;
       return;
     }
 
@@ -674,57 +263,43 @@
           <div class="console-icon" style="background:${c.color}">${c.icon}</div>
           <span class="badge">${c.short}</span>
         </div>
-        <div>
-          <div class="console-maker">${c.maker}</div>
-          <h3>${c.name}</h3>
-          <div class="console-exts">${c.exts.join(' · ')}</div>
-        </div>
-        <div class="console-note">${c.biosHint}</div>
+        <h3>${c.name}</h3>
+        <div class="console-exts">${c.exts.join(' · ')}</div>
       `;
-      const open = () => {
-        playBeep(620, 0.06, 0.04);
-        if (c.externalHubTab) {
-          switchTab(c.externalHubTab);
-        } else {
-          openLauncherModal(c.id);
-        }
-      };
-      card.addEventListener('click', open);
+      card.addEventListener('click', () => openLauncherModal(c.id));
       card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLauncherModal(c.id); }
       });
       el.consoleGrid.appendChild(card);
     });
   }
 
+  function buildArcadeCard(g) {
+    const best = window.PSOmniArcade.getBest(g.id);
+    const card = document.createElement('article');
+    card.className = 'arcade-card';
+    card.innerHTML = `
+      <div class="arcade-banner" style="background:${g.gradient}">${g.icon}</div>
+      <div class="arcade-body">
+        <div class="arcade-meta-row">
+          <span>${g.tag}</span>
+          <span>Best: ${best}</span>
+        </div>
+        <h3>${g.title}</h3>
+        <p>${g.desc}</p>
+        <button class="btn btn-primary btn-sm" data-play-arcade="${g.id}">▶ Play</button>
+      </div>
+    `;
+    card.querySelector('[data-play-arcade]').addEventListener('click', () => launchArcadeGame(g.id));
+    return card;
+  }
+
   function renderArcadeCards() {
     el.arcadeGrid.innerHTML = '';
+    el.homeArcadeGrid.innerHTML = '';
     window.PSOmniArcade.GAMES.forEach((g) => {
-      const best = window.PSOmniArcade.getBest(g.id);
-      const card = document.createElement('article');
-      card.className = 'arcade-card';
-      card.innerHTML = `
-        <div class="arcade-banner" style="background:${g.gradient}">${g.icon}</div>
-        <div class="arcade-body">
-          <div class="arcade-meta-row">
-            <span>${g.tag}</span>
-            <span>Best Score: <strong>${best}</strong></span>
-          </div>
-          <h3>${g.title}</h3>
-          <p>${g.desc}</p>
-          <button class="btn btn-primary" data-play-arcade="${g.id}">
-            <span class="btn-glyph">✕</span> Play Now
-          </button>
-        </div>
-      `;
-      card.querySelector('[data-play-arcade]').addEventListener('click', () => {
-        playBeep(700, 0.07, 0.045);
-        launchArcadeGame(g.id);
-      });
-      el.arcadeGrid.appendChild(card);
+      el.arcadeGrid.appendChild(buildArcadeCard(g));
+      el.homeArcadeGrid.appendChild(buildArcadeCard(g));
     });
   }
 
@@ -734,13 +309,34 @@
       games.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
       el.libraryCountBadge.textContent = String(games.length);
       el.libraryGrid.innerHTML = '';
+      el.homeSavedRow.innerHTML = '';
 
-      if (!games.length) {
+      if (games.length) {
+        el.homeSavedWrap.classList.remove('hidden');
+        games.slice(0, 4).forEach((item) => {
+          const c = getConsoleById(item.core);
+          const card = document.createElement('div');
+          card.className = 'lib-card';
+          card.innerHTML = `
+            <div class="lib-card-head">
+              <span class="player-badge" style="background:${c.color}">${c.short}</span>
+              <span class="lib-meta">${formatBytes(item.size)}</span>
+            </div>
+            <h4>${item.name}</h4>
+            <button class="btn btn-primary btn-sm">▶ Play</button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            launchEmulatorSession({ name: item.name, core: item.core, romBlob: item.romBlob, biosBlob: item.biosBlob || null });
+          });
+          el.homeSavedRow.appendChild(card);
+        });
+      } else {
+        el.homeSavedWrap.classList.add('hidden');
         el.libraryGrid.innerHTML = `
           <div class="empty-state">
-            <h3>Your Local Library is Empty</h3>
-            <p>When you load a ROM or ISO file, check "Save game to My Local Library" to keep it ready here for 1-click launching. Everything stays privately in your own browser.</p>
-            <button class="btn btn-primary" id="empty-add-btn">+ Load &amp; Save a Game</button>
+            <h3>No Saved Games Yet</h3>
+            <p>When launching a ROM or ISO, check "Save to Saved Games" to keep it ready here for 1-click launching.</p>
+            <button class="btn btn-primary" id="empty-add-btn">+ Add a Game</button>
           </div>
         `;
         const btn = document.getElementById('empty-add-btn');
@@ -758,23 +354,18 @@
             <span class="lib-meta">${formatBytes(item.size)}</span>
           </div>
           <h4>${item.name}</h4>
-          <div class="lib-meta">${c.name}${item.biosBlob ? ' · Includes BIOS' : ''}</div>
+          <div class="lib-meta">${c.name}${item.biosBlob ? ' · +BIOS' : ''}</div>
           <div class="lib-actions">
-            <button class="btn btn-primary btn-sm" data-launch-lib="${item.id}">✕ Play</button>
+            <button class="btn btn-primary btn-sm" data-launch-lib="${item.id}">▶ Play</button>
             <button class="btn btn-danger-ghost btn-sm" data-del-lib="${item.id}">Delete</button>
           </div>
         `;
         card.querySelector('[data-launch-lib]').addEventListener('click', () => {
-          launchEmulatorSession({
-            name: item.name,
-            core: item.core,
-            romBlob: item.romBlob,
-            biosBlob: item.biosBlob || null,
-          });
+          launchEmulatorSession({ name: item.name, core: item.core, romBlob: item.romBlob, biosBlob: item.biosBlob || null });
         });
         card.querySelector('[data-del-lib]').addEventListener('click', async () => {
           await dbDelete(item.id);
-          showToast(`Removed "${item.name}" from local library`);
+          showToast(`Removed "${item.name}"`);
           renderLibrary();
         });
         el.libraryGrid.appendChild(card);
@@ -784,12 +375,10 @@
     }
   }
 
-  /* =========================================================
-     7. LAUNCHER MODAL & EMULATORJS BOOT
-     ========================================================= */
+  /* Launcher Modal & EmulatorJS */
   function populateCoreSelect() {
     el.coreSelect.innerHTML = '';
-    CONSOLES.filter((c) => !c.externalHubTab).forEach((c) => {
+    CONSOLES.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.textContent = `${c.name} (${c.short}) — ${c.exts.join(', ')}`;
@@ -799,7 +388,7 @@
 
   function updateCoreHint() {
     const c = getConsoleById(el.coreSelect.value);
-    el.coreHint.textContent = `${c.biosHint} Supported extensions: ${c.exts.join(', ')}`;
+    el.coreHint.textContent = `${c.biosHint} Extensions: ${c.exts.join(', ')}`;
   }
 
   function openLauncherModal(defaultCore = 'psx', checkSave = false, preloadedFile = null) {
@@ -807,7 +396,7 @@
     selectedBiosFile = null;
     el.romFileInput.value = '';
     el.biosFileInput.value = '';
-    el.biosFileLabel.textContent = 'Optional: Select BIOS file (e.g. scph5501.bin)';
+    el.biosFileLabel.textContent = 'Optional: Select BIOS file';
     el.saveToLibraryCheck.checked = checkSave;
 
     let chosenCore = defaultCore;
@@ -815,7 +404,7 @@
       const detected = detectCoreFromFilename(preloadedFile.name);
       if (detected) chosenCore = detected;
       el.romFileLabel.textContent = preloadedFile.name;
-      el.romFileMeta.textContent = `${formatBytes(preloadedFile.size)} · Ready to launch locally`;
+      el.romFileMeta.textContent = `${formatBytes(preloadedFile.size)} · Ready to play`;
       el.launchGameBtn.disabled = false;
     } else {
       el.romFileLabel.textContent = 'Click to choose a game file or drag it here';
@@ -829,7 +418,7 @@
     }
     const c = getConsoleById(chosenCore);
     el.launcherEyebrow.textContent = `${c.maker.toUpperCase()} · ${c.short}`;
-    el.launcherTitle.textContent = `Launch ${c.name} Game`;
+    el.launcherTitle.textContent = `Launch ${c.name}`;
     updateCoreHint();
     el.launcherModal.classList.remove('hidden');
   }
@@ -846,7 +435,7 @@
   el.coreSelect.addEventListener('change', () => {
     const c = getConsoleById(el.coreSelect.value);
     el.launcherEyebrow.textContent = `${c.maker.toUpperCase()} · ${c.short}`;
-    el.launcherTitle.textContent = `Launch ${c.name} Game`;
+    el.launcherTitle.textContent = `Launch ${c.name}`;
     updateCoreHint();
   });
 
@@ -855,38 +444,40 @@
     if (!file) return;
     if (isWiiOrGameCubeFile(file.name)) {
       closeModal('launcher-modal');
-      switchTab('wii-controllers');
-      showToast('Wii / GameCube files require WebGPU Dolphin — check WebGPU status here!');
+      switchTab('controllers');
+      showToast('Wii / GameCube files require WebGPU — check status in Controllers & Help');
       return;
     }
     selectedRomFile = file;
     el.romFileLabel.textContent = file.name;
-    el.romFileMeta.textContent = `${formatBytes(file.size)} · Ready to launch locally`;
+    el.romFileMeta.textContent = `${formatBytes(file.size)} · Ready to play`;
     el.launchGameBtn.disabled = false;
 
     const detected = detectCoreFromFilename(file.name);
     if (detected) {
       el.coreSelect.value = detected;
-      updateCoreHint();
       const c = getConsoleById(detected);
       el.launcherEyebrow.textContent = `${c.maker.toUpperCase()} · ${c.short}`;
-      el.launcherTitle.textContent = `Launch ${c.name} Game`;
-      showToast(`Auto-detected ${c.name} from file extension`);
+      el.launcherTitle.textContent = `Launch ${c.name}`;
+      updateCoreHint();
     }
   });
 
   el.biosFileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     selectedBiosFile = file || null;
-    el.biosFileLabel.textContent = file
-      ? `BIOS Selected: ${file.name} (${formatBytes(file.size)})`
-      : 'Optional: Select BIOS file (e.g. scph5501.bin)';
+    el.biosFileLabel.textContent = file ? `BIOS: ${file.name}` : 'Optional: Select BIOS file';
   });
 
   el.launchGameBtn.addEventListener('click', async () => {
     if (!selectedRomFile) return;
     const core = el.coreSelect.value;
     const cleanName = selectedRomFile.name.replace(/\.[^/.]+$/, '');
+
+    if (el.launcherCtrlSelect && window.PS4ArcadeControllers) {
+      window.PS4ArcadeControllers.setActiveProfileId(el.launcherCtrlSelect.value);
+      syncControllerUI();
+    }
 
     if (el.saveToLibraryCheck.checked) {
       try {
@@ -900,26 +491,14 @@
           biosBlob: selectedBiosFile || null,
           addedAt: Date.now(),
         });
-        showToast(`Saved "${cleanName}" to My Local Library`);
         renderLibrary();
-      } catch (err) {
-        console.warn('Could not persist to IndexedDB:', err);
-        showToast('Launching directly (file too large for browser storage quota)');
+      } catch (_) {
+        showToast('Launching directly (file exceeds browser storage quota)');
       }
     }
 
-    if (el.launcherCtrlSelect && window.PS4ArcadeControllers) {
-      window.PS4ArcadeControllers.setActiveProfileId(el.launcherCtrlSelect.value);
-      syncControllerUI();
-    }
-
     closeModal('launcher-modal');
-    launchEmulatorSession({
-      name: cleanName,
-      core,
-      romBlob: selectedRomFile,
-      biosBlob: selectedBiosFile,
-    });
+    launchEmulatorSession({ name: cleanName, core, romBlob: selectedRomFile, biosBlob: selectedBiosFile });
   });
 
   function revokeActiveUrls() {
@@ -939,22 +518,10 @@
       activeBlobUrls.push(biosUrl);
     }
 
-    const activeCtrl = window.PS4ArcadeControllers
-      ? window.PS4ArcadeControllers.getActiveProfileId()
-      : 'auto';
-    const defaultControls = window.PS4ArcadeControllers
-      ? window.PS4ArcadeControllers.buildEmulatorJSControls(activeCtrl)
-      : null;
+    const activeCtrl = window.PS4ArcadeControllers ? window.PS4ArcadeControllers.getActiveProfileId() : 'auto';
+    const defaultControls = window.PS4ArcadeControllers ? window.PS4ArcadeControllers.buildEmulatorJSControls(activeCtrl) : null;
 
-    window.__PS_OMNI_LAUNCH__ = {
-      gameName: name,
-      core,
-      coreLabel: c.name,
-      gameUrl,
-      biosUrl,
-      defaultControls,
-    };
-
+    window.__PS_OMNI_LAUNCH__ = { gameName: name, core, coreLabel: c.name, gameUrl, biosUrl, defaultControls };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     el.emuGameTitle.textContent = name;
@@ -963,31 +530,24 @@
     const iframe = document.createElement('iframe');
     iframe.src = './player.html';
     iframe.allow = 'fullscreen; gamepad; autoplay';
-    iframe.title = `${name} — ${c.name} Emulator`;
+    iframe.title = `${name} — ${c.name}`;
     el.emuStage.appendChild(iframe);
     el.emulatorOverlay.classList.remove('hidden');
   }
 
-  function exitEmulator() {
+  el.emuExitBtn.addEventListener('click', () => {
     el.emuStage.innerHTML = '';
     el.emulatorOverlay.classList.add('hidden');
     window.__PS_OMNI_LAUNCH__ = null;
     revokeActiveUrls();
-  }
-
-  el.emuExitBtn.addEventListener('click', exitEmulator);
-  el.emuFullscreenBtn.addEventListener('click', () => {
-    const target = el.emuStage;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (target.requestFullscreen) {
-      target.requestFullscreen().catch(() => {});
-    }
   });
 
-  /* =========================================================
-     8. BUILT-IN ARCADE OVERLAY
-     ========================================================= */
+  el.emuFullscreenBtn.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (el.emuStage.requestFullscreen) el.emuStage.requestFullscreen().catch(() => {});
+  });
+
+  /* Arcade Overlay */
   function launchArcadeGame(id) {
     const meta = window.PSOmniArcade.GAMES.find((g) => g.id === id);
     if (!meta) return;
@@ -1009,38 +569,26 @@
   }
 
   el.arcadeExitBtn.addEventListener('click', exitArcade);
-  el.arcadeRestartBtn.addEventListener('click', () => {
-    if (activeArcadeId) launchArcadeGame(activeArcadeId);
-  });
+  el.arcadeRestartBtn.addEventListener('click', () => activeArcadeId && launchArcadeGame(activeArcadeId));
 
-  /* =========================================================
-     9. GLOBAL DRAG & DROP + QUICK BUTTONS
-     ========================================================= */
+  /* Global Drag & Drop + Quick Buttons */
   el.heroOpenLauncher.addEventListener('click', () => openLauncherModal('psx'));
   el.heroDropzone.addEventListener('click', () => openLauncherModal('psx'));
   el.heroDropzone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openLauncherModal('psx');
-    }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLauncherModal('psx'); }
   });
   el.libraryAddBtn.addEventListener('click', () => openLauncherModal('psx', true));
   el.libraryClearBtn.addEventListener('click', async () => {
     const items = await dbGetAll();
-    if (!items.length) return;
-    if (confirm(`Delete all ${items.length} saved game(s) from your local browser library?`)) {
+    if (items.length && confirm(`Clear all ${items.length} saved game(s)?`)) {
       await dbClear();
-      showToast('Local library cleared');
+      showToast('Saved games cleared');
       renderLibrary();
     }
   });
 
   let dragDepth = 0;
-  window.addEventListener('dragenter', (e) => {
-    e.preventDefault();
-    dragDepth++;
-    el.dropOverlay.classList.remove('hidden');
-  });
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; el.dropOverlay.classList.remove('hidden'); });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('dragleave', (e) => {
     e.preventDefault();
@@ -1052,21 +600,15 @@
     dragDepth = 0;
     el.dropOverlay.classList.add('hidden');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) {
-      if (isWiiOrGameCubeFile(file.name)) {
-        switchTab('wii-controllers');
-        showToast(`"${file.name}" is a Wii/GameCube disc — use the WebGPU player & check WebGPU status here`);
-        return;
-      }
-      const detected = detectCoreFromFilename(file.name) || 'psx';
-      openLauncherModal(detected, false, file);
-      showToast(`Loaded "${file.name}" — confirm console and click Start Game`);
+    if (!file) return;
+    if (isWiiOrGameCubeFile(file.name)) {
+      switchTab('controllers');
+      showToast('Wii / GameCube discs require WebGPU — see Controllers & Help');
+      return;
     }
+    openLauncherModal(detectCoreFromFilename(file.name) || 'psx', false, file);
   });
 
-  /* =========================================================
-     10. FILTERS, KEYBOARD & GAMEPAD MENU NAVIGATION
-     ========================================================= */
   el.consoleSearch.addEventListener('input', renderConsoles);
   el.categoryPills.forEach((pill) => {
     pill.addEventListener('click', () => {
@@ -1076,12 +618,6 @@
     });
   });
 
-  el.soundToggle.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    el.soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
-    showToast(soundEnabled ? 'UI sounds enabled' : 'UI sounds muted');
-  });
-
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!el.launcherModal.classList.contains('hidden')) closeModal('launcher-modal');
@@ -1089,12 +625,9 @@
     }
   });
 
-  /* =========================================================
-     10B. WII & XBOX / PS4 / PS3 CONTROLLER HUB LOGIC
-     ========================================================= */
+  /* Controllers & WebGPU Check */
   const ctrlApi = window.PS4ArcadeControllers;
-  let irX = 50;
-  let irY = 50;
+  let irX = 50, irY = 50, lastDetectedId = '';
 
   function syncControllerUI(activePad = null) {
     if (!ctrlApi) return;
@@ -1102,71 +635,53 @@
     const effective = ctrlApi.resolveEffectiveType(activePad);
     const prof = ctrlApi.PROFILES[effective] || ctrlApi.PROFILES.ps4;
 
-    el.ctrlProfilePills.forEach((p) => {
-      p.classList.toggle('active', p.dataset.ctrlProfile === selected);
-    });
+    el.ctrlProfilePills.forEach((p) => p.classList.toggle('active', p.dataset.ctrlProfile === selected));
     if (el.launcherCtrlSelect) el.launcherCtrlSelect.value = selected;
     if (el.simTypeBadge) el.simTypeBadge.textContent = prof.short;
-    if (el.wiiMapHeading) el.wiiMapHeading.textContent = `${prof.label} → Wii Mapping`;
+    if (el.wiiMapHeading) el.wiiMapHeading.textContent = `${prof.label} Mapping`;
     if (el.ctrlProfileNote) el.ctrlProfileNote.textContent = prof.notes;
-
     if (el.wiiMapTable && prof.wiiMap) {
-      el.wiiMapTable.innerHTML = prof.wiiMap
-        .map(([from, to]) => `<div class="map-row"><strong>${from}</strong><span>→ ${to}</span></div>`)
-        .join('');
+      el.wiiMapTable.innerHTML = prof.wiiMap.map(([f, t]) => `<div class="map-row"><strong>${f}</strong><span>→ ${t}</span></div>`).join('');
     }
   }
 
   el.ctrlProfilePills.forEach((pill) => {
     pill.addEventListener('click', () => {
       if (!ctrlApi) return;
-      playBeep(520, 0.045, 0.03);
       ctrlApi.setActiveProfileId(pill.dataset.ctrlProfile);
       syncControllerUI();
-      showToast(`Controller profile set to ${pill.textContent}`);
+      showToast(`Controller profile: ${pill.textContent}`);
     });
   });
 
   if (el.wiiIrBox) {
     el.wiiIrBox.addEventListener('mousemove', (e) => {
-      const rect = el.wiiIrBox.getBoundingClientRect();
-      irX = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
-      irY = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-      if (el.wiiIrCursor) {
-        el.wiiIrCursor.style.left = `${irX}%`;
-        el.wiiIrCursor.style.top = `${irY}%`;
-      }
+      const r = el.wiiIrBox.getBoundingClientRect();
+      irX = Math.max(5, Math.min(95, ((e.clientX - r.left) / r.width) * 100));
+      irY = Math.max(8, Math.min(92, ((e.clientY - r.top) / r.height) * 100));
+      el.wiiIrCursor.style.left = `${irX}%`;
+      el.wiiIrCursor.style.top = `${irY}%`;
     });
   }
 
-  function updateWiiSimulator(state) {
-    const setInd = (key, on) => {
-      const node = document.querySelector(`[data-wii-ind="${key}"]`);
-      if (node) node.classList.toggle('lit', Boolean(on));
+  function updateTester(state) {
+    const setInd = (k, on) => {
+      const n = document.querySelector(`[data-wii-ind="${k}"]`);
+      if (n) n.classList.toggle('lit', Boolean(on));
     };
-
     if (!state) {
-      ['a', 'b', 'z', 'c', 'one', 'two', 'plus', 'minus', 'home', 'shake', 'dpad', 'stick'].forEach((k) => setInd(k, false));
-      if (el.wiiShakeBanner) el.wiiShakeBanner.classList.add('hidden');
+      ['a', 'b', 'z', 'c', 'one', 'two', 'plus', 'minus', 'shake', 'dpad', 'stick'].forEach((k) => setInd(k, false));
+      el.wiiShakeBanner.classList.add('hidden');
       return;
     }
-
     if (Math.abs(state.rx) > 0 || Math.abs(state.ry) > 0) {
-      irX = Math.max(4, Math.min(96, irX + state.rx * 2.2));
+      irX = Math.max(5, Math.min(95, irX + state.rx * 2.2));
       irY = Math.max(8, Math.min(92, irY + state.ry * 2.2));
-    }
-    if (state.r3) {
-      irX = 50;
-      irY = 50;
-    }
-    if (el.wiiIrCursor) {
       el.wiiIrCursor.style.left = `${irX}%`;
       el.wiiIrCursor.style.top = `${irY}%`;
     }
-
-    const shaking = state.east || state.r1;
-    if (el.wiiShakeBanner) el.wiiShakeBanner.classList.toggle('hidden', !shaking);
-
+    const shake = state.east || state.r1;
+    el.wiiShakeBanner.classList.toggle('hidden', !shake);
     setInd('a', state.south);
     setInd('b', state.r2);
     setInd('z', state.l2);
@@ -1175,292 +690,64 @@
     setInd('two', state.north);
     setInd('plus', state.start);
     setInd('minus', state.select);
-    setInd('home', state.home || state.r3);
-    setInd('shake', shaking);
+    setInd('shake', shake);
     setInd('dpad', state.up || state.down || state.left || state.right);
     setInd('stick', Math.abs(state.lx) > 0 || Math.abs(state.ly) > 0);
   }
 
-  // Live Gamepad indicator + Xbox/PS4/PS3 normalization + Home ribbon D-Pad control
-  let lastPadMove = 0;
-  let lastDetectedId = '';
-  function pollMenuGamepad() {
+  function pollGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads && Array.from(pads).find(Boolean);
     if (pad) {
-      const state = ctrlApi ? ctrlApi.readNormalizedState(pad) : null;
-      const typeLabel =
-        state && state.type === 'ps3'
-          ? 'PS3'
-          : state && state.type === 'ps4'
-            ? 'PS4'
-            : state && state.type === 'xbox'
-              ? 'Xbox'
-              : 'Pad';
+      const st = ctrlApi ? ctrlApi.readNormalizedState(pad) : null;
+      const lbl = st && st.type === 'ps3' ? 'PS3' : st && st.type === 'ps4' ? 'PS4' : st && st.type === 'xbox' ? 'Xbox' : 'Pad';
       el.gamepadPill.classList.add('ready');
-      el.gamepadText.textContent = `${typeLabel} Connected`;
-
-      if (pad.id !== lastDetectedId) {
-        lastDetectedId = pad.id;
-        syncControllerUI(pad);
-      }
-      if (el.ctrlDetectedInfo && state) {
-        el.ctrlDetectedInfo.textContent = `Connected: ${pad.id} (Mode: ${typeLabel} · Mapping: ${state.mapping})`;
-      }
-
-      const wiiViewActive = document.getElementById('view-wii-controllers').classList.contains('active');
-      if (wiiViewActive) updateWiiSimulator(state);
+      el.gamepadText.textContent = `${lbl} Ready`;
+      if (pad.id !== lastDetectedId) { lastDetectedId = pad.id; syncControllerUI(pad); }
+      if (el.ctrlDetectedInfo && st) el.ctrlDetectedInfo.textContent = `Connected: ${pad.id} (${lbl} · ${st.mapping})`;
+      if (document.getElementById('view-controllers').classList.contains('active')) updateTester(st);
     } else {
       el.gamepadPill.classList.remove('ready');
       el.gamepadText.textContent = 'No Controller';
-      if (lastDetectedId) {
-        lastDetectedId = '';
-        updateWiiSimulator(null);
-      }
+      if (lastDetectedId) { lastDetectedId = ''; updateTester(null); }
     }
-    requestAnimationFrame(pollMenuGamepad);
+    requestAnimationFrame(pollGamepad);
   }
 
-  /* =========================================================
-     11. PS4 ANIMATED WAVE BACKGROUND + STATUS INDICATORS
-     ========================================================= */
-  function initWaveBackground() {
-    const canvas = document.getElementById('wave-bg');
-    const ctx = canvas.getContext('2d');
-    let w = 0, h = 0;
-
-    function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    }
-    resize();
-    window.addEventListener('resize', resize);
-
-    let t = 0;
-    function draw() {
-      t += 0.008;
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#071949');
-      grad.addColorStop(0.5, '#0f2f82');
-      grad.addColorStop(1, '#051130');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      for (let layer = 0; layer < 4; layer++) {
-        ctx.beginPath();
-        const baseY = h * (0.34 + layer * 0.14);
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 24) {
-          const y =
-            baseY +
-            Math.sin(x * 0.0028 + t * (1 + layer * 0.25) + layer * 1.4) * (36 + layer * 12) +
-            Math.cos(x * 0.0014 - t * 0.8 + layer) * 24;
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fillStyle =
-          layer === 3
-            ? 'rgba(249, 182, 18, 0.075)'
-            : `rgba(${18 + layer * 14}, ${88 + layer * 24}, 220, ${0.07 + layer * 0.02})`;
-        ctx.fill();
-      }
-      requestAnimationFrame(draw);
-    }
-    draw();
-  }
-
-  function updateClock() {
-    const now = new Date();
-    el.clock.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-
-  function updateEngineStatus() {
-    if (window.crossOriginIsolated) {
-      el.sabPill.classList.add('ready');
-      el.sabText.textContent = 'Multi-Thread Ready (PSP OK)';
-    } else {
-      el.sabPill.classList.remove('ready');
-      el.sabText.textContent = 'Standard Mode (20+ Cores)';
-    }
-  }
-
-  async function checkWebGPUStatus() {
-    if (!el.webgpuStatusBadge) return;
+  async function checkWebGPU() {
     el.webgpuStatusBadge.classList.remove('ok', 'warn');
-    el.webgpuStatusBadge.textContent = 'CHECKING WEBGPU…';
+    el.webgpuStatusBadge.textContent = 'CHECKING…';
     try {
-      if (!navigator.gpu) {
-        throw new Error('navigator.gpu is unavailable in this browser');
-      }
+      if (!navigator.gpu) throw new Error('WebGPU API unavailable');
       const adapter = await navigator.gpu.requestAdapter();
-      if (!adapter) {
-        throw new Error('No WebGPU GPU adapter found (blocked or disabled on Linux)');
-      }
+      if (!adapter) throw new Error('No WebGPU adapter found (disabled on Linux by default)');
       el.webgpuStatusBadge.classList.add('ok');
       el.webgpuStatusBadge.textContent = 'WEBGPU READY';
-      el.webgpuStatusTitle.textContent = 'WebGPU Hardware Acceleration Active';
-      el.webgpuStatusDesc.textContent =
-        'Your browser exposes a WebGPU adapter! Experimental WebGPU Wii / GameCube play can run (note: compatibility is still experimental and large discs require plenty of RAM).';
-      if (el.linuxWebgpuFix) el.linuxWebgpuFix.classList.add('hidden');
+      el.webgpuStatusDesc.textContent = 'WebGPU hardware acceleration is active — experimental browser Wii/GC can run.';
+      el.linuxWebgpuFix.classList.add('hidden');
     } catch (err) {
       el.webgpuStatusBadge.classList.add('warn');
-      el.webgpuStatusBadge.textContent = 'WEBGPU DISABLED / BLOCKED';
-      el.webgpuStatusTitle.textContent = 'WebGPU Not Active — Wii & GameCube Cannot Boot Yet';
-      el.webgpuStatusDesc.textContent = `Detected issue: ${err.message}. On Linux / Steam Deck Chrome/Chromium, enable the 3 flags below and relaunch Chrome.`;
-      if (el.linuxWebgpuFix) el.linuxWebgpuFix.classList.remove('hidden');
+      el.webgpuStatusBadge.textContent = 'WEBGPU OFF';
+      el.webgpuStatusDesc.textContent = `Wii/GameCube browser play requires WebGPU (${err.message}).`;
+      el.linuxWebgpuFix.classList.remove('hidden');
     }
   }
 
-  if (el.recheckWebgpuBtn) {
-    el.recheckWebgpuBtn.addEventListener('click', () => {
-      checkWebGPUStatus();
-      showToast('Re-checked browser WebGPU status');
-    });
-  }
+  if (el.recheckWebgpuBtn) el.recheckWebgpuBtn.addEventListener('click', checkWebGPU);
 
-  if (el.copyFlagsBtn) {
-    el.copyFlagsBtn.addEventListener('click', async () => {
-      const text = [
-        'chrome://flags/#enable-unsafe-webgpu -> Enabled',
-        'chrome://flags/#enable-vulkan -> Enabled',
-        'chrome://flags/#ignore-gpu-blocklist -> Enabled',
-      ].join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast('Copied Chrome Linux WebGPU flags to clipboard!');
-      } catch (_) {
-        showToast('Open chrome://flags and enable unsafe-webgpu, vulkan & ignore-gpu-blocklist');
-      }
-    });
-  }
-
-  /* =========================================================
-     11C. INTERACTIVE WALKABLE BLOCKBUSTER STORE WIRING
-     ========================================================= */
-  function openConsoleCategory(cat) {
-    activeCategory = cat;
-    el.categoryPills.forEach((p) => p.classList.toggle('active', p.dataset.cat === cat));
-    renderConsoles();
-    switchTab('consoles');
-  }
-
-  function handleStoreEnter(station) {
-    if (!station || !station.action) return;
-    playBeep(680, 0.07, 0.045);
-    const act = station.action;
-    if (act.type === 'launcher') {
-      openLauncherModal(act.core || 'psx');
-    } else if (act.type === 'consoles') {
-      openConsoleCategory(act.cat || 'all');
-    } else if (act.type === 'tab') {
-      switchTab(act.tab);
-    }
-  }
-
-  function onStoreStatusChange(station) {
-    if (!el.storeNearbyBadge || !el.storeEnterBtn) return;
-    if (station) {
-      el.storeNearbyBadge.textContent = `${station.icon} Looking at ${station.label}`;
-      el.storeNearbyBadge.classList.add('active');
-      el.storeEnterBtn.disabled = false;
-      el.storeEnterBtn.textContent = `Enter: ${station.actionLabel}`;
-      if (el.storeFloatingPrompt) {
-        el.storeFloatingPrompt.textContent = `${station.icon} PRESS E / CLICK — ${station.actionLabel.toUpperCase()}`;
-        el.storeFloatingPrompt.classList.remove('hidden');
-      }
-    } else {
-      el.storeNearbyBadge.textContent = 'WASD / Arrows / Drag to Look · Click Any 3D Shelf';
-      el.storeNearbyBadge.classList.remove('active');
-      el.storeEnterBtn.disabled = true;
-      el.storeEnterBtn.textContent = 'Enter Aisle';
-      if (el.storeFloatingPrompt) {
-        el.storeFloatingPrompt.classList.add('hidden');
-      }
-    }
-  }
-
-  let activeStoreEngine = null;
-  const loaded3D =
-    window.PS4BlockbusterStore3D &&
-    el.store3dMount &&
-    window.PS4BlockbusterStore3D.init(el.store3dMount, el.storeMinimap, {
-      onEnterStation: handleStoreEnter,
-      onStatusChange: onStoreStatusChange,
-    });
-
-  if (loaded3D) {
-    activeStoreEngine = window.PS4BlockbusterStore3D;
-  } else if (window.PS4BlockbusterStore && el.storeCanvas) {
-    // Graceful fallback to 2D walkable store if WebGL/Three.js CDN unavailable
-    el.storeCanvas.classList.remove('hidden');
-    if (el.store3dMount) el.store3dMount.classList.add('hidden');
-    if (el.storeCrosshair) el.storeCrosshair.classList.add('hidden');
-    if (el.storeMinimap) el.storeMinimap.classList.add('hidden');
-    if (el.store3dShell) el.store3dShell.classList.remove('store-3d-wrap');
-    window.PS4BlockbusterStore.init(el.storeCanvas, {
-      onEnterStation: handleStoreEnter,
-      onStatusChange: onStoreStatusChange,
-    });
-    activeStoreEngine = window.PS4BlockbusterStore;
-  }
-
-  if (activeStoreEngine) {
-    if (el.storeEnterBtn) {
-      el.storeEnterBtn.addEventListener('click', () => activeStoreEngine.triggerNearby());
-    }
-    if (el.storeFloatingPrompt) {
-      el.storeFloatingPrompt.addEventListener('click', () => activeStoreEngine.triggerNearby());
-    }
-    if (el.storeCamBtn && activeStoreEngine.toggleViewMode) {
-      el.storeCamBtn.addEventListener('click', () => {
-        const mode = activeStoreEngine.toggleViewMode();
-        el.storeCamBtn.textContent = mode === 'overview' ? '👁️ 1st-Person Walk' : '🎥 3D Overview';
-        if (el.storeCrosshair) el.storeCrosshair.classList.toggle('hidden', mode === 'overview');
-      });
-    }
-    if (el.storeLockBtn && activeStoreEngine.requestPointerLock) {
-      el.storeLockBtn.addEventListener('click', () => {
-        activeStoreEngine.requestPointerLock();
-        showToast('FPS Mouse Look active — move mouse to look, ESC to unlock');
-      });
-    }
-    if (el.storeFsBtn && el.store3dShell) {
-      el.storeFsBtn.addEventListener('click', () => {
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        } else if (el.store3dShell.requestFullscreen) {
-          el.store3dShell.requestFullscreen().catch(() => {});
-        }
-      });
-      document.addEventListener('fullscreenchange', () => {
-        if (activeStoreEngine.handleResize) setTimeout(() => activeStoreEngine.handleResize(), 80);
-      });
-    }
-
-    document.querySelectorAll('[data-walk-station]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        playBeep(480, 0.04, 0.03);
-        if (el.storeCamBtn) el.storeCamBtn.textContent = '🎥 3D Overview';
-        if (el.storeCrosshair) el.storeCrosshair.classList.remove('hidden');
-        activeStoreEngine.walkToStation(btn.dataset.walkStation);
-      });
-    });
-  }
-
-  /* =========================================================
-     12. BOOTSTRAP
-     ========================================================= */
+  /* Bootstrap */
   populateCoreSelect();
   syncControllerUI();
-  renderHomeRibbon();
+  renderPopular();
   renderConsoles();
   renderArcadeCards();
   renderLibrary();
-  updateClock();
-  setInterval(updateClock, 15000);
-  updateEngineStatus();
-  checkWebGPUStatus();
-  initWaveBackground();
-  pollMenuGamepad();
+  if (window.crossOriginIsolated) {
+    el.sabPill.classList.add('ready');
+    el.sabText.textContent = 'PSP Multi-Thread OK';
+  } else {
+    el.sabText.textContent = 'Standard Mode';
+  }
+  checkWebGPU();
+  pollGamepad();
 })();
