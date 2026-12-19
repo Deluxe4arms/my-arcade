@@ -330,9 +330,10 @@
       </div>
       <div class="player-controls">
         <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
-        <select id="emu-gfx-switch" class="select-input select-sm" title="3D Graphics Quality" aria-label="3D Graphics Quality">
-          <option value="hd">✨ 3D HD (2x)</option>
-          <option value="native">⚡ Native (1x Fast)</option>
+        <select id="emu-gfx-switch" class="select-input select-sm" title="WebGL Shader Preset" aria-label="WebGL Shader Preset">
+          <option value="auto">✨ Auto (Clean)</option>
+          <option value="sharp">🔍 Sharp 2xHQ</option>
+          <option value="crt">📺 Retro CRT</option>
         </select>
         <button class="btn btn-secondary btn-sm" id="emu-wake-pad-btn" title="Focus game & wake Xbox/PS4/PS3 controller">🎮 Wake Pad</button>
         <button class="btn btn-secondary btn-sm" id="emu-fullscreen-btn">⛶ Fullscreen</button>
@@ -364,8 +365,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=8"></script>
-  <script src="./arcade.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./controllers.js?v=9"></script>
+  <script src="./arcade.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

@@ -48,10 +48,10 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .hint {
-      max-width: 520px;
+      max-width: 540px;
       font-size: 13.5px;
       line-height: 1.5;
-      color: rgba(226, 238, 255, 0.8);
+      color: rgba(226, 238, 255, 0.82);
     }
     .error-box {
       border: 1px solid rgba(255, 92, 117, 0.5);
@@ -104,27 +104,14 @@
       function normalizePad(pad) {
         if (!pad) return null;
 
-        // Remap non-standard Linux PS3 DualShock 3 buttons to exact W3C 'standard' layout
         if (isPS3Raw(pad)) {
           const b = pad.buttons || [];
           const mappedButtons = [
-            makeBtn(b[14]), // 0: Cross / A
-            makeBtn(b[13]), // 1: Circle / B
-            makeBtn(b[15]), // 2: Square / X
-            makeBtn(b[12]), // 3: Triangle / Y
-            makeBtn(b[10]), // 4: L1 / LB
-            makeBtn(b[11]), // 5: R1 / RB
-            makeBtn(b[8]),  // 6: L2 / LT
-            makeBtn(b[9]),  // 7: R2 / RT
-            makeBtn(b[0]),  // 8: Select
-            makeBtn(b[3]),  // 9: Start
-            makeBtn(b[1]),  // 10: L3
-            makeBtn(b[2]),  // 11: R3
-            makeBtn(b[4]),  // 12: D-Pad Up
-            makeBtn(b[6]),  // 13: D-Pad Down
-            makeBtn(b[7]),  // 14: D-Pad Left
-            makeBtn(b[5]),  // 15: D-Pad Right
-            makeBtn(b[16]), // 16: PS Home
+            makeBtn(b[14]), makeBtn(b[13]), makeBtn(b[15]), makeBtn(b[12]),
+            makeBtn(b[10]), makeBtn(b[11]), makeBtn(b[8]),  makeBtn(b[9]),
+            makeBtn(b[0]),  makeBtn(b[3]),  makeBtn(b[1]),  makeBtn(b[2]),
+            makeBtn(b[4]),  makeBtn(b[6]),  makeBtn(b[7]),  makeBtn(b[5]),
+            makeBtn(b[16]),
           ];
           const axes = [
             applyDeadzone(pad.axes[0], 0.16),
@@ -144,16 +131,14 @@
           };
         }
 
-        // Standard Xbox / PS4 / PS5 controller — apply gentle drift deadzone cleanup
         const dz = 0.08;
-        const cleanAxes = Array.from(pad.axes || []).map((a) => applyDeadzone(a, dz));
         return {
           id: pad.id,
           index: pad.index,
           connected: pad.connected,
           timestamp: pad.timestamp,
           mapping: pad.mapping || 'standard',
-          axes: cleanAxes,
+          axes: Array.from(pad.axes || []).map((a) => applyDeadzone(a, dz)),
           buttons: Array.from(pad.buttons || []).map(makeBtn),
           vibrationActuator: pad.vibrationActuator || null,
         };
@@ -169,7 +154,6 @@
         return out;
       };
 
-      // Allow parent window (or post-boot hook) to wake already-connected gamepads inside this iframe
       window.__WAKE_GAMEPADS__ = function wakeGamepads() {
         window.focus();
         const canvas = document.querySelector('#game canvas');
@@ -191,77 +175,8 @@
     })();
 
     /* =====================================================================
-       2. PER-CORE 3D GRAPHICS PRESETS (PSP, PS1, N64, NDS, Saturn, GBA)
-       ===================================================================== */
-    function buildCoreOptions(core, qualityMode) {
-      const hd = qualityMode !== 'native';
-
-      if (core === 'psp') {
-        return {
-          ppsspp_rendering_mode: 'buffered',
-          ppsspp_internal_resolution: hd ? '960x544' : '480x272',
-          ppsspp_texture_filtering: 'auto',
-          ppsspp_auto_frameskip: 'disabled',
-          ppsspp_fast_memory: 'enabled',
-          ppsspp_lazy_texture_caching: 'enabled',
-          ppsspp_vertex_cache: 'enabled',
-          ppsspp_hardware_transform: 'enabled',
-          ppsspp_software_skinning: 'enabled',
-        };
-      }
-
-      if (core === 'psx') {
-        return {
-          pcsx_rearmed_neon_enhancement_enable: hd ? 'enabled' : 'disabled',
-          pcsx_rearmed_neon_enhancement_no_main: 'disabled',
-          pcsx_rearmed_dithering: 'disabled',
-          pcsx_rearmed_duping_enable: 'enabled',
-          pcsx_rearmed_frameskip_type: 'disabled',
-          pcsx_rearmed_show_bios_bootlogo: 'disabled',
-          pcsx_rearmed_pad1type: 'analog',
-        };
-      }
-
-      if (core === 'n64') {
-        return {
-          'mupen64plus-rdp-plugin': 'gliden64',
-          'mupen64plus-43screensize': hd ? '960x720' : '640x480',
-          'mupen64plus-EnableFBEmulation': 'True',
-          'mupen64plus-BilinearMode': 'standard',
-          'mupen64plus-EnableCopyColorToRDRAM': 'Async',
-          'mupen64plus-cpucore': 'dynamic_recompiler',
-        };
-      }
-
-      if (core === 'nds') {
-        return {
-          melonds_boot_directly: 'enabled',
-          melonds_opengl_renderer: 'enabled',
-          melonds_opengl_resolution: hd ? '2x native (512x384)' : '1x native (256x192)',
-          melonds_threaded_renderer: 'enabled',
-        };
-      }
-
-      if (core === 'segaSaturn') {
-        return {
-          yabause_resolution_mode: hd ? '2x' : '1x',
-          yabause_force_hle_bios: 'enabled',
-          yabause_frameskip: 'disabled',
-        };
-      }
-
-      if (core === 'gba') {
-        return {
-          mgba_skip_bios: 'ON',
-          mgba_color_correction: 'GBA',
-        };
-      }
-
-      return {};
-    }
-
-    /* =====================================================================
-       3. BOOT EMULATORJS CLEANLY
+       2. BOOT EMULATORJS WITH 100% WASM-SAFE SETTINGS
+       (No native x86/ARM core overrides that trigger WASM table crashes!)
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -270,10 +185,15 @@
 
       function showError(title, msg) {
         statusEl.style.display = 'flex';
+        const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
+        const extraTip = isMemoryOrWasm
+          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">Tip: If this is a large PSP/PS1 disc (&gt;600 MB), browser WebAssembly RAM limits can overflow. Try a compressed <code>.cso</code> / <code>.chd</code> file, switch to <strong>Auto (Clean)</strong> shader, or try a different core in the top bar.</p>'
+          : '';
         statusEl.innerHTML = `
           <div class="error-box">
             <h2 style="margin-bottom:8px;font-size:18px;">${title}</h2>
             <p class="hint" style="color:#ffd8df;">${msg}</p>
+            ${extraTip}
           </div>
         `;
       }
@@ -345,7 +265,14 @@
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_AdUrl = '';
-      window.EJS_defaultOptions = buildCoreOptions(config.core, config.graphicsMode || 'hd');
+
+      // Only pass safe WebGL canvas shaders (never native CPU/GPU core overrides!)
+      const gfx = config.graphicsMode || 'auto';
+      if (gfx === 'sharp') {
+        window.EJS_defaultOptions = { shader: '2xScaleHQ.glslp' };
+      } else if (gfx === 'crt') {
+        window.EJS_defaultOptions = { shader: 'crt-easymode.glslp' };
+      }
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;

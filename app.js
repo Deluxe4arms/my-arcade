@@ -611,7 +611,7 @@
   function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, graphicsMode }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const gfx = graphicsMode || (el.emuGfxSwitch ? el.emuGfxSwitch.value : 'hd') || 'hd';
+    const gfx = graphicsMode || (el.emuGfxSwitch ? el.emuGfxSwitch.value : 'auto') || 'auto';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -641,7 +641,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=8';
+    iframe.src = './player.html?v=9';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -667,7 +667,8 @@
     el.emuGfxSwitch.addEventListener('change', () => {
       if (!activeSession) return;
       const mode = el.emuGfxSwitch.value;
-      showToast(`Reloading with ${mode === 'hd' ? '3D HD (2x)' : 'Native (1x Fast)'} graphics…`);
+      const label = mode === 'sharp' ? 'Sharp 2xHQ' : mode === 'crt' ? 'Retro CRT' : 'Auto (Clean)';
+      showToast(`Reloading with ${label} shader…`);
       launchEmulatorSession({ ...activeSession, graphicsMode: mode });
     });
   }
