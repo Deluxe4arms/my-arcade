@@ -190,8 +190,56 @@
     })();
 
     /* =====================================================================
-       2. BOOT EMULATORJS WITH 100% WASM-SAFE SETTINGS
-       (No native x86/ARM core overrides that trigger WASM table crashes!)
+       2. PERSISTENT SAVE-STATE & SRAM STORAGE (IndexedDB: PS4ArcadeSavesDB)
+       ===================================================================== */
+    const SAVE_DB_NAME = 'PS4ArcadeSavesDB';
+    const STATE_STORE = 'states';
+
+    function openSaveDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(SAVE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(STATE_STORE)) {
+            req.result.createObjectStore(STATE_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSaveState(key, bytes, meta = {}) {
+      const db = await openSaveDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STATE_STORE, 'readwrite');
+        tx.objectStore(STATE_STORE).put({ key, bytes, updatedAt: Date.now(), ...meta });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbLoadState(key) {
+      const db = await openSaveDB();
+      return new Promise((resolve, reject) => {
+        const req = db.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // Deterministic positive 32-bit integer hash for EJS_gameID so every game gets its own permanent save slot
+    function computeGameId(core, fileName, size) {
+      const str = `${core}|${(fileName || '').toLowerCase()}|${size || 0}`;
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0) || 1;
+    }
+
+    /* =====================================================================
+       3. BOOT EMULATORJS WITH 100% WASM-SAFE SETTINGS & PERSISTENT SAVES
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -276,14 +324,22 @@
         descEl.textContent = 'PSP requires SharedArrayBuffer (HTTPS + Cross-Origin Isolation). Refresh once if PSP stalls.';
       }
 
+      const gameSize = config.romBlob ? config.romBlob.size : 0;
+      const gameId = config.gameId || computeGameId(config.core, fileName, gameSize);
+      const stateKey = `state_${gameId}`;
+      const sramKey = `sram_${gameId}`;
+
       window.EJS_player = '#game';
       window.EJS_core = config.core;
+      window.EJS_gameID = gameId;
+      window.EJS_gameId = gameId;
       window.EJS_gameName = fileName;
       window.EJS_gameUrl = gameUrl;
       window.EJS_color = '#0a84ff';
       window.EJS_startOnLoaded = true;
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
+      window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
       // Always lock on maximum WASM-safe WebGL GPU HD upscaling (4xScaleHQ) + GPU clarity pass
@@ -293,6 +349,63 @@
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
       }
+
+      // Mirror in-game SRAM / Memory Card updates into our persistent IndexedDB backup
+      window.EJS_onSaveUpdate = function (e) {
+        if (e && e.save && e.save.byteLength) {
+          idbSaveState(sramKey, new Uint8Array(e.save), { core: config.core, fileName }).catch(() => {});
+        }
+      };
+
+      // Expose reliable Save State / Load State / Flush SRAM helpers for the parent player bar
+      window.__FLUSH_SAVES__ = function flushSaves() {
+        try {
+          const emu = window.EJS_emulator;
+          if (!emu) return false;
+          if (emu.gameManager && typeof emu.gameManager.saveSaveFiles === 'function') {
+            emu.gameManager.saveSaveFiles();
+          } else if (typeof emu.saveSaveFiles === 'function') {
+            emu.saveSaveFiles();
+          }
+          return true;
+        } catch (err) {
+          console.warn('[ps4.arcade] Flush SRAM skipped:', err);
+          return false;
+        }
+      };
+
+      window.__QUICK_SAVE_STATE__ = async function quickSaveState() {
+        const emu = window.EJS_emulator;
+        if (!emu || !emu.gameManager || typeof emu.gameManager.getState !== 'function') {
+          throw new Error('Wait for the game to finish loading before saving state.');
+        }
+        window.__FLUSH_SAVES__();
+        const raw = await Promise.resolve(emu.gameManager.getState());
+        const bytes = raw instanceof Uint8Array ? raw : raw ? new Uint8Array(raw) : null;
+        if (!bytes || !bytes.byteLength) {
+          throw new Error('Core returned empty save state — try saving once gameplay starts.');
+        }
+        await idbSaveState(stateKey, bytes, { core: config.core, fileName });
+        return { bytesLength: bytes.byteLength, gameId };
+      };
+
+      window.__QUICK_LOAD_STATE__ = async function quickLoadState() {
+        const emu = window.EJS_emulator;
+        if (!emu || !emu.gameManager || typeof emu.gameManager.loadState !== 'function') {
+          throw new Error('Wait for the game to finish loading before loading state.');
+        }
+        const record = await idbLoadState(stateKey);
+        if (!record || !record.bytes || !record.bytes.byteLength) {
+          throw new Error('No saved state found for this game yet — click Save State first.');
+        }
+        const bytes = record.bytes instanceof Uint8Array ? record.bytes : new Uint8Array(record.bytes);
+        await Promise.resolve(emu.gameManager.loadState(bytes));
+        return { bytesLength: bytes.byteLength, updatedAt: record.updatedAt };
+      };
+
+      window.addEventListener('pagehide', () => {
+        window.__FLUSH_SAVES__();
+      });
 
       function onBootReady() {
         statusEl.style.display = 'none';

@@ -331,7 +331,9 @@
       <div class="player-controls">
         <span class="badge ok" title="4xScaleHQ WebGL GPU Upscaling + Clarity Filter Active">✨ 4K HD</span>
         <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
-        <button class="btn btn-secondary btn-sm" id="emu-save-lib-btn" title="Save this game to Saved Games for 1-click relaunch">💾 Save</button>
+        <button class="btn btn-primary btn-sm" id="emu-save-state-btn" title="Save your exact game progress to browser storage (persists across reloads)">💾 Save State</button>
+        <button class="btn btn-secondary btn-sm" id="emu-load-state-btn" title="Load your last saved state for this game">📂 Load State</button>
+        <button class="btn btn-secondary btn-sm" id="emu-save-lib-btn" title="Pin this ROM to Saved Games for 1-click relaunch">★ Pin ROM</button>
         <button class="btn btn-secondary btn-sm" id="emu-bios-btn" title="Attach a console BIOS file (e.g. PS1 scph5501.bin) and reboot">🧩 BIOS</button>
         <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
         <button class="btn btn-secondary btn-sm" id="emu-wake-pad-btn" title="Focus game & wake Xbox/PS4/PS3 controller">🎮 Wake Pad</button>
@@ -373,8 +375,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=12"></script>
-  <script src="./arcade.js?v=12"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./controllers.js?v=13"></script>
+  <script src="./arcade.js?v=13"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>

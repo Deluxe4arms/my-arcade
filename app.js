@@ -149,6 +149,8 @@
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
+    emuSaveStateBtn: document.getElementById('emu-save-state-btn'),
+    emuLoadStateBtn: document.getElementById('emu-load-state-btn'),
     emuSaveLibBtn: document.getElementById('emu-save-lib-btn'),
     emuBiosBtn: document.getElementById('emu-bios-btn'),
     emuBiosInput: document.getElementById('emu-bios-input'),
@@ -581,7 +583,7 @@
     if (el.saveToLibraryCheck.checked) {
       try {
         await dbPut({
-          id: `${Date.now()}_${selectedRomFile.name}`,
+          id: `${core}_${selectedRomFile.name}`,
           name: cleanName,
           fileName: selectedRomFile.name,
           core,
@@ -642,7 +644,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=12';
+    iframe.src = './player.html?v=13';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -679,12 +681,45 @@
     });
   }
 
+  if (el.emuSaveStateBtn) {
+    el.emuSaveStateBtn.addEventListener('click', async () => {
+      const iframe = el.emuStage.querySelector('iframe');
+      if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_SAVE_STATE__) {
+        showToast('Game is still booting — try saving in a moment!');
+        return;
+      }
+      try {
+        const res = await iframe.contentWindow.__QUICK_SAVE_STATE__();
+        showToast(`Saved state (${formatBytes(res.bytesLength)}) to browser storage!`);
+      } catch (err) {
+        showToast(err.message || 'Could not save state yet');
+      }
+    });
+  }
+
+  if (el.emuLoadStateBtn) {
+    el.emuLoadStateBtn.addEventListener('click', async () => {
+      const iframe = el.emuStage.querySelector('iframe');
+      if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_LOAD_STATE__) {
+        showToast('Game is still booting — try loading in a moment!');
+        return;
+      }
+      try {
+        const res = await iframe.contentWindow.__QUICK_LOAD_STATE__();
+        showToast(`Loaded saved state (${formatBytes(res.bytesLength)})!`);
+        if (iframe.contentWindow.__WAKE_GAMEPADS__) iframe.contentWindow.__WAKE_GAMEPADS__();
+      } catch (err) {
+        showToast(err.message || 'No saved state found for this game yet');
+      }
+    });
+  }
+
   if (el.emuSaveLibBtn) {
     el.emuSaveLibBtn.addEventListener('click', async () => {
       if (!activeSession || !activeSession.romBlob) return;
       try {
         await dbPut({
-          id: `${Date.now()}_${activeSession.fileName}`,
+          id: `${activeSession.core}_${activeSession.fileName}`,
           name: activeSession.name,
           fileName: activeSession.fileName,
           core: activeSession.core,
@@ -695,7 +730,7 @@
           addedAt: Date.now(),
         });
         renderLibrary();
-        showToast(`Saved "${activeSession.name}" to Saved Games!`);
+        showToast(`Pinned "${activeSession.name}" to Saved Games!`);
       } catch (_) {
         showToast('Game is too large for browser local storage — still playable directly!');
       }
@@ -729,7 +764,13 @@
     });
   }
 
-  el.emuExitBtn.addEventListener('click', () => {
+  el.emuExitBtn.addEventListener('click', async () => {
+    // Flush in-game SRAM / Memory Card saves to IndexedDB BEFORE unmounting the iframe!
+    const iframe = el.emuStage.querySelector('iframe');
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__FLUSH_SAVES__) {
+      iframe.contentWindow.__FLUSH_SAVES__();
+      await new Promise((r) => setTimeout(r, 180));
+    }
     el.emuStage.innerHTML = '';
     el.emulatorOverlay.classList.add('hidden');
     window.__PS_OMNI_LAUNCH__ = null;
