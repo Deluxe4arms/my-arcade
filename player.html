@@ -19,6 +19,12 @@
       width: 100vw;
       height: 100vh;
     }
+    body.mode-3d #game canvas {
+      image-rendering: auto;
+    }
+    body.mode-2d #game canvas {
+      image-rendering: pixelated;
+    }
     .status-screen {
       position: fixed;
       inset: 0;
@@ -65,6 +71,198 @@
   </div>
 
   <script>
+    /* =====================================================================
+       1. GAMEPAD NORMALIZER SHIM (Fixes Xbox, PS4 & Linux PS3 DualShock 3!)
+       Runs BEFORE EmulatorJS loads so every core sees clean W3C standard pads.
+       ===================================================================== */
+    (function installGamepadBridge() {
+      if (!navigator.getGamepads) return;
+      const nativeGetGamepads = navigator.getGamepads.bind(navigator);
+
+      function isPS3Raw(pad) {
+        if (!pad || pad.mapping === 'standard') return false;
+        const id = (pad.id || '').toLowerCase();
+        return (
+          id.includes('playstation(r)3') ||
+          id.includes('playstation 3') ||
+          id.includes('ps3') ||
+          id.includes('sixaxis') ||
+          id.includes('0268')
+        );
+      }
+
+      function applyDeadzone(val, dz) {
+        return Math.abs(val || 0) < dz ? 0 : val;
+      }
+
+      function makeBtn(raw) {
+        if (!raw) return { pressed: false, touched: false, value: 0 };
+        if (typeof raw === 'number') return { pressed: raw > 0.5, touched: raw > 0.1, value: raw };
+        return { pressed: Boolean(raw.pressed), touched: Boolean(raw.touched || raw.pressed), value: Number(raw.value || (raw.pressed ? 1 : 0)) };
+      }
+
+      function normalizePad(pad) {
+        if (!pad) return null;
+
+        // Remap non-standard Linux PS3 DualShock 3 buttons to exact W3C 'standard' layout
+        if (isPS3Raw(pad)) {
+          const b = pad.buttons || [];
+          const mappedButtons = [
+            makeBtn(b[14]), // 0: Cross / A
+            makeBtn(b[13]), // 1: Circle / B
+            makeBtn(b[15]), // 2: Square / X
+            makeBtn(b[12]), // 3: Triangle / Y
+            makeBtn(b[10]), // 4: L1 / LB
+            makeBtn(b[11]), // 5: R1 / RB
+            makeBtn(b[8]),  // 6: L2 / LT
+            makeBtn(b[9]),  // 7: R2 / RT
+            makeBtn(b[0]),  // 8: Select
+            makeBtn(b[3]),  // 9: Start
+            makeBtn(b[1]),  // 10: L3
+            makeBtn(b[2]),  // 11: R3
+            makeBtn(b[4]),  // 12: D-Pad Up
+            makeBtn(b[6]),  // 13: D-Pad Down
+            makeBtn(b[7]),  // 14: D-Pad Left
+            makeBtn(b[5]),  // 15: D-Pad Right
+            makeBtn(b[16]), // 16: PS Home
+          ];
+          const axes = [
+            applyDeadzone(pad.axes[0], 0.16),
+            applyDeadzone(pad.axes[1], 0.16),
+            applyDeadzone(pad.axes[2], 0.16),
+            applyDeadzone(pad.axes[3], 0.16),
+          ];
+          return {
+            id: pad.id,
+            index: pad.index,
+            connected: pad.connected,
+            timestamp: pad.timestamp,
+            mapping: 'standard',
+            axes,
+            buttons: mappedButtons,
+            vibrationActuator: pad.vibrationActuator || null,
+          };
+        }
+
+        // Standard Xbox / PS4 / PS5 controller — apply gentle drift deadzone cleanup
+        const dz = 0.08;
+        const cleanAxes = Array.from(pad.axes || []).map((a) => applyDeadzone(a, dz));
+        return {
+          id: pad.id,
+          index: pad.index,
+          connected: pad.connected,
+          timestamp: pad.timestamp,
+          mapping: pad.mapping || 'standard',
+          axes: cleanAxes,
+          buttons: Array.from(pad.buttons || []).map(makeBtn),
+          vibrationActuator: pad.vibrationActuator || null,
+        };
+      }
+
+      navigator.getGamepads = function patchedGetGamepads() {
+        const raw = nativeGetGamepads();
+        if (!raw) return raw;
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+          out[i] = raw[i] ? normalizePad(raw[i]) : null;
+        }
+        return out;
+      };
+
+      // Allow parent window (or post-boot hook) to wake already-connected gamepads inside this iframe
+      window.__WAKE_GAMEPADS__ = function wakeGamepads() {
+        window.focus();
+        const canvas = document.querySelector('#game canvas');
+        if (canvas) {
+          canvas.setAttribute('tabindex', '0');
+          canvas.focus();
+        }
+        try {
+          const pads = navigator.getGamepads() || [];
+          for (const pad of pads) {
+            if (pad && pad.connected) {
+              const ev = new Event('gamepadconnected');
+              Object.defineProperty(ev, 'gamepad', { value: pad, enumerable: true });
+              window.dispatchEvent(ev);
+            }
+          }
+        } catch (_) {}
+      };
+    })();
+
+    /* =====================================================================
+       2. PER-CORE 3D GRAPHICS PRESETS (PSP, PS1, N64, NDS, Saturn, GBA)
+       ===================================================================== */
+    function buildCoreOptions(core, qualityMode) {
+      const hd = qualityMode !== 'native';
+
+      if (core === 'psp') {
+        return {
+          ppsspp_rendering_mode: 'buffered',
+          ppsspp_internal_resolution: hd ? '960x544' : '480x272',
+          ppsspp_texture_filtering: 'auto',
+          ppsspp_auto_frameskip: 'disabled',
+          ppsspp_fast_memory: 'enabled',
+          ppsspp_lazy_texture_caching: 'enabled',
+          ppsspp_vertex_cache: 'enabled',
+          ppsspp_hardware_transform: 'enabled',
+          ppsspp_software_skinning: 'enabled',
+        };
+      }
+
+      if (core === 'psx') {
+        return {
+          pcsx_rearmed_neon_enhancement_enable: hd ? 'enabled' : 'disabled',
+          pcsx_rearmed_neon_enhancement_no_main: 'disabled',
+          pcsx_rearmed_dithering: 'disabled',
+          pcsx_rearmed_duping_enable: 'enabled',
+          pcsx_rearmed_frameskip_type: 'disabled',
+          pcsx_rearmed_show_bios_bootlogo: 'disabled',
+          pcsx_rearmed_pad1type: 'analog',
+        };
+      }
+
+      if (core === 'n64') {
+        return {
+          'mupen64plus-rdp-plugin': 'gliden64',
+          'mupen64plus-43screensize': hd ? '960x720' : '640x480',
+          'mupen64plus-EnableFBEmulation': 'True',
+          'mupen64plus-BilinearMode': 'standard',
+          'mupen64plus-EnableCopyColorToRDRAM': 'Async',
+          'mupen64plus-cpucore': 'dynamic_recompiler',
+        };
+      }
+
+      if (core === 'nds') {
+        return {
+          melonds_boot_directly: 'enabled',
+          melonds_opengl_renderer: 'enabled',
+          melonds_opengl_resolution: hd ? '2x native (512x384)' : '1x native (256x192)',
+          melonds_threaded_renderer: 'enabled',
+        };
+      }
+
+      if (core === 'segaSaturn') {
+        return {
+          yabause_resolution_mode: hd ? '2x' : '1x',
+          yabause_force_hle_bios: 'enabled',
+          yabause_frameskip: 'disabled',
+        };
+      }
+
+      if (core === 'gba') {
+        return {
+          mgba_skip_bios: 'ON',
+          mgba_color_correction: 'GBA',
+        };
+      }
+
+      return {};
+    }
+
+    /* =====================================================================
+       3. BOOT EMULATORJS CLEANLY
+       ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
       const titleEl = document.getElementById('status-title');
@@ -81,9 +279,7 @@
       }
 
       window.addEventListener('error', (e) => {
-        if (e && e.message) {
-          showError('Emulator Runtime Error', e.message);
-        }
+        if (e && e.message) showError('Emulator Runtime Error', e.message);
       });
       window.addEventListener('unhandledrejection', (e) => {
         const msg = e && e.reason ? (e.reason.message || String(e.reason)) : 'Unknown promise rejection';
@@ -102,8 +298,9 @@
         return;
       }
 
-      // Wrap incoming Blob in this iframe's own File realm WITH its exact filename & extension
-      // (so EmulatorJS & RetroArch cores like PPSSPP / PCSX-ReARMed always see .iso / .cso / .chd / .zip!)
+      const is3DCore = ['psp', 'psx', 'n64', 'nds', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
+      document.body.classList.add(is3DCore ? 'mode-3d' : 'mode-2d');
+
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
       const createdUrls = [];
@@ -134,10 +331,9 @@
 
       titleEl.textContent = `Loading ${displayName} (${config.coreLabel || config.core})…`;
 
-      // Only require multi-threading for cores that need it (PSP). Standard cores boot faster & more reliably without threads.
       const needsThreads = config.core === 'psp';
       if (needsThreads && !window.crossOriginIsolated) {
-        descEl.textContent = 'PSP requires SharedArrayBuffer (HTTPS + Cross-Origin Isolation). Refresh once on GitHub Pages if PSP stalls.';
+        descEl.textContent = 'PSP requires SharedArrayBuffer (HTTPS + Cross-Origin Isolation). Refresh once if PSP stalls.';
       }
 
       window.EJS_player = '#game';
@@ -149,35 +345,36 @@
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_AdUrl = '';
-
-      // Skip console OS / BIOS boot logos so games start directly whenever the core supports it
-      window.EJS_defaultOptions = {
-        melonds_boot_directly: 'enabled',
-        pcsx_rearmed_show_bios_bootlogo: 'disabled',
-        mgba_skip_bios: 'ON',
-      };
+      window.EJS_defaultOptions = buildCoreOptions(config.core, config.graphicsMode || 'hd');
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
       }
 
-      function hideStatus() {
+      function onBootReady() {
         statusEl.style.display = 'none';
+        if (window.__WAKE_GAMEPADS__) {
+          window.__WAKE_GAMEPADS__();
+          setTimeout(window.__WAKE_GAMEPADS__, 800);
+        }
       }
 
-      window.EJS_onGameStart = hideStatus;
-      window.EJS_ready = hideStatus;
+      window.EJS_onGameStart = onBootReady;
+      window.EJS_ready = onBootReady;
 
-      // Poll until EmulatorJS actually mounts a visible start button or canvas (never blind-hide onto a broken black screen!)
       const mountWatcher = setInterval(() => {
         const hasCanvas = document.querySelector('#game canvas');
         const hasStartBtn = document.querySelector('#game .ejs_start_button');
         const hasLoading = document.querySelector('#game .ejs_loading_text');
         if (hasCanvas || hasStartBtn || (hasLoading && hasLoading.textContent.trim())) {
-          hideStatus();
+          onBootReady();
           clearInterval(mountWatcher);
         }
       }, 250);
+
+      document.addEventListener('pointerdown', () => {
+        if (window.__WAKE_GAMEPADS__) window.__WAKE_GAMEPADS__();
+      });
 
       const script = document.createElement('script');
       script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';

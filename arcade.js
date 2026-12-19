@@ -59,8 +59,24 @@ window.PSOmniArcade = (() => {
 
   function pollGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads && pads[0];
-    if (!pad) return { lx: 0, ly: 0, fire: false, up: false, left: false, right: false, down: false };
+    const pad = pads && Array.from(pads).find(Boolean);
+    if (!pad) return { lx: 0, ly: 0, fire: false, rotate: false, hardDrop: false, up: false, left: false, right: false, down: false };
+    if (window.PS4ArcadeControllers) {
+      const st = window.PS4ArcadeControllers.readNormalizedState(pad);
+      if (st) {
+        return {
+          lx: st.lx,
+          ly: st.ly,
+          fire: st.south || st.r2 || st.west,
+          rotate: st.north || st.east || st.r1,
+          hardDrop: st.south || st.r2,
+          up: st.up || st.ly < -0.45,
+          down: st.down || st.ly > 0.45,
+          left: st.left || st.lx < -0.45,
+          right: st.right || st.lx > 0.45,
+        };
+      }
+    }
     const lx = Math.abs(pad.axes[0] || 0) > 0.25 ? pad.axes[0] : 0;
     const ly = Math.abs(pad.axes[1] || 0) > 0.25 ? pad.axes[1] : 0;
     const btn = (i) => Boolean(pad.buttons[i] && pad.buttons[i].pressed);
@@ -68,6 +84,8 @@ window.PSOmniArcade = (() => {
       lx,
       ly,
       fire: btn(0) || btn(2) || btn(7),
+      rotate: btn(3) || btn(1) || btn(5),
+      hardDrop: btn(0) || btn(7),
       up: btn(12) || ly < -0.45,
       down: btn(13) || ly > 0.45,
       left: btn(14) || lx < -0.45,
@@ -408,6 +426,31 @@ window.PSOmniArcade = (() => {
       ctx.strokeRect(offsetX, offsetY, COLS * CELL, ROWS * CELL);
 
       if (!isPaused() && !gameOver) {
+        // Xbox / PS4 / PS3 Gamepad support for Cyber Blocks DX
+        const gp = pollGamepad();
+        if (!runCyberBlocks._gpCool) runCyberBlocks._gpCool = { move: 0, rot: 0, drop: 0 };
+        if (gp.left && now - runCyberBlocks._gpCool.move > 120) {
+          runCyberBlocks._gpCool.move = now;
+          if (!collide(piece.x - 1, piece.y, piece.shape)) piece.x--;
+        } else if (gp.right && now - runCyberBlocks._gpCool.move > 120) {
+          runCyberBlocks._gpCool.move = now;
+          if (!collide(piece.x + 1, piece.y, piece.shape)) piece.x++;
+        }
+        if (gp.down && now - runCyberBlocks._gpCool.move > 75) {
+          runCyberBlocks._gpCool.move = now;
+          if (!collide(piece.x, piece.y + 1, piece.shape)) piece.y++;
+        }
+        if ((gp.up || gp.rotate) && now - runCyberBlocks._gpCool.rot > 200) {
+          runCyberBlocks._gpCool.rot = now;
+          const rot = rotate(piece.shape);
+          if (!collide(piece.x, piece.y, rot)) piece.shape = rot;
+        }
+        if (gp.hardDrop && now - runCyberBlocks._gpCool.drop > 280) {
+          runCyberBlocks._gpCool.drop = now;
+          while (!collide(piece.x, piece.y + 1, piece.shape)) piece.y++;
+          merge();
+        }
+
         const interval = Math.max(120, 620 - Math.floor(lines / 5) * 55);
         dropTimer += dt;
         if (dropTimer >= interval) {

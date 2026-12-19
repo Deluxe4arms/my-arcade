@@ -149,6 +149,8 @@
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
+    emuGfxSwitch: document.getElementById('emu-gfx-switch'),
+    emuWakePadBtn: document.getElementById('emu-wake-pad-btn'),
     emuGameTitle: document.getElementById('emu-game-title'),
     emuStage: document.getElementById('emu-stage'),
     emuFullscreenBtn: document.getElementById('emu-fullscreen-btn'),
@@ -606,12 +608,21 @@
     activeBlobUrls = [];
   }
 
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, graphicsMode }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    activeSession = { name, fileName: fileName || (romBlob && romBlob.name) || name, core, romBlob, biosBlob: biosBlob || null, biosName: biosName || (biosBlob && biosBlob.name) || null };
+    const gfx = graphicsMode || (el.emuGfxSwitch ? el.emuGfxSwitch.value : 'hd') || 'hd';
+    activeSession = {
+      name,
+      fileName: fileName || (romBlob && romBlob.name) || name,
+      core,
+      romBlob,
+      biosBlob: biosBlob || null,
+      biosName: biosName || (biosBlob && biosBlob.name) || null,
+      graphicsMode: gfx,
+    };
 
-    // Pass File/Blob + full filename (with extension) so EmulatorJS & RetroArch cores recognize the disc/ROM format
+    // Pass File/Blob + full filename (with extension) + 3D graphics preset
     window.__PS_OMNI_LAUNCH__ = {
       gameName: activeSession.name,
       fileName: activeSession.fileName,
@@ -620,17 +631,25 @@
       romBlob: activeSession.romBlob,
       biosBlob: activeSession.biosBlob,
       biosName: activeSession.biosName,
+      graphicsMode: activeSession.graphicsMode,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
+    if (el.emuGfxSwitch) el.emuGfxSwitch.value = gfx;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=7';
+    iframe.src = './player.html?v=8';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
+    iframe.addEventListener('load', () => {
+      try {
+        iframe.focus();
+        if (iframe.contentWindow) iframe.contentWindow.focus();
+      } catch (_) {}
+    });
     el.emuStage.appendChild(iframe);
     el.emulatorOverlay.classList.remove('hidden');
   }
@@ -641,6 +660,30 @@
       const newCore = el.emuCoreSwitch.value;
       showToast(`Switching to ${getConsoleById(newCore).name}…`);
       launchEmulatorSession({ ...activeSession, core: newCore });
+    });
+  }
+
+  if (el.emuGfxSwitch) {
+    el.emuGfxSwitch.addEventListener('change', () => {
+      if (!activeSession) return;
+      const mode = el.emuGfxSwitch.value;
+      showToast(`Reloading with ${mode === 'hd' ? '3D HD (2x)' : 'Native (1x Fast)'} graphics…`);
+      launchEmulatorSession({ ...activeSession, graphicsMode: mode });
+    });
+  }
+
+  if (el.emuWakePadBtn) {
+    el.emuWakePadBtn.addEventListener('click', () => {
+      const iframe = el.emuStage.querySelector('iframe');
+      if (iframe) {
+        iframe.focus();
+        try {
+          if (iframe.contentWindow && iframe.contentWindow.__WAKE_GAMEPADS__) {
+            iframe.contentWindow.__WAKE_GAMEPADS__();
+          }
+        } catch (_) {}
+      }
+      showToast('Focused game & woke Xbox / PS4 / PS3 controller — press any button!');
     });
   }
 
@@ -836,6 +879,11 @@
   }
 
   function pollGamepad() {
+    // Pause parent polling while EmulatorJS iframe is active so iframe gets uninterrupted gamepad focus
+    if (el.emulatorOverlay && !el.emulatorOverlay.classList.contains('hidden')) {
+      requestAnimationFrame(pollGamepad);
+      return;
+    }
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = pads && Array.from(pads).find(Boolean);
     if (pad) {
