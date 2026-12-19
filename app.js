@@ -39,7 +39,20 @@
       icon: '🎯',
       color: 'linear-gradient(135deg, #0096c7, #48cae4)',
       exts: ['.wbfs', '.rvz', '.iso', '.wad'],
-      biosHint: 'Opens Wii Hub with Xbox / PS4 / PS3 controller fix, live Wii IR tester & WebGPU browser player.',
+      biosHint: 'Opens Wii / GC Hub with Live WebGPU Checker, Linux Chrome flag fix & Xbox/PS4/PS3 mapper.',
+      featured: true,
+      externalHubTab: 'wii-controllers',
+    },
+    {
+      id: 'gamecube',
+      name: 'Nintendo GameCube (WebGPU)',
+      short: 'GC',
+      maker: 'Nintendo',
+      cat: 'nintendo',
+      icon: '🟣',
+      color: 'linear-gradient(135deg, #5e35b1, #7e57c2)',
+      exts: ['.gcm', '.rvz', '.ciso', '.iso'],
+      biosHint: 'Opens Wii / GC Hub with Live WebGPU Checker & Linux Chrome flag fix.',
       featured: true,
       externalHubTab: 'wii-controllers',
     },
@@ -466,6 +479,12 @@
     wiiIrBox: document.getElementById('wii-ir-box'),
     wiiIrCursor: document.getElementById('wii-ir-cursor'),
     wiiShakeBanner: document.getElementById('wii-shake-banner'),
+    webgpuStatusBadge: document.getElementById('webgpu-status-badge'),
+    webgpuStatusTitle: document.getElementById('webgpu-status-title'),
+    webgpuStatusDesc: document.getElementById('webgpu-status-desc'),
+    linuxWebgpuFix: document.getElementById('linux-webgpu-fix'),
+    recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
+    copyFlagsBtn: document.getElementById('copy-flags-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuGameTitle: document.getElementById('emu-game-title'),
@@ -512,6 +531,11 @@
 
   function getConsoleById(id) {
     return CONSOLES.find((c) => c.id === id) || CONSOLES[0];
+  }
+
+  function isWiiOrGameCubeFile(filename) {
+    const lower = (filename || '').toLowerCase();
+    return ['.wbfs', '.rvz', '.gcm', '.ciso', '.wad'].some((ext) => lower.endsWith(ext));
   }
 
   function detectCoreFromFilename(filename) {
@@ -818,6 +842,12 @@
   el.romFileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (isWiiOrGameCubeFile(file.name)) {
+      closeModal('launcher-modal');
+      switchTab('wii-controllers');
+      showToast('Wii / GameCube files require WebGPU Dolphin — check WebGPU status here!');
+      return;
+    }
     selectedRomFile = file;
     el.romFileLabel.textContent = file.name;
     el.romFileMeta.textContent = `${formatBytes(file.size)} · Ready to launch locally`;
@@ -1012,6 +1042,11 @@
     el.dropOverlay.classList.add('hidden');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (file) {
+      if (isWiiOrGameCubeFile(file.name)) {
+        switchTab('wii-controllers');
+        showToast(`"${file.name}" is a Wii/GameCube disc — use the WebGPU player & check WebGPU status here`);
+        return;
+      }
       const detected = detectCoreFromFilename(file.name) || 'psx';
       openLauncherModal(detected, false, file);
       showToast(`Loaded "${file.name}" — confirm console and click Start Game`);
@@ -1282,6 +1317,56 @@
     }
   }
 
+  async function checkWebGPUStatus() {
+    if (!el.webgpuStatusBadge) return;
+    el.webgpuStatusBadge.classList.remove('ok', 'warn');
+    el.webgpuStatusBadge.textContent = 'CHECKING WEBGPU…';
+    try {
+      if (!navigator.gpu) {
+        throw new Error('navigator.gpu is unavailable in this browser');
+      }
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        throw new Error('No WebGPU GPU adapter found (blocked or disabled on Linux)');
+      }
+      el.webgpuStatusBadge.classList.add('ok');
+      el.webgpuStatusBadge.textContent = 'WEBGPU READY';
+      el.webgpuStatusTitle.textContent = 'WebGPU Hardware Acceleration Active';
+      el.webgpuStatusDesc.textContent =
+        'Your browser exposes a WebGPU adapter! Experimental WebGPU Wii / GameCube play can run (note: compatibility is still experimental and large discs require plenty of RAM).';
+      if (el.linuxWebgpuFix) el.linuxWebgpuFix.classList.add('hidden');
+    } catch (err) {
+      el.webgpuStatusBadge.classList.add('warn');
+      el.webgpuStatusBadge.textContent = 'WEBGPU DISABLED / BLOCKED';
+      el.webgpuStatusTitle.textContent = 'WebGPU Not Active — Wii & GameCube Cannot Boot Yet';
+      el.webgpuStatusDesc.textContent = `Detected issue: ${err.message}. On Linux / Steam Deck Chrome/Chromium, enable the 3 flags below and relaunch Chrome.`;
+      if (el.linuxWebgpuFix) el.linuxWebgpuFix.classList.remove('hidden');
+    }
+  }
+
+  if (el.recheckWebgpuBtn) {
+    el.recheckWebgpuBtn.addEventListener('click', () => {
+      checkWebGPUStatus();
+      showToast('Re-checked browser WebGPU status');
+    });
+  }
+
+  if (el.copyFlagsBtn) {
+    el.copyFlagsBtn.addEventListener('click', async () => {
+      const text = [
+        'chrome://flags/#enable-unsafe-webgpu -> Enabled',
+        'chrome://flags/#enable-vulkan -> Enabled',
+        'chrome://flags/#ignore-gpu-blocklist -> Enabled',
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Copied Chrome Linux WebGPU flags to clipboard!');
+      } catch (_) {
+        showToast('Open chrome://flags and enable unsafe-webgpu, vulkan & ignore-gpu-blocklist');
+      }
+    });
+  }
+
   /* =========================================================
      12. BOOTSTRAP
      ========================================================= */
@@ -1294,6 +1379,7 @@
   updateClock();
   setInterval(updateClock, 15000);
   updateEngineStatus();
+  checkWebGPUStatus();
   initWaveBackground();
   pollMenuGamepad();
 })();

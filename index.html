@@ -42,8 +42,8 @@
 
       <nav class="main-tabs" role="tablist" aria-label="Main navigation">
         <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Home</button>
-        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Consoles <span class="badge" id="console-count-badge">25</span></button>
-        <button class="tab-btn" data-tab="wii-controllers" role="tab" aria-selected="false">Wii &amp; Controllers</button>
+        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Consoles <span class="badge" id="console-count-badge">26</span></button>
+        <button class="tab-btn" data-tab="wii-controllers" role="tab" aria-selected="false">Wii / GC &amp; Controllers</button>
         <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Instant Games <span class="badge">3</span></button>
         <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">My Library <span class="badge" id="library-count-badge">0</span></button>
         <button class="tab-btn" data-tab="ps4-guide" role="tab" aria-selected="false">PS4 Streaming</button>
@@ -143,26 +143,37 @@
         <div class="console-grid" id="console-grid"></div>
       </section>
 
-      <!-- WII & XBOX / PS4 / PS3 CONTROLLERS VIEW -->
+      <!-- WII / GAMECUBE & XBOX / PS4 / PS3 CONTROLLERS VIEW -->
       <section id="view-wii-controllers" class="view">
         <div class="wii-hero">
           <div>
-            <span class="eyebrow">NINTENDO WII + CONTROLLER FIX</span>
-            <h2>Nintendo Wii &amp; Xbox / PS4 / PS3 Controller Fix</h2>
+            <span class="eyebrow">NINTENDO WII &amp; GAMECUBE + CONTROLLER FIX</span>
+            <h2>Wii / GameCube WebGPU Status &amp; Xbox / PS4 / PS3 Fix</h2>
             <p>
-              Use your <strong>Xbox (360 / One / Series)</strong>, <strong>PS4 DualShock 4</strong>, or <strong>PS3 DualShock 3</strong>
-              controller seamlessly in the browser across all 24 consoles and Wii controls — with automatic PS3 Linux button/axis fixes, Right-Stick IR pointer aiming, and one-button Wii Shake.
+              Test whether your browser has <strong>WebGPU</strong> enabled for experimental browser Wii/GameCube play,
+              follow the 3-flag Linux Chrome fix if blocked, and use your <strong>Xbox</strong>, <strong>PS4 DualShock 4</strong>,
+              or <strong>PS3 DualShock 3</strong> controller seamlessly across all consoles.
             </p>
             <div class="hero-actions" style="margin-top:16px;">
-              <a class="btn btn-primary" href="https://shubin123.github.io/dolphin_web/" target="_blank" rel="noopener noreferrer">Open Experimental WebGPU Wii Browser Player ↗</a>
+              <a class="btn btn-primary" href="https://shubin123.github.io/dolphin_web/" target="_blank" rel="noopener noreferrer">Open Experimental WebGPU Wii / GC Player ↗</a>
+              <button class="btn btn-secondary" id="recheck-webgpu-btn">↻ Re-Check WebGPU</button>
             </div>
           </div>
           <div class="wii-note-card">
-            <div class="guide-badge">BROWSER WII NOTE</div>
-            <h3>WebGPU Browser Support</h3>
-            <p>
-              EmulatorJS does not include a built-in Wii core, so Wii launches via the experimental <strong>WebGPU Browser Player</strong> (requires a WebGPU-enabled browser like Chrome/Edge/Chromium). Your Xbox, PS4, and PS3 controller profile below also applies automatically to all 24 consoles built right into <strong>ps4.arcade</strong>.
+            <div class="guide-badge" id="webgpu-status-badge">CHECKING WEBGPU…</div>
+            <h3 id="webgpu-status-title">Checking Browser WebGPU Adapter…</h3>
+            <p id="webgpu-status-desc">
+              Wii and GameCube browser ports require WebGPU hardware acceleration (often turned off by default in Linux Chrome/Chromium).
             </p>
+            <div id="linux-webgpu-fix" class="linux-fix-box hidden">
+              <strong>Linux / Steam Deck Chrome Fix (enable in <code>chrome://flags</code> &amp; relaunch):</strong>
+              <ul class="flag-list">
+                <li><code>#enable-unsafe-webgpu</code> → Enabled</li>
+                <li><code>#enable-vulkan</code> → Enabled</li>
+                <li><code>#ignore-gpu-blocklist</code> → Enabled</li>
+              </ul>
+              <button class="btn btn-ghost btn-sm" id="copy-flags-btn">📋 Copy Chrome Flags Checklist</button>
+            </div>
           </div>
         </div>
 
