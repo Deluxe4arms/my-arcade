@@ -509,26 +509,22 @@
   function launchEmulatorSession({ name, core, romBlob, biosBlob }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const gameUrl = URL.createObjectURL(romBlob);
-    activeBlobUrls.push(gameUrl);
 
-    let biosUrl = null;
-    if (biosBlob) {
-      biosUrl = URL.createObjectURL(biosBlob);
-      activeBlobUrls.push(biosUrl);
-    }
-
-    const activeCtrl = window.PS4ArcadeControllers ? window.PS4ArcadeControllers.getActiveProfileId() : 'auto';
-    const defaultControls = window.PS4ArcadeControllers ? window.PS4ArcadeControllers.buildEmulatorJSControls(activeCtrl) : null;
-
-    window.__PS_OMNI_LAUNCH__ = { gameName: name, core, coreLabel: c.name, gameUrl, biosUrl, defaultControls };
+    // Pass File/Blob directly so player.html creates same-document object URLs cleanly
+    window.__PS_OMNI_LAUNCH__ = {
+      gameName: name,
+      core,
+      coreLabel: c.name,
+      romBlob,
+      biosBlob: biosBlob || null,
+    };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html';
+    iframe.src = './player.html?v=4';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     el.emuStage.appendChild(iframe);

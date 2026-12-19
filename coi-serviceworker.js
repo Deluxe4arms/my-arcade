@@ -1,4 +1,4 @@
-/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (enables SharedArrayBuffer for PSP/Saturn cores) */
+/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (same-origin only; leaves CDN fetches untouched) */
 if (typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -9,15 +9,23 @@ if (typeof window === 'undefined') {
       return;
     }
 
+    // Only intercept same-origin requests — never interfere with cdn.emulatorjs.org!
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) {
+      return;
+    }
+
     const fetchReq =
-      request.mode === 'navigate' || /\.(html|css|js)(\?|$)/i.test(request.url)
+      request.mode === 'navigate' || /\.(html|css|js)(\?|$)/i.test(url.pathname)
         ? new Request(request, { cache: 'no-cache' })
         : request;
 
     event.respondWith(
       fetch(fetchReq)
         .then((response) => {
-          if (response.status === 0) return response;
+          if (!response || response.status === 0 || response.type === 'opaque') {
+            return response;
+          }
           const newHeaders = new Headers(response.headers);
           newHeaders.set('Cross-Origin-Embedder-Policy', 'credentialless');
           newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');

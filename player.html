@@ -16,24 +16,25 @@
       overflow: hidden;
     }
     #game {
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
     }
     .status-screen {
       position: fixed;
       inset: 0;
+      z-index: 20;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       padding: 24px;
       text-align: center;
       background: radial-gradient(circle at 50% 30%, #0b2c6b 0%, #040915 75%);
     }
     .spinner {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border: 3px solid rgba(255,255,255,0.18);
       border-top-color: #2f9bff;
       border-radius: 50%;
@@ -42,16 +43,16 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .hint {
       max-width: 520px;
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.5;
-      color: rgba(226, 238, 255, 0.78);
+      color: rgba(226, 238, 255, 0.8);
     }
     .error-box {
-      border: 1px solid rgba(255, 92, 117, 0.45);
-      background: rgba(255, 92, 117, 0.12);
+      border: 1px solid rgba(255, 92, 117, 0.5);
+      background: rgba(255, 92, 117, 0.14);
       padding: 18px 22px;
       border-radius: 12px;
-      max-width: 540px;
+      max-width: 560px;
     }
   </style>
 </head>
@@ -60,7 +61,7 @@
   <div id="status" class="status-screen">
     <div class="spinner"></div>
     <h2 id="status-title">Booting Emulator Core…</h2>
-    <p id="status-desc" class="hint">Loading WebAssembly runtime from EmulatorJS CDN. Large ISO/CHD files may take a few seconds to initialize.</p>
+    <p id="status-desc" class="hint">Downloading WebAssembly core from EmulatorJS CDN. First load for each console may take a few seconds.</p>
   </div>
 
   <script>
@@ -70,6 +71,7 @@
       const descEl = document.getElementById('status-desc');
 
       function showError(title, msg) {
+        statusEl.style.display = 'flex';
         statusEl.innerHTML = `
           <div class="error-box">
             <h2 style="margin-bottom:8px;font-size:18px;">${title}</h2>
@@ -78,6 +80,16 @@
         `;
       }
 
+      window.addEventListener('error', (e) => {
+        if (e && e.message) {
+          showError('Emulator Runtime Error', e.message);
+        }
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        const msg = e && e.reason ? (e.reason.message || String(e.reason)) : 'Unknown promise rejection';
+        showError('Emulator Boot Error', msg);
+      });
+
       let config = null;
       try {
         config = window.parent && window.parent.__PS_OMNI_LAUNCH__;
@@ -85,50 +97,74 @@
         config = null;
       }
 
-      if (!config || !config.gameUrl || !config.core) {
-        showError('No Game Loaded', 'Return to ps4.arcade and select a ROM or ISO file to launch.');
+      if (!config || (!config.romBlob && !config.gameUrl) || !config.core) {
+        showError('No Game Loaded', 'Return to ps4.arcade and choose a ROM or ISO file to launch.');
         return;
       }
 
+      // Create Blob URLs inside this iframe's own document context for maximum compatibility
+      const createdUrls = [];
+      const gameUrl = config.romBlob ? URL.createObjectURL(config.romBlob) : config.gameUrl;
+      if (config.romBlob) createdUrls.push(gameUrl);
+
+      let biosUrl = config.biosUrl || '';
+      if (config.biosBlob) {
+        biosUrl = URL.createObjectURL(config.biosBlob);
+        createdUrls.push(biosUrl);
+      }
+
+      window.addEventListener('beforeunload', () => {
+        createdUrls.forEach((u) => URL.revokeObjectURL(u));
+      });
+
       titleEl.textContent = `Loading ${config.gameName || 'Game'} (${config.coreLabel || config.core})…`;
-      if (config.core === 'psp' && !window.crossOriginIsolated) {
-        descEl.textContent = 'Note: PSP emulation works best over HTTPS (such as GitHub Pages) where SharedArrayBuffer is enabled. Attempting launch…';
+
+      // Only require multi-threading for cores that need it (PSP). Standard cores boot faster & more reliably without threads.
+      const needsThreads = config.core === 'psp';
+      if (needsThreads && !window.crossOriginIsolated) {
+        descEl.textContent = 'PSP requires SharedArrayBuffer (HTTPS + Cross-Origin Isolation). Refresh once on GitHub Pages if PSP stalls.';
       }
 
       window.EJS_player = '#game';
       window.EJS_core = config.core;
       window.EJS_gameName = config.gameName || 'Game';
-      window.EJS_gameUrl = config.gameUrl;
-      window.EJS_color = '#0070d1';
+      window.EJS_gameUrl = gameUrl;
+      window.EJS_color = '#0a84ff';
       window.EJS_startOnLoaded = true;
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-      window.EJS_threads = Boolean(window.crossOriginIsolated);
+      window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_AdUrl = '';
 
-      if (config.biosUrl) {
-        window.EJS_biosUrl = config.biosUrl;
+      if (biosUrl) {
+        window.EJS_biosUrl = biosUrl;
       }
 
-      if (config.defaultControls) {
-        window.EJS_defaultControls = config.defaultControls;
-      }
-
-      window.EJS_onGameStart = function () {
+      function hideStatus() {
         statusEl.style.display = 'none';
-      };
+      }
+
+      window.EJS_onGameStart = hideStatus;
+      window.EJS_ready = hideStatus;
+
+      // Poll until EmulatorJS actually mounts a visible start button or canvas (never blind-hide onto a broken black screen!)
+      const mountWatcher = setInterval(() => {
+        const hasCanvas = document.querySelector('#game canvas');
+        const hasStartBtn = document.querySelector('#game .ejs_start_button');
+        const hasLoading = document.querySelector('#game .ejs_loading_text');
+        if (hasCanvas || hasStartBtn || (hasLoading && hasLoading.textContent.trim())) {
+          hideStatus();
+          clearInterval(mountWatcher);
+        }
+      }, 250);
 
       const script = document.createElement('script');
       script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
       script.async = true;
-      script.onload = function () {
-        setTimeout(() => {
-          statusEl.style.display = 'none';
-        }, 1800);
-      };
       script.onerror = function () {
+        clearInterval(mountWatcher);
         showError(
-          'Unable to Reach EmulatorJS Runtime',
-          'Could not download the WebAssembly core from cdn.emulatorjs.org. Please check your internet connection or try again.'
+          'Unable to Reach EmulatorJS CDN',
+          'Could not load https://cdn.emulatorjs.org/stable/data/loader.js. Check your internet connection or ad-blocker.'
         );
       };
       document.body.appendChild(script);
