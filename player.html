@@ -184,16 +184,21 @@
       const descEl = document.getElementById('status-desc');
 
       function showError(title, msg) {
+        if (/ResizeObserver|Script error\.?$/i.test(msg || '')) return;
         statusEl.style.display = 'flex';
         const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
         const extraTip = isMemoryOrWasm
-          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">Tip: If this is a large PSP/PS1 disc (&gt;600 MB), browser WebAssembly RAM limits can overflow. Try a compressed <code>.cso</code> / <code>.chd</code> file, switch to <strong>Auto (Clean)</strong> shader, or try a different core in the top bar.</p>'
+          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">Tip: Large uncompressed discs (&gt;600 MB) can hit browser WebAssembly memory limits. Try a compressed <code>.cso</code> (PSP) / <code>.chd</code> (PS1), or switch cores in the top bar.</p>'
           : '';
         statusEl.innerHTML = `
           <div class="error-box">
             <h2 style="margin-bottom:8px;font-size:18px;">${title}</h2>
             <p class="hint" style="color:#ffd8df;">${msg}</p>
             ${extraTip}
+            <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#0a84ff;color:#fff;font-weight:700;cursor:pointer;">↻ Retry Boot</button>
+              <button onclick="document.getElementById('status').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;font-weight:700;cursor:pointer;">Dismiss</button>
+            </div>
           </div>
         `;
       }

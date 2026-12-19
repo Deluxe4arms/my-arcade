@@ -93,6 +93,10 @@ window.PS4ArcadeControllers = (() => {
     ) {
       return 'ps4';
     }
+    // Valve Steam Deck / Steam Controller (28de)
+    if (id.includes('steam') || id.includes('valve') || id.includes('28de')) {
+      return 'xbox';
+    }
     // Microsoft Xbox (XInput / 045e)
     if (id.includes('xbox') || id.includes('xinput') || id.includes('045e') || id.includes('microsoft')) {
       return 'xbox';
@@ -192,46 +196,6 @@ window.PS4ArcadeControllers = (() => {
     };
   }
 
-  /**
-   * Builds EmulatorJS EJS_defaultControls config for Player 1 & Player 2
-   * ensuring consistent mappings for Xbox, PS4, and PS3 controllers.
-   */
-  function buildEmulatorJSControls(profileId = 'auto') {
-    const p1 = {
-      0: { value: 'x', value2: 'BUTTON_2' }, // B / Circle
-      1: { value: 's', value2: 'BUTTON_4' }, // Y / Triangle
-      2: { value: 'v', value2: 'SELECT' },
-      3: { value: 'enter', value2: 'START' },
-      4: { value: 'up arrow', value2: 'DPAD_UP' },
-      5: { value: 'down arrow', value2: 'DPAD_DOWN' },
-      6: { value: 'left arrow', value2: 'DPAD_LEFT' },
-      7: { value: 'right arrow', value2: 'DPAD_RIGHT' },
-      8: { value: 'z', value2: 'BUTTON_1' }, // A / Cross
-      9: { value: 'a', value2: 'BUTTON_3' }, // X / Square
-      10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' },
-      11: { value: 'e', value2: 'RIGHT_TOP_SHOULDER' },
-      12: { value: 'tab', value2: 'LEFT_BOTTOM_SHOULDER' },
-      13: { value: 'r', value2: 'RIGHT_BOTTOM_SHOULDER' },
-      14: { value: '', value2: 'LEFT_STICK' },
-      15: { value: '', value2: 'RIGHT_STICK' },
-      16: { value: 'h', value2: 'LEFT_STICK_X:+1' },
-      17: { value: 'f', value2: 'LEFT_STICK_X:-1' },
-      18: { value: 'g', value2: 'LEFT_STICK_Y:+1' },
-      19: { value: 't', value2: 'LEFT_STICK_Y:-1' },
-      20: { value: 'l', value2: 'RIGHT_STICK_X:+1' },
-      21: { value: 'j', value2: 'RIGHT_STICK_X:-1' },
-      22: { value: 'k', value2: 'RIGHT_STICK_Y:+1' },
-      23: { value: 'i', value2: 'RIGHT_STICK_Y:-1' },
-    };
-
-    // For PS3/PS4 profiles, keep identical RetroPad standard tokens while exposing metadata for UI hints
-    return {
-      0: p1,
-      1: JSON.parse(JSON.stringify(p1)),
-      _profile: profileId,
-    };
-  }
-
   return {
     PROFILES,
     detectGamepadType,
@@ -239,6 +203,5 @@ window.PS4ArcadeControllers = (() => {
     setActiveProfileId,
     resolveEffectiveType,
     readNormalizedState,
-    buildEmulatorJSControls,
   };
 })();

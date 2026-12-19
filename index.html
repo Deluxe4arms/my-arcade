@@ -335,10 +335,22 @@
           <option value="sharp">🔍 Sharp 2xHQ</option>
           <option value="crt">📺 Retro CRT</option>
         </select>
+        <button class="btn btn-secondary btn-sm" id="emu-save-lib-btn" title="Save this game to Saved Games for 1-click relaunch">💾 Save</button>
+        <button class="btn btn-secondary btn-sm" id="emu-bios-btn" title="Attach a console BIOS file (e.g. PS1 scph5501.bin) and reboot">🧩 BIOS</button>
+        <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
         <button class="btn btn-secondary btn-sm" id="emu-wake-pad-btn" title="Focus game & wake Xbox/PS4/PS3 controller">🎮 Wake Pad</button>
-        <button class="btn btn-secondary btn-sm" id="emu-fullscreen-btn">⛶ Fullscreen</button>
+        <button class="btn btn-secondary btn-sm" id="emu-keys-btn" title="Show quick keyboard & controller guide">⌨ Keys</button>
+        <button class="btn btn-secondary btn-sm" id="emu-restart-btn" title="Restart game cleanly">↻</button>
+        <button class="btn btn-secondary btn-sm" id="emu-fullscreen-btn">⛶</button>
         <button class="btn btn-danger btn-sm" id="emu-exit-btn">✕ Exit</button>
       </div>
+    </div>
+    <div id="emu-keys-drawer" class="keys-drawer hidden">
+      <span><strong>D-Pad / Move:</strong> Arrow Keys / Left Stick</span>
+      <span><strong>Buttons (A/B/X/Y · ✕/○/□/△):</strong> Z / X / A / S</span>
+      <span><strong>L / R:</strong> Q / E</span>
+      <span><strong>Start / Select:</strong> Enter / V</span>
+      <span><strong>Gamepad:</strong> Plug &amp; press any button (or click 🎮 Wake Pad)</span>
     </div>
     <div class="player-stage" id="emu-stage"></div>
   </div>
@@ -365,8 +377,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=9"></script>
-  <script src="./arcade.js?v=9"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./controllers.js?v=10"></script>
+  <script src="./arcade.js?v=10"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

@@ -70,6 +70,7 @@ window.PSOmniArcade = (() => {
           fire: st.south || st.r2 || st.west,
           rotate: st.north || st.east || st.r1,
           hardDrop: st.south || st.r2,
+          start: st.start,
           up: st.up || st.ly < -0.45,
           down: st.down || st.ly > 0.45,
           left: st.left || st.lx < -0.45,
@@ -86,6 +87,7 @@ window.PSOmniArcade = (() => {
       fire: btn(0) || btn(2) || btn(7),
       rotate: btn(3) || btn(1) || btn(5),
       hardDrop: btn(0) || btn(7),
+      start: btn(9),
       up: btn(12) || ly < -0.45,
       down: btn(13) || ly > 0.45,
       left: btn(14) || lx < -0.45,
@@ -335,6 +337,7 @@ window.PSOmniArcade = (() => {
     let gameOver = false;
     let dropTimer = 0;
     let lastTime = performance.now();
+    const gpCool = { x: 0, down: 0, rot: 0, drop: 0 };
 
     function newPiece() {
       const id = 1 + Math.floor(Math.random() * 7);
@@ -428,25 +431,24 @@ window.PSOmniArcade = (() => {
       if (!isPaused() && !gameOver) {
         // Xbox / PS4 / PS3 Gamepad support for Cyber Blocks DX
         const gp = pollGamepad();
-        if (!runCyberBlocks._gpCool) runCyberBlocks._gpCool = { move: 0, rot: 0, drop: 0 };
-        if (gp.left && now - runCyberBlocks._gpCool.move > 120) {
-          runCyberBlocks._gpCool.move = now;
+        if (gp.left && now - gpCool.x > 115) {
+          gpCool.x = now;
           if (!collide(piece.x - 1, piece.y, piece.shape)) piece.x--;
-        } else if (gp.right && now - runCyberBlocks._gpCool.move > 120) {
-          runCyberBlocks._gpCool.move = now;
+        } else if (gp.right && now - gpCool.x > 115) {
+          gpCool.x = now;
           if (!collide(piece.x + 1, piece.y, piece.shape)) piece.x++;
         }
-        if (gp.down && now - runCyberBlocks._gpCool.move > 75) {
-          runCyberBlocks._gpCool.move = now;
+        if (gp.down && now - gpCool.down > 65) {
+          gpCool.down = now;
           if (!collide(piece.x, piece.y + 1, piece.shape)) piece.y++;
         }
-        if ((gp.up || gp.rotate) && now - runCyberBlocks._gpCool.rot > 200) {
-          runCyberBlocks._gpCool.rot = now;
+        if ((gp.up || gp.rotate) && now - gpCool.rot > 190) {
+          gpCool.rot = now;
           const rot = rotate(piece.shape);
           if (!collide(piece.x, piece.y, rot)) piece.shape = rot;
         }
-        if (gp.hardDrop && now - runCyberBlocks._gpCool.drop > 280) {
-          runCyberBlocks._gpCool.drop = now;
+        if (gp.hardDrop && now - gpCool.drop > 280) {
+          gpCool.drop = now;
           while (!collide(piece.x, piece.y + 1, piece.shape)) piece.y++;
           merge();
         }
@@ -511,19 +513,24 @@ window.PSOmniArcade = (() => {
     }
     buildBricks();
 
-    const onMouseMove = (e) => {
+    const onPointerMove = (e) => {
       const rect = canvas.getBoundingClientRect();
-      const mx = ((e.clientX - rect.left) / rect.width) * W;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const mx = ((clientX - rect.left) / rect.width) * W;
       paddle.x = Math.max(10, Math.min(W - paddle.w - 10, mx - paddle.w / 2));
     };
     const onClick = () => {
       if (ball.stuck && !gameOver) ball.stuck = false;
     };
-    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('mousemove', onPointerMove);
+    canvas.addEventListener('touchmove', onPointerMove, { passive: true });
     canvas.addEventListener('click', onClick);
+    canvas.addEventListener('touchstart', onClick, { passive: true });
     cleanupFns.push(() => {
-      canvas.removeEventListener('mousemove', onMouseMove);
+      canvas.removeEventListener('mousemove', onPointerMove);
+      canvas.removeEventListener('touchmove', onPointerMove);
       canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('touchstart', onClick);
     });
 
     function loop() {

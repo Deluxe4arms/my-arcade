@@ -34,7 +34,7 @@
     '.z64': 'n64', '.n64': 'n64', '.v64': 'n64', '.nds': 'nds', '.gba': 'gba', '.gbc': 'gb', '.gb': 'gb',
     '.sfc': 'snes', '.smc': 'snes', '.nes': 'nes', '.fds': 'nes', '.vb': 'vb',
     '.md': 'segaMD', '.gen': 'segaMD', '.smd': 'segaMD', '.32x': 'sega32x', '.sms': 'segaMS', '.gg': 'segaGG',
-    '.zip': 'arcade', '.pce': 'pce', '.a26': 'atari2600', '.a78': 'atari7800', '.lnx': 'lynx',
+    '.zip': 'arcade', '.7z': 'arcade', '.pce': 'pce', '.a26': 'atari2600', '.a78': 'atari7800', '.lnx': 'lynx',
     '.j64': 'jaguar', '.jag': 'jaguar', '.ngp': 'ngp', '.ngc': 'ngp', '.ws': 'ws', '.wsc': 'ws',
   };
 
@@ -150,7 +150,13 @@
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuCoreSwitch: document.getElementById('emu-core-switch'),
     emuGfxSwitch: document.getElementById('emu-gfx-switch'),
+    emuSaveLibBtn: document.getElementById('emu-save-lib-btn'),
+    emuBiosBtn: document.getElementById('emu-bios-btn'),
+    emuBiosInput: document.getElementById('emu-bios-input'),
     emuWakePadBtn: document.getElementById('emu-wake-pad-btn'),
+    emuKeysBtn: document.getElementById('emu-keys-btn'),
+    emuKeysDrawer: document.getElementById('emu-keys-drawer'),
+    emuRestartBtn: document.getElementById('emu-restart-btn'),
     emuGameTitle: document.getElementById('emu-game-title'),
     emuStage: document.getElementById('emu-stage'),
     emuFullscreenBtn: document.getElementById('emu-fullscreen-btn'),
@@ -641,7 +647,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=9';
+    iframe.src = './player.html?v=10';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -688,6 +694,56 @@
     });
   }
 
+  if (el.emuSaveLibBtn) {
+    el.emuSaveLibBtn.addEventListener('click', async () => {
+      if (!activeSession || !activeSession.romBlob) return;
+      try {
+        await dbPut({
+          id: `${Date.now()}_${activeSession.fileName}`,
+          name: activeSession.name,
+          fileName: activeSession.fileName,
+          core: activeSession.core,
+          size: activeSession.romBlob.size || 0,
+          romBlob: activeSession.romBlob,
+          biosBlob: activeSession.biosBlob || null,
+          biosName: activeSession.biosName || null,
+          addedAt: Date.now(),
+        });
+        renderLibrary();
+        showToast(`Saved "${activeSession.name}" to Saved Games!`);
+      } catch (_) {
+        showToast('Game is too large for browser local storage — still playable directly!');
+      }
+    });
+  }
+
+  if (el.emuBiosBtn && el.emuBiosInput) {
+    el.emuBiosBtn.addEventListener('click', () => {
+      el.emuBiosInput.value = '';
+      el.emuBiosInput.click();
+    });
+    el.emuBiosInput.addEventListener('change', (e) => {
+      const biosFile = e.target.files && e.target.files[0];
+      if (!biosFile || !activeSession) return;
+      showToast(`Loaded BIOS "${biosFile.name}" — rebooting game…`);
+      launchEmulatorSession({ ...activeSession, biosBlob: biosFile, biosName: biosFile.name });
+    });
+  }
+
+  if (el.emuKeysBtn && el.emuKeysDrawer) {
+    el.emuKeysBtn.addEventListener('click', () => {
+      el.emuKeysDrawer.classList.toggle('hidden');
+    });
+  }
+
+  if (el.emuRestartBtn) {
+    el.emuRestartBtn.addEventListener('click', () => {
+      if (!activeSession) return;
+      showToast(`Restarting ${activeSession.name}…`);
+      launchEmulatorSession({ ...activeSession });
+    });
+  }
+
   el.emuExitBtn.addEventListener('click', () => {
     el.emuStage.innerHTML = '';
     el.emulatorOverlay.classList.add('hidden');
@@ -728,6 +784,12 @@
   /* Instant 1-Step Launch (Pick or Drop -> Binary Header Auto-Detect -> Runs Immediately!) */
   async function instantBootFile(file, forcedCore = null) {
     if (!file) return;
+    const lower = (file.name || '').toLowerCase();
+    // Catch tiny .cue track sheets selected without their .bin data
+    if (lower.endsWith('.cue') && file.size < 65536) {
+      showToast('A .cue file is only a tiny track sheet — choose the .chd, .pbp, .iso, or a .zip containing both .bin + .cue!');
+      return;
+    }
     const detected = forcedCore || (await detectCoreAsync(file));
     if (detected === 'wii_gc') {
       switchTab('controllers');
@@ -735,6 +797,9 @@
       return;
     }
     const core = detected || 'psx';
+    if (file.size > 850 * 1024 * 1024) {
+      showToast(`Large disc (${formatBytes(file.size)}) — if browser RAM fills up, a compressed .cso/.chd works best!`);
+    }
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
     launchEmulatorSession({
       name: cleanName,
