@@ -147,9 +147,18 @@
       navigator.getGamepads = function patchedGetGamepads() {
         const raw = nativeGetGamepads();
         if (!raw) return raw;
+        let needsPatch = false;
+        for (let i = 0; i < raw.length; i++) {
+          if (raw[i] && isPS3Raw(raw[i])) {
+            needsPatch = true;
+            break;
+          }
+        }
+        // Leave native GamepadList completely untouched for standard Xbox / PS4 / PS5 / Steam Deck controllers!
+        if (!needsPatch) return raw;
         const out = [];
         for (let i = 0; i < raw.length; i++) {
-          out[i] = raw[i] ? normalizePad(raw[i]) : null;
+          out[i] = raw[i] ? (isPS3Raw(raw[i]) ? normalizePad(raw[i]) : raw[i]) : null;
         }
         return out;
       };
@@ -230,13 +239,25 @@
       const statusEl = document.getElementById('status');
       const titleEl = document.getElementById('status-title');
       const descEl = document.getElementById('status-desc');
+      let config = null;
 
       function showError(title, msg) {
         if (/ResizeObserver|Script error\.?$/i.test(msg || '')) return;
         statusEl.style.display = 'flex';
         const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
+        const altCore =
+          config && config.core === 'n64'
+            ? 'parallel_n64'
+            : config && config.core === 'parallel_n64'
+              ? 'n64'
+              : config && config.core === 'arcade'
+                ? 'mame2003'
+                : null;
+        const altBtn = altCore
+          ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
+          : '';
         const extraTip = isMemoryOrWasm
-          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">Tip: Large uncompressed discs (&gt;600 MB) can hit browser WebAssembly memory limits. Try a compressed <code>.cso</code> (PSP) / <code>.chd</code> (PS1), or switch cores in the top bar.</p>'
+          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">This is a WebAssembly core/memory crash. For large PSP/PS1 ISOs (&gt;500 MB), use a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file — or try an alternate core.</p>'
           : '';
         statusEl.innerHTML = `
           <div class="error-box">
@@ -244,11 +265,16 @@
             <p class="hint" style="color:#ffd8df;">${msg}</p>
             ${extraTip}
             <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              ${altBtn}
               <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#0a84ff;color:#fff;font-weight:700;cursor:pointer;">↻ Retry Boot</button>
               <button onclick="document.getElementById('status').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;font-weight:700;cursor:pointer;">Dismiss</button>
             </div>
           </div>
         `;
+        const ab = document.getElementById('alt-core-btn');
+        if (ab && altCore && window.parent && window.parent.__PS_OMNI_SWITCH_CORE__) {
+          ab.addEventListener('click', () => window.parent.__PS_OMNI_SWITCH_CORE__(altCore));
+        }
       }
 
       window.addEventListener('error', (e) => {
@@ -259,7 +285,6 @@
         showError('Emulator Boot Error', msg);
       });
 
-      let config = null;
       try {
         config = window.parent && window.parent.__PS_OMNI_LAUNCH__;
       } catch (e) {
@@ -327,43 +352,8 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Real WASM-safe per-core internal rendering enhancements (true 3D resolution, 16x AF, FXAA, clean color — no oil-paint filters or unsafe native CPU flags!)
-      function getSafeEnhancements(core) {
-        if (core === 'psp') {
-          return {
-            shader: 'disabled',
-            ppsspp_rendering_mode: 'buffered',
-            ppsspp_internal_resolution: '1440x816',
-            ppsspp_anisotropic_filtering: '16x',
-            ppsspp_texture_filtering: 'auto',
-            ppsspp_texture_deposterize: 'enabled',
-          };
-        }
-        if (core === 'psx') {
-          return {
-            shader: 'disabled',
-            pcsx_rearmed_dithering: 'disabled',
-            pcsx_rearmed_show_bios_bootlogo: 'disabled',
-            pcsx_rearmed_pad1type: 'analog',
-          };
-        }
-        if (core === 'nds') {
-          return {
-            shader: 'disabled',
-            melonds_boot_directly: 'enabled',
-          };
-        }
-        if (core === 'gba') {
-          return {
-            shader: 'disabled',
-            mgba_skip_bios: 'ON',
-            mgba_color_correction: 'GBA',
-          };
-        }
-        return { shader: 'disabled' };
-      }
-
-      window.EJS_defaultOptions = getSafeEnhancements(config.core);
+      // Leave EmulatorJS core defaults completely clean & WASM-safe at boot
+      // (Users can tweak internal resolution/options per-game inside EmulatorJS's built-in ⚙️ menu)
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;

@@ -645,7 +645,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=17';
+    iframe.src = './player.html?v=18';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -658,12 +658,17 @@
     el.emulatorOverlay.classList.remove('hidden');
   }
 
+  window.__PS_OMNI_SWITCH_CORE__ = function (newCore) {
+    if (!activeSession) return;
+    showToast(`Switching to ${getConsoleById(newCore).name}…`);
+    launchEmulatorSession({ ...activeSession, core: newCore });
+  };
+
   if (el.emuCoreSwitch) {
     el.emuCoreSwitch.addEventListener('change', () => {
       if (!activeSession) return;
       const newCore = el.emuCoreSwitch.value;
-      showToast(`Switching to ${getConsoleById(newCore).name}…`);
-      launchEmulatorSession({ ...activeSession, core: newCore });
+      window.__PS_OMNI_SWITCH_CORE__(newCore);
     });
   }
 
