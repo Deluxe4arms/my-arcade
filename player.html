@@ -135,6 +135,13 @@
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_AdUrl = '';
 
+      // Skip console OS / BIOS boot logos so games start directly whenever the core supports it
+      window.EJS_defaultOptions = {
+        melonds_boot_directly: 'enabled',
+        pcsx_rearmed_show_bios_bootlogo: 'disabled',
+        mgba_skip_bios: 'ON',
+      };
+
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
       }

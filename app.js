@@ -112,6 +112,8 @@
     dropOverlay: document.getElementById('drop-overlay'),
     heroDropzone: document.getElementById('hero-dropzone'),
     heroOpenLauncher: document.getElementById('hero-open-launcher'),
+    heroAdvancedLauncher: document.getElementById('hero-advanced-launcher'),
+    instantFileInput: document.getElementById('instant-file-input'),
     libraryAddBtn: document.getElementById('library-add-btn'),
     libraryClearBtn: document.getElementById('library-clear-btn'),
     sabPill: document.getElementById('sab-pill'),
@@ -162,6 +164,7 @@
   };
 
   let activeCategory = 'all';
+  let pendingInstantCore = null;
   let selectedRomFile = null;
   let selectedBiosFile = null;
   let activeBlobUrls = [];
@@ -228,7 +231,7 @@
           <div class="pop-ext">${c.exts.slice(0, 3).join(' ')}</div>
         </div>
       `;
-      btn.addEventListener('click', () => openLauncherModal(c.id));
+      btn.addEventListener('click', () => triggerInstantPicker(c.id));
       el.popularGrid.appendChild(btn);
     });
   }
@@ -266,9 +269,9 @@
         <h3>${c.name}</h3>
         <div class="console-exts">${c.exts.join(' · ')}</div>
       `;
-      card.addEventListener('click', () => openLauncherModal(c.id));
+      card.addEventListener('click', () => triggerInstantPicker(c.id));
       card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLauncherModal(c.id); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerInstantPicker(c.id); }
       });
       el.consoleGrid.appendChild(card);
     });
@@ -524,7 +527,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=4';
+    iframe.src = './player.html?v=5';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     el.emuStage.appendChild(iframe);
@@ -567,11 +570,40 @@
   el.arcadeExitBtn.addEventListener('click', exitArcade);
   el.arcadeRestartBtn.addEventListener('click', () => activeArcadeId && launchArcadeGame(activeArcadeId));
 
+  /* Instant 1-Step Launch (Pick or Drop -> Runs Immediately, No Modal/OS) */
+  function instantBootFile(file, forcedCore = null) {
+    if (!file) return;
+    if (isWiiOrGameCubeFile(file.name)) {
+      switchTab('controllers');
+      showToast('Wii / GameCube discs require WebGPU — see Controllers & Help');
+      return;
+    }
+    const core = forcedCore || detectCoreFromFilename(file.name) || 'psx';
+    const cleanName = file.name.replace(/\.[^/.]+$/, '');
+    launchEmulatorSession({ name: cleanName, core, romBlob: file, biosBlob: null });
+  }
+
+  function triggerInstantPicker(forcedCore = null) {
+    pendingInstantCore = forcedCore;
+    el.instantFileInput.value = '';
+    el.instantFileInput.click();
+  }
+
+  el.instantFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    const forced = pendingInstantCore;
+    pendingInstantCore = null;
+    if (file) instantBootFile(file, forced);
+  });
+
   /* Global Drag & Drop + Quick Buttons */
-  el.heroOpenLauncher.addEventListener('click', () => openLauncherModal('psx'));
-  el.heroDropzone.addEventListener('click', () => openLauncherModal('psx'));
+  el.heroOpenLauncher.addEventListener('click', () => triggerInstantPicker(null));
+  if (el.heroAdvancedLauncher) {
+    el.heroAdvancedLauncher.addEventListener('click', () => openLauncherModal('psx'));
+  }
+  el.heroDropzone.addEventListener('click', () => triggerInstantPicker(null));
   el.heroDropzone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLauncherModal('psx'); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerInstantPicker(null); }
   });
   el.libraryAddBtn.addEventListener('click', () => openLauncherModal('psx', true));
   el.libraryClearBtn.addEventListener('click', async () => {
@@ -596,13 +628,7 @@
     dragDepth = 0;
     el.dropOverlay.classList.add('hidden');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (!file) return;
-    if (isWiiOrGameCubeFile(file.name)) {
-      switchTab('controllers');
-      showToast('Wii / GameCube discs require WebGPU — see Controllers & Help');
-      return;
-    }
-    openLauncherModal(detectCoreFromFilename(file.name) || 'psx', false, file);
+    if (file) instantBootFile(file, null);
   });
 
   el.consoleSearch.addEventListener('input', renderConsoles);

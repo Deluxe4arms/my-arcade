@@ -60,16 +60,18 @@
               with save states and <strong>Xbox / PS4 / PS3 controller</strong> support.
             </p>
             <div class="quick-actions">
-              <button class="btn btn-primary" id="hero-open-launcher">📂 Choose ROM / ISO File</button>
-              <button class="btn btn-secondary" data-jump-tab="arcade">🕹️ Play Built-In Games</button>
-              <button class="btn btn-ghost" data-jump-tab="controllers">🎮 Controller Setup</button>
+              <button class="btn btn-primary" id="hero-open-launcher">▶ Play ROM / ISO Instantly</button>
+              <button class="btn btn-secondary" id="hero-advanced-launcher">⚙ Options / BIOS / Save</button>
+              <button class="btn btn-ghost" data-jump-tab="arcade">🕹️ Built-In Games</button>
             </div>
+            <!-- Hidden instant-boot file picker (boots immediately on select, no extra modal) -->
+            <input type="file" id="instant-file-input" class="hidden" aria-hidden="true" />
           </div>
 
-          <div class="hero-dropzone" id="hero-dropzone" tabindex="0" role="button" aria-label="Drop or select a ROM or ISO file">
-            <div class="drop-icon">⬇</div>
-            <strong>Drop ROM / ISO Here</strong>
-            <span>or click to pick a file</span>
+          <div class="hero-dropzone" id="hero-dropzone" tabindex="0" role="button" aria-label="Drop or select a ROM or ISO file to boot instantly">
+            <div class="drop-icon">▶</div>
+            <strong>Drop ROM / ISO to Play Instantly</strong>
+            <span>or click to pick a file — boots straight into the game</span>
             <div class="ext-chips">
               <span>.ISO</span><span>.CHD</span><span>.CSO</span><span>.Z64</span><span>.NDS</span><span>.GBA</span><span>.SFC</span><span>.ZIP</span>
             </div>
@@ -356,8 +358,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=4"></script>
-  <script src="./arcade.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./controllers.js?v=5"></script>
+  <script src="./arcade.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
