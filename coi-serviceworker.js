@@ -1,4 +1,4 @@
-/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (same-origin only; leaves CDN fetches untouched) */
+/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (same-origin only; auto-recovers after hard refresh) */
 if (typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -44,7 +44,14 @@ if (typeof window === 'undefined') {
     if (window.crossOriginIsolated) return;
     if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
 
-    const reloadedKey = 'ps4_arcade_coi_reloaded';
+    const tsKey = 'ps4_arcade_coi_ts';
+    function reloadOnceSafely() {
+      const last = Number(sessionStorage.getItem(tsKey) || 0);
+      if (Date.now() - last < 4000) return; // Prevent any reload loop
+      sessionStorage.setItem(tsKey, String(Date.now()));
+      window.location.reload();
+    }
+
     navigator.serviceWorker
       .register('./coi-serviceworker.js')
       .then((registration) => {
@@ -52,16 +59,14 @@ if (typeof window === 'undefined') {
           const worker = registration.installing;
           if (!worker) return;
           worker.addEventListener('statechange', () => {
-            if (worker.state === 'activated' && !window.crossOriginIsolated && !sessionStorage.getItem(reloadedKey)) {
-              sessionStorage.setItem(reloadedKey, '1');
-              window.location.reload();
+            if (worker.state === 'activated' && !window.crossOriginIsolated) {
+              reloadOnceSafely();
             }
           });
         });
 
-        if (registration.active && !navigator.serviceWorker.controller && !sessionStorage.getItem(reloadedKey)) {
-          sessionStorage.setItem(reloadedKey, '1');
-          window.location.reload();
+        if (registration.active && !window.crossOriginIsolated) {
+          reloadOnceSafely();
         }
       })
       .catch((err) => console.warn('[COI] Service worker skipped:', err));

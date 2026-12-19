@@ -148,6 +148,7 @@
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
+    emuCoreSwitch: document.getElementById('emu-core-switch'),
     emuGameTitle: document.getElementById('emu-game-title'),
     emuStage: document.getElementById('emu-stage'),
     emuFullscreenBtn: document.getElementById('emu-fullscreen-btn'),
@@ -165,6 +166,7 @@
 
   let activeCategory = 'all';
   let pendingInstantCore = null;
+  let activeSession = null;
   let selectedRomFile = null;
   let selectedBiosFile = null;
   let activeBlobUrls = [];
@@ -460,11 +462,19 @@
   /* Launcher Modal & EmulatorJS */
   function populateCoreSelect() {
     el.coreSelect.innerHTML = '';
+    if (el.emuCoreSwitch) el.emuCoreSwitch.innerHTML = '';
     CONSOLES.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.textContent = `${c.name} (${c.short}) — ${c.exts.join(', ')}`;
       el.coreSelect.appendChild(opt);
+
+      if (el.emuCoreSwitch) {
+        const sopt = document.createElement('option');
+        sopt.value = c.id;
+        sopt.textContent = `Core: ${c.short} (${c.name})`;
+        el.emuCoreSwitch.appendChild(sopt);
+      }
     });
   }
 
@@ -599,34 +609,46 @@
   function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
+    activeSession = { name, fileName: fileName || (romBlob && romBlob.name) || name, core, romBlob, biosBlob: biosBlob || null, biosName: biosName || (biosBlob && biosBlob.name) || null };
 
     // Pass File/Blob + full filename (with extension) so EmulatorJS & RetroArch cores recognize the disc/ROM format
     window.__PS_OMNI_LAUNCH__ = {
-      gameName: name,
-      fileName: fileName || (romBlob && romBlob.name) || name,
-      core,
+      gameName: activeSession.name,
+      fileName: activeSession.fileName,
+      core: activeSession.core,
       coreLabel: c.name,
-      romBlob,
-      biosBlob: biosBlob || null,
-      biosName: biosName || (biosBlob && biosBlob.name) || null,
+      romBlob: activeSession.romBlob,
+      biosBlob: activeSession.biosBlob,
+      biosName: activeSession.biosName,
     };
     el.emuCoreBadge.textContent = c.short;
     el.emuCoreBadge.style.background = c.color;
+    if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
     el.emuGameTitle.textContent = name;
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=6';
+    iframe.src = './player.html?v=7';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     el.emuStage.appendChild(iframe);
     el.emulatorOverlay.classList.remove('hidden');
   }
 
+  if (el.emuCoreSwitch) {
+    el.emuCoreSwitch.addEventListener('change', () => {
+      if (!activeSession) return;
+      const newCore = el.emuCoreSwitch.value;
+      showToast(`Switching to ${getConsoleById(newCore).name}…`);
+      launchEmulatorSession({ ...activeSession, core: newCore });
+    });
+  }
+
   el.emuExitBtn.addEventListener('click', () => {
     el.emuStage.innerHTML = '';
     el.emulatorOverlay.classList.add('hidden');
     window.__PS_OMNI_LAUNCH__ = null;
+    activeSession = null;
     revokeActiveUrls();
   });
 
