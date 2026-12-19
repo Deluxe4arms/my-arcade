@@ -485,6 +485,9 @@
     linuxWebgpuFix: document.getElementById('linux-webgpu-fix'),
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
     copyFlagsBtn: document.getElementById('copy-flags-btn'),
+    storeCanvas: document.getElementById('store-canvas'),
+    storeNearbyBadge: document.getElementById('store-nearby-badge'),
+    storeEnterBtn: document.getElementById('store-enter-btn'),
     emulatorOverlay: document.getElementById('emulator-overlay'),
     emuCoreBadge: document.getElementById('emu-core-badge'),
     emuGameTitle: document.getElementById('emu-game-title'),
@@ -1075,29 +1078,6 @@
     if (e.key === 'Escape') {
       if (!el.launcherModal.classList.contains('hidden')) closeModal('launcher-modal');
       else if (!el.arcadeOverlay.classList.contains('hidden')) exitArcade();
-      return;
-    }
-
-    const homeActive = document.getElementById('view-home').classList.contains('active');
-    const anyOverlayOpen =
-      !el.launcherModal.classList.contains('hidden') ||
-      !el.emulatorOverlay.classList.contains('hidden') ||
-      !el.arcadeOverlay.classList.contains('hidden');
-
-    if (!homeActive || anyOverlayOpen) return;
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      playBeep(440, 0.035, 0.025);
-      setFocusedTile(focusedTileIndex + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      playBeep(400, 0.035, 0.025);
-      setFocusedTile(focusedTileIndex - 1);
-    } else if (e.key === 'Enter') {
-      const tiles = el.homeRibbon.querySelectorAll('.xmb-tile');
-      if (tiles[focusedTileIndex]) tiles[focusedTileIndex].click();
     }
   });
 
@@ -1222,29 +1202,6 @@
 
       const wiiViewActive = document.getElementById('view-wii-controllers').classList.contains('active');
       if (wiiViewActive) updateWiiSimulator(state);
-
-      const homeActive = document.getElementById('view-home').classList.contains('active');
-      const noOverlay =
-        el.launcherModal.classList.contains('hidden') &&
-        el.emulatorOverlay.classList.contains('hidden') &&
-        el.arcadeOverlay.classList.contains('hidden');
-
-      const now = performance.now();
-      if (homeActive && noOverlay && state && now - lastPadMove > 210) {
-        if (state.left || state.lx < -0.5) {
-          lastPadMove = now;
-          playBeep(400, 0.035, 0.025);
-          setFocusedTile(focusedTileIndex - 1);
-        } else if (state.right || state.lx > 0.5) {
-          lastPadMove = now;
-          playBeep(440, 0.035, 0.025);
-          setFocusedTile(focusedTileIndex + 1);
-        } else if (state.south) {
-          lastPadMove = now + 200;
-          const tiles = el.homeRibbon.querySelectorAll('.xmb-tile');
-          if (tiles[focusedTileIndex]) tiles[focusedTileIndex].click();
-        }
-      }
     } else {
       el.gamepadPill.classList.remove('ready');
       el.gamepadText.textContent = 'No Controller';
@@ -1275,9 +1232,9 @@
     function draw() {
       t += 0.008;
       const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#041232');
-      grad.addColorStop(0.5, '#072a6e');
-      grad.addColorStop(1, '#02091a');
+      grad.addColorStop(0, '#071949');
+      grad.addColorStop(0.5, '#0f2f82');
+      grad.addColorStop(1, '#051130');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
@@ -1294,7 +1251,10 @@
         }
         ctx.lineTo(w, h);
         ctx.closePath();
-        ctx.fillStyle = `rgba(${20 + layer * 16}, ${125 + layer * 22}, 255, ${0.065 + layer * 0.02})`;
+        ctx.fillStyle =
+          layer === 3
+            ? 'rgba(249, 182, 18, 0.075)'
+            : `rgba(${18 + layer * 14}, ${88 + layer * 24}, 220, ${0.07 + layer * 0.02})`;
         ctx.fill();
       }
       requestAnimationFrame(draw);
@@ -1364,6 +1324,62 @@
       } catch (_) {
         showToast('Open chrome://flags and enable unsafe-webgpu, vulkan & ignore-gpu-blocklist');
       }
+    });
+  }
+
+  /* =========================================================
+     11C. INTERACTIVE WALKABLE BLOCKBUSTER STORE WIRING
+     ========================================================= */
+  function openConsoleCategory(cat) {
+    activeCategory = cat;
+    el.categoryPills.forEach((p) => p.classList.toggle('active', p.dataset.cat === cat));
+    renderConsoles();
+    switchTab('consoles');
+  }
+
+  function handleStoreEnter(station) {
+    if (!station || !station.action) return;
+    playBeep(680, 0.07, 0.045);
+    const act = station.action;
+    if (act.type === 'launcher') {
+      openLauncherModal(act.core || 'psx');
+    } else if (act.type === 'consoles') {
+      openConsoleCategory(act.cat || 'all');
+    } else if (act.type === 'tab') {
+      switchTab(act.tab);
+    }
+  }
+
+  if (window.PS4BlockbusterStore && el.storeCanvas) {
+    window.PS4BlockbusterStore.init(el.storeCanvas, {
+      onEnterStation: handleStoreEnter,
+      onStatusChange: (station) => {
+        if (!el.storeNearbyBadge || !el.storeEnterBtn) return;
+        if (station) {
+          el.storeNearbyBadge.textContent = `${station.icon} At ${station.label}`;
+          el.storeNearbyBadge.classList.add('active');
+          el.storeEnterBtn.disabled = false;
+          el.storeEnterBtn.textContent = `Enter: ${station.actionLabel}`;
+        } else {
+          el.storeNearbyBadge.textContent = 'Walk up to any aisle or click a shelf to enter';
+          el.storeNearbyBadge.classList.remove('active');
+          el.storeEnterBtn.disabled = true;
+          el.storeEnterBtn.textContent = 'Enter Aisle';
+        }
+      },
+    });
+
+    if (el.storeEnterBtn) {
+      el.storeEnterBtn.addEventListener('click', () => {
+        window.PS4BlockbusterStore.triggerNearby();
+      });
+    }
+
+    document.querySelectorAll('[data-walk-station]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playBeep(480, 0.04, 0.03);
+        window.PS4BlockbusterStore.walkToStation(btn.dataset.walkStation);
+      });
     });
   }
 

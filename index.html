@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ps4.arcade — PlayStation-Style Web Emulator & Arcade</title>
-  <meta name="description" content="ps4.arcade — PlayStation 4 styled multi-console browser emulator and arcade supporting PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade, Atari & built-in games." />
+  <title>ps4.arcade — Blockbuster Retro Game Store & Web Emulator</title>
+  <meta name="description" content="ps4.arcade — Walk through a classic Blockbuster-themed video game store to play 24+ consoles, Wii/GC WebGPU, Xbox/PS4/PS3 controller fix, and instant arcade games." />
   <script src="./coi-serviceworker.js"></script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -15,38 +15,34 @@
   <!-- Drag & Drop Global Overlay -->
   <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-card">
-      <div class="ps-symbols-row">
-        <span class="sym sym-tri">△</span>
-        <span class="sym sym-cir">○</span>
-        <span class="sym sym-crs">✕</span>
-        <span class="sym sym-sqr">□</span>
-      </div>
-      <h2>Drop Any ROM / ISO File to Play</h2>
-      <p>Auto-detects PS1, PSP, N64, NDS, GBA, GB/GBC, SNES, NES, Sega, Arcade, Atari &amp; more</p>
+      <div class="bb-ticket-badge">RENTAL DROP BOX</div>
+      <h2>Drop Any ROM / ISO Tape to Play</h2>
+      <p>Auto-detects PS1, PSP, N64, NDS, GBA, GB/GBC, SNES, NES, Sega, Arcade, Atari &amp; Wii/GC</p>
     </div>
   </div>
 
-  <!-- Main PS4-inspired Shell -->
+  <!-- Main Blockbuster Store Shell -->
   <div class="app-shell">
     <!-- Top Function Bar -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <div class="ps-logo" aria-hidden="true">
-          <span class="ps-p">PS</span><span class="ps-s">4</span>
+        <div class="bb-logo" aria-hidden="true">
+          <span class="bb-logo-top">PS4</span>
+          <span class="bb-logo-bot">.ARCADE</span>
         </div>
         <div>
           <h1 class="brand-title">ps4.arcade</h1>
-          <span class="brand-sub">Web Emulator &amp; Arcade</span>
+          <span class="brand-sub">Blockbuster Video &amp; Game Store</span>
         </div>
       </div>
 
       <nav class="main-tabs" role="tablist" aria-label="Main navigation">
-        <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Home</button>
-        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Consoles <span class="badge" id="console-count-badge">26</span></button>
+        <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">🏪 Walk Store</button>
+        <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">All Aisles <span class="badge" id="console-count-badge">26</span></button>
         <button class="tab-btn" data-tab="wii-controllers" role="tab" aria-selected="false">Wii / GC &amp; Controllers</button>
-        <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Instant Games <span class="badge">3</span></button>
-        <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">My Library <span class="badge" id="library-count-badge">0</span></button>
-        <button class="tab-btn" data-tab="ps4-guide" role="tab" aria-selected="false">PS4 Streaming</button>
+        <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Arcade Corner <span class="badge">3</span></button>
+        <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">Rental Bag <span class="badge" id="library-count-badge">0</span></button>
+        <button class="tab-btn" data-tab="ps4-guide" role="tab" aria-selected="false">PS4 Lounge</button>
       </nav>
 
       <div class="status-cluster">
@@ -59,8 +55,8 @@
           <span id="gamepad-text">No Controller</span>
         </div>
         <button id="sound-toggle" class="icon-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">🔊</button>
-        <div class="profile-chip">
-          <div class="avatar">D4</div>
+        <div class="profile-chip" title="Blockbuster VIP Member">
+          <div class="avatar">VIP</div>
           <span class="profile-name">Deluxe4arms</span>
         </div>
         <div id="clock" class="clock">--:--</div>
@@ -69,54 +65,77 @@
 
     <!-- Main Content Views -->
     <main class="content-area">
-      <!-- HOME VIEW (PS4 XMB-style horizontal tile ribbon + quick drop) -->
+      <!-- HOME VIEW (INTERACTIVE WALKABLE BLOCKBUSTER STORE) -->
       <section id="view-home" class="view active">
-        <div class="hero-banner">
+        <div class="store-stage-card">
+          <div class="store-stage-header">
+            <div>
+              <span class="eyebrow">MAKE IT A GAME NIGHT · WALK THE STORE TO CHOOSE WHERE TO GO</span>
+              <h2>Welcome to Blockbuster <code>ps4.arcade</code></h2>
+            </div>
+            <div class="store-action-cluster">
+              <span id="store-nearby-badge" class="nearby-pill">Walk up to any aisle or click a shelf to enter</span>
+              <button class="btn btn-primary btn-sm" id="store-enter-btn" disabled>Enter Aisle</button>
+              <button class="btn btn-secondary btn-sm" id="hero-open-launcher">🧾 Checkout ROM / ISO</button>
+            </div>
+          </div>
+
+          <div class="store-canvas-wrap">
+            <canvas id="store-canvas" width="1040" height="560" aria-label="Interactive walkable Blockbuster video game store"></canvas>
+          </div>
+
+          <div class="store-quick-walk">
+            <span class="quick-walk-label">Quick Walk To:</span>
+            <button class="pill" data-walk-station="checkout">🧾 Checkout (Load ROM)</button>
+            <button class="pill" data-walk-station="playstation">🎮 PlayStation Aisle</button>
+            <button class="pill" data-walk-station="nintendo">🍄 Nintendo Aisle</button>
+            <button class="pill" data-walk-station="wii-kiosk">🎯 Wii / GC Kiosk</button>
+            <button class="pill" data-walk-station="sega-retro">💿 Sega &amp; Retro</button>
+            <button class="pill" data-walk-station="arcade-corner">🕹️ Arcade Corner</button>
+            <button class="pill" data-walk-station="rental-bag">📼 My Rental Bag</button>
+            <button class="pill" data-walk-station="ps4-lounge">📺 PS4 Lounge</button>
+          </div>
+        </div>
+
+        <!-- Compact Rental Drop Box + New Releases Wall -->
+        <div class="hero-banner compact-banner">
           <div class="hero-copy">
-            <div class="eyebrow">PS4.ARCADE · MULTI-SYSTEM WEB EMULATOR</div>
-            <h2>Welcome to ps4.arcade — Play 24+ Consoles &amp; Arcade Games Online</h2>
+            <div class="eyebrow">NEW RELEASES WALL · 24+ PLAYABLE SYSTEMS</div>
+            <h3>Or Drop Any Local ROM / ISO Straight Into the Return Slot</h3>
             <p>
-              Drop any local ROM or ISO file to launch instantly via WebAssembly — supporting
-              <strong>PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade, Atari</strong> and more,
-              with controller support, save states, and private browser-only storage.
+              Walk the aisles above with <strong>WASD / Arrow Keys / Xbox, PS4, or PS3 Controller / Mouse Click</strong>,
+              or drop a local game file right here to boot instantly via WebAssembly.
             </p>
             <div class="hero-actions">
-              <button class="btn btn-primary" id="hero-open-launcher">
-                <span class="btn-glyph">✕</span> Load ROM / ISO File
-              </button>
-              <button class="btn btn-secondary" data-jump-tab="arcade">
-                <span class="btn-glyph">△</span> Play Built-In Games Now
-              </button>
-              <button class="btn btn-ghost" data-jump-tab="consoles">
-                <span class="btn-glyph">□</span> Browse All 24 Consoles
-              </button>
+              <button class="btn btn-secondary" data-jump-tab="arcade">🕹️ Play Arcade Corner Now</button>
+              <button class="btn btn-ghost" data-jump-tab="consoles">📀 Browse All 26 Consoles</button>
             </div>
           </div>
 
           <div class="hero-dropzone" id="hero-dropzone" tabindex="0" role="button" aria-label="Select or drop a ROM or ISO file">
             <div class="drop-ring">
-              <div class="drop-icon">⬇</div>
+              <div class="drop-icon">📼</div>
             </div>
-            <h3>Quick Drop Zone</h3>
-            <p>Drag &amp; drop a game file here or click to browse</p>
+            <h3>Blockbuster Rental Drop Slot</h3>
+            <p>Drag &amp; drop any ROM/ISO here or click to load</p>
             <div class="ext-chips">
               <span>.ISO</span><span>.CHD</span><span>.CSO</span><span>.Z64</span><span>.NDS</span><span>.GBA</span><span>.SFC</span><span>.ZIP</span>
             </div>
           </div>
         </div>
 
-        <!-- PS4 Style Content Ribbon -->
+        <!-- Featured Wall Shelf -->
         <div class="section-header">
-          <h3>Quick Launch Shelf</h3>
-          <span class="section-hint">Use ◀ ▶ Arrow keys or Controller D-Pad · Press Enter / ✕ to Launch</span>
+          <h3>★ Featured Wall — Staff Picks</h3>
+          <span class="section-hint">Click any game case or console box to jump straight in</span>
         </div>
         <div class="xmb-ribbon" id="home-ribbon" tabindex="0"></div>
 
         <!-- Honest Compatibility Note -->
         <div class="info-strip">
-          <div class="info-icon">ℹ</div>
+          <div class="info-icon">★</div>
           <div class="info-body">
-            <strong>Browser Emulation Capabilities:</strong> Runs all classic &amp; handheld systems up through <strong>PS1, PSP, N64, NDS, Sega Saturn, and Arcade</strong> directly in your browser using your own local game files (nothing is uploaded to any server). For native <strong>PS4 / PS5</strong> games, open the <button class="link-btn" data-jump-tab="ps4-guide">PS4 Streaming tab</button> for PS Remote Play, Chiaki-ng, and PC <code>shadPS4</code> + Sunshine/Moonlight setup.
+            <strong>Be Kind, Rewind (Compatibility Info):</strong> Runs 24 classic &amp; handheld systems up through <strong>PS1, PSP, N64, NDS, Sega Saturn, and Arcade</strong> directly in your browser using your own local game files. Visit the <button class="link-btn" data-jump-tab="wii-controllers">Wii / GC Kiosk</button> for WebGPU status &amp; Xbox/PS4/PS3 controller fixes, or the <button class="link-btn" data-jump-tab="ps4-guide">PS4 Lounge</button> for real PS4 streaming.
           </div>
         </div>
       </section>
@@ -308,16 +327,16 @@
       </section>
     </main>
 
-    <!-- Bottom PS4 Action Legend -->
+    <!-- Bottom Blockbuster Store Legend -->
     <footer class="bottom-bar">
       <div class="legend">
-        <span><b class="sym-crs">✕</b> Launch</span>
-        <span><b class="sym-cir">○</b> Back / Close</span>
-        <span><b class="sym-tri">△</b> Instant Games</span>
-        <span><b class="sym-sqr">□</b> Load ROM</span>
+        <span><b class="bb-key">WASD / ARROWS</b> Walk Store</span>
+        <span><b class="bb-key">E / ENTER / ✕</b> Enter Aisle</span>
+        <span><b class="bb-key">CLICK</b> Walk to Shelf</span>
+        <span><b class="bb-key">ESC</b> Close Modal</span>
       </div>
       <div class="footer-note">
-        <strong>ps4.arcade</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> · 100% client-side in your browser · No ROMs hosted
+        <strong>ps4.arcade</strong> · Blockbuster Retro Store Edition · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> · No ROMs hosted
       </div>
     </footer>
   </div>
@@ -428,6 +447,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./controllers.js"></script>
+  <script src="./store.js"></script>
   <script src="./arcade.js"></script>
   <script src="./app.js"></script>
 </body>

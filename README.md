@@ -1,6 +1,6 @@
-# ps4.arcade — PlayStation-Style Multi-Console Web Emulator & Arcade
+# ps4.arcade — Blockbuster Retro Game Store & Multi-Console Web Emulator
 
-A PlayStation 4 styled multi-console web emulator and arcade hub built for **GitHub Pages** (100% static HTML, CSS, and JavaScript — no backend server required).
+A classic **Blockbuster Video & Game Rental Store** themed web emulator and arcade hub built for **GitHub Pages** — walk through the store with **WASD / Arrow Keys / Xbox, PS4, or PS3 Controller / Click-to-Walk** to choose your aisle!
 
 ## Features
 

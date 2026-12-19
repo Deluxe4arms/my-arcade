@@ -1,18 +1,21 @@
 :root {
-  --ps-bg-deep: #030a1c;
-  --ps-bg-mid: #07225c;
-  --ps-blue: #0070d1;
-  --ps-cyan: #38b6ff;
-  --ps-glow: rgba(56, 182, 255, 0.45);
-  --surface: rgba(8, 22, 54, 0.68);
-  --surface-strong: rgba(7, 18, 44, 0.88);
-  --border: rgba(130, 186, 255, 0.22);
-  --border-bright: rgba(130, 210, 255, 0.65);
-  --text: #f1f6ff;
-  --muted: rgba(215, 232, 255, 0.7);
+  --ps-bg-deep: #061438;
+  --ps-bg-mid: #0c276e;
+  --ps-blue: #103799;
+  --ps-cyan: #f9b612;
+  --bb-gold: #f9b612;
+  --bb-gold-bright: #ffd447;
+  --bb-navy: #07163c;
+  --ps-glow: rgba(249, 182, 18, 0.45);
+  --surface: rgba(11, 34, 92, 0.78);
+  --surface-strong: rgba(7, 22, 60, 0.92);
+  --border: rgba(249, 182, 18, 0.28);
+  --border-bright: rgba(255, 212, 71, 0.85);
+  --text: #f7f9ff;
+  --muted: rgba(218, 230, 255, 0.78);
   --danger: #ff4d6d;
   --ok: #38e59c;
-  --warn: #ffc857;
+  --warn: #f9b612;
   --radius: 14px;
 }
 
@@ -48,16 +51,17 @@ html, body {
   flex-direction: column;
 }
 
-/* Top Bar */
+/* Top Bar (Blockbuster Overhead Storefront Banner) */
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 28px;
-  background: linear-gradient(180deg, rgba(2, 10, 28, 0.85) 0%, rgba(2, 10, 28, 0.35) 100%);
+  padding: 12px 26px;
+  background: linear-gradient(180deg, rgba(8, 26, 76, 0.96) 0%, rgba(11, 36, 102, 0.9) 100%);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(120, 180, 255, 0.14);
+  border-bottom: 3px solid var(--bb-gold);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -70,46 +74,58 @@ html, body {
   gap: 12px;
 }
 
-.ps-logo {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #0070d1, #003b95);
-  border: 1px solid rgba(110, 195, 255, 0.45);
-  box-shadow: 0 0 22px rgba(0, 112, 209, 0.45);
+/* Iconic Blockbuster Torn-Ticket Logo */
+.bb-logo {
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #103799, #082060);
+  border: 2.5px solid var(--bb-gold);
+  box-shadow: 0 0 18px rgba(249, 182, 18, 0.35), inset 0 0 0 2px rgba(249, 182, 18, 0.2);
+  transform: rotate(-4deg);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  letter-spacing: -1px;
-  font-size: 18px;
+  line-height: 0.95;
 }
 
-.ps-logo .ps-s {
-  color: #6fd3ff;
+.bb-logo-top {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--bb-gold-bright);
+  letter-spacing: 1px;
+}
+
+.bb-logo-bot {
+  font-size: 9px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 1.2px;
 }
 
 .brand-title {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 1.6px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: var(--bb-gold-bright);
 }
 
 .brand-sub {
   display: block;
   font-size: 11px;
   color: var(--muted);
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .main-tabs {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(5, 16, 42, 0.65);
+  background: rgba(5, 16, 46, 0.78);
   padding: 5px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1.5px solid rgba(249, 182, 18, 0.35);
   flex-wrap: wrap;
 }
 
@@ -117,10 +133,10 @@ html, body {
   background: transparent;
   color: var(--muted);
   border: none;
-  padding: 8px 15px;
+  padding: 8px 14px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -129,22 +145,28 @@ html, body {
 }
 
 .tab-btn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--bb-gold-bright);
+  background: rgba(249, 182, 18, 0.12);
 }
 
 .tab-btn.active {
-  background: linear-gradient(135deg, #0078e7, #0052b4);
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(0, 112, 209, 0.45);
+  background: linear-gradient(135deg, #ffd447, #f9b612);
+  color: #07153a;
+  box-shadow: 0 4px 16px rgba(249, 182, 18, 0.45);
+}
+
+.tab-btn.active .badge {
+  background: rgba(7, 21, 58, 0.22);
+  color: #07153a;
 }
 
 .badge {
   font-size: 11px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: rgba(249, 182, 18, 0.2);
+  color: var(--bb-gold-bright);
+  font-weight: 800;
 }
 
 .status-cluster {
@@ -212,15 +234,16 @@ html, body {
 }
 
 .avatar {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #27a4ff, #0052c4);
+  background: linear-gradient(135deg, #ffd447, #f9b612);
+  color: #07153a;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 10px;
+  font-weight: 900;
 }
 
 .clock {
@@ -255,18 +278,125 @@ html, body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Walkable Blockbuster Store Stage */
+.store-stage-card {
+  background: linear-gradient(145deg, rgba(10, 32, 92, 0.92), rgba(6, 20, 56, 0.95));
+  border: 2px solid rgba(249, 182, 18, 0.55);
+  border-radius: 20px;
+  padding: 18px 20px 16px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5), 0 0 32px rgba(249, 182, 18, 0.14);
+  margin-bottom: 22px;
+}
+
+.store-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.store-stage-header h2 {
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 900;
+}
+
+.store-stage-header code {
+  color: var(--bb-gold-bright);
+  font-family: inherit;
+}
+
+.store-action-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nearby-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(5, 16, 44, 0.85);
+  border: 1px solid var(--border);
+  color: #dce9ff;
+}
+
+.nearby-pill.active {
+  background: rgba(249, 182, 18, 0.2);
+  border-color: var(--bb-gold-bright);
+  color: #fff2b2;
+}
+
+.store-canvas-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(249, 182, 18, 0.45);
+  background: #07153a;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+}
+
+#store-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.store-quick-walk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.quick-walk-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--bb-gold-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-right: 4px;
+}
+
+.bb-ticket-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--bb-gold);
+  color: #07153a;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.bb-key {
+  color: var(--bb-gold-bright);
+  font-weight: 800;
+}
+
 /* Hero Banner */
 .hero-banner {
   display: grid;
   grid-template-columns: 1.45fr 1fr;
-  gap: 24px;
-  background: linear-gradient(135deg, rgba(6, 26, 70, 0.82), rgba(4, 14, 38, 0.85));
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 28px;
+  gap: 22px;
+  background: linear-gradient(135deg, rgba(10, 34, 96, 0.86), rgba(6, 20, 56, 0.9));
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 24px;
   backdrop-filter: blur(18px);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
-  margin-bottom: 28px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  margin-bottom: 24px;
+}
+
+.compact-banner h3 {
+  font-size: 21px;
+  margin-bottom: 8px;
 }
 
 .eyebrow {
@@ -388,13 +518,13 @@ html, body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #0a84ff, #0058c6);
-  color: #fff;
-  box-shadow: 0 8px 22px rgba(0, 112, 209, 0.4);
+  background: linear-gradient(135deg, #ffd447, #f9b612);
+  color: #07153a;
+  box-shadow: 0 8px 22px rgba(249, 182, 18, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.12);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
@@ -642,9 +772,9 @@ html, body {
 
 .pill.active,
 .pill:hover {
-  background: #0070d1;
-  border-color: #6bcaff;
-  color: #fff;
+  background: var(--bb-gold);
+  border-color: var(--bb-gold-bright);
+  color: #07153a;
 }
 
 .console-grid {
