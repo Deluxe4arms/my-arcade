@@ -718,21 +718,38 @@
     document.addEventListener('fullscreenchange', syncFullscreenResize);
 
     /* =====================================================================
-       5. SAFE TRUE-HD CORE OPTIONS (WITH AUTOMATIC 1x SELF-HEALING FALLBACK!)
-       - PSP: 960x544 (2x PS Vita HD!) or 1440x816 (3x Ultra) + Auto max quality
-         texture filtering + 16x Anisotropic (NO crashy 2xBRZ shader & NO
-         mid-boot setVariable() calls!)
-       - PS1: RGB32 32-bit color + dithering OFF (kills checkerboard grid!)
-       - N64: 960x720 (3x HD) + clean standard bilinear (no Linux-freezing FXAA!)
-       - Auto-Fallback: If ANY huge ISO ever hits a WASM table/memory error
-         on 2x/3x, player.html automatically retries cleanly in stock 1x mode!
+       5. SAFE TRUE-HD + xBRZ TEXTURE SCALING (WITH 3-TIER SELF-HEALING!)
+       - Tier 0 (Full HD Remaster):
+           PSP: 960x544 (2x) / 1440x816 (3x) + xBRZ 2x/3x Texture Scaling +
+                Texture Deposterize + Linear Texture Filtering + 16x AF
+                (Upscales BOTH 2D anime portraits/title screen/moon AND 3D!)
+           PS1: RGB32 32-bit color + dithering OFF
+           N64: 960x720 (3x) + 2xBRZ Texture Enhancement + Smooth filtering
+       - Tier 1 (Auto-fallback if Tier 0 hits WASM memory limit on huge ISO):
+           PSP: 960x544 (2x) + Linear + 16x AF (without xBRZ texture cache)
+       - Tier 2 (Auto-fallback if Tier 1 hits WASM memory limit):
+           Stock 1x core + GPU HD Polish (100% crash-free!)
        ===================================================================== */
-    function buildSafeHDCoreOptions(core, mode) {
+    function buildSafeHDCoreOptions(core, mode, tier) {
+      if (tier >= 2) return null;
       const want3x = mode === 'dolphin3x';
+
       if (core === 'psp') {
+        if (tier === 0) {
+          return {
+            ppsspp_internal_resolution: want3x ? '1440x816' : '960x544',
+            ppsspp_texture_scaling_type: 'xbrz',
+            ppsspp_texture_scaling_level: want3x ? '3x' : '2x',
+            ppsspp_texture_deposterize: 'enabled',
+            ppsspp_texture_filtering: 'Linear',
+            ppsspp_texture_anisotropic_filtering: '16x',
+            ppsspp_spline_quality: 'High',
+          };
+        }
+        // Tier 1: Keep 2x resolution & Linear filtering without xBRZ CPU texture cache
         return {
-          ppsspp_internal_resolution: want3x ? '1440x816' : '960x544',
-          ppsspp_texture_filtering: 'Auto max quality',
+          ppsspp_internal_resolution: '960x544',
+          ppsspp_texture_filtering: 'Linear',
           ppsspp_texture_anisotropic_filtering: '16x',
           ppsspp_spline_quality: 'High',
         };
@@ -750,8 +767,17 @@
         };
       }
       if (core === 'n64') {
+        if (tier === 0) {
+          return {
+            'mupen64plus-43screensize': want3x ? '1280x960' : '960x720',
+            'mupen64plus-169screensize': '1280x720',
+            'mupen64plus-BilinearMode': 'standard',
+            'mupen64plus-txFilterMode': 'Smooth filtering 1',
+            'mupen64plus-txEnhancementMode': '2xBRZ',
+          };
+        }
         return {
-          'mupen64plus-43screensize': want3x ? '1280x960' : '960x720',
+          'mupen64plus-43screensize': '960x720',
           'mupen64plus-169screensize': '1280x720',
           'mupen64plus-BilinearMode': 'standard',
         };
@@ -760,31 +786,34 @@
     }
 
     /* =====================================================================
-       6. BOOT EMULATORJS WITH TRUE 2x/3x HD + CLEAN GPU POLISH
+       6. BOOT EMULATORJS WITH TRUE 2x/3x HD + xBRZ TEXTURES + CLEAN GPU POLISH
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
       const titleEl = document.getElementById('status-title');
       const descEl = document.getElementById('status-desc');
       let config = null;
-      let usedCoreHD = false;
+      let currentTier = 0;
       let fallbackKey = '';
 
       function showError(title, msg) {
         if (/ResizeObserver|Script error\.?$/i.test(msg || '')) return;
         const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
 
-        // AUTOMATIC SELF-HEALING: If 2x/3x core HD triggered a WASM limit on this ISO, auto-retry at stock 1x!
-        if (isMemoryOrWasm && usedCoreHD && fallbackKey) {
+        // AUTOMATIC 3-TIER SELF-HEALING: Tier 0 (2x+xBRZ) -> Tier 1 (2x Linear) -> Tier 2 (Stock 1x)
+        if (isMemoryOrWasm && currentTier < 2 && fallbackKey) {
           try {
-            if (!sessionStorage.getItem(fallbackKey)) {
-              sessionStorage.setItem(fallbackKey, '1');
-              statusEl.style.display = 'flex';
-              titleEl.textContent = 'Optimizing Memory for Large Disc…';
-              descEl.textContent = 'Switching to Safe 1x core memory with GPU HD polish…';
-              setTimeout(() => window.location.reload(), 250);
-              return;
-            }
+            const nextTier = currentTier + 1;
+            sessionStorage.setItem(fallbackKey, String(nextTier));
+            statusEl.style.display = 'flex';
+            titleEl.textContent = nextTier === 1
+              ? 'Optimizing Texture Cache for Large Disc…'
+              : 'Optimizing Memory for Large Disc…';
+            descEl.textContent = nextTier === 1
+              ? 'Retrying at 2x HD + Linear Filtering (lighter memory)…'
+              : 'Retrying at Safe 1x core memory with GPU HD polish…';
+            setTimeout(() => window.location.reload(), 250);
+            return;
           } catch (_) {}
         }
 
@@ -887,7 +916,7 @@
       const slotKey = (slot) => `state_${gameId}_slot${slot}`;
       const sramKey = `sram_${gameId}`;
       const smoothMode = config.smoothMode || 'dolphin';
-      fallbackKey = `my_arcade_safe1x_${gameId}_${smoothMode}`;
+      fallbackKey = `my_arcade_hdtier_${gameId}_${smoothMode}`;
 
       try {
         const lsKeys = Object.keys(localStorage);
@@ -911,14 +940,17 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Apply safe true 2x/3x internal resolution & clean texture filtering (unless auto-fallback triggered for this disc!)
-      let safeFallbackActive = false;
-      try { safeFallbackActive = Boolean(sessionStorage.getItem(fallbackKey)); } catch (_) {}
+      // Apply tiered True HD + xBRZ texture scaling (auto-heals Tier 0 -> Tier 1 -> Tier 2 on huge ISOs!)
+      try {
+        const savedTier = Number(sessionStorage.getItem(fallbackKey) || '0');
+        currentTier = Number.isFinite(savedTier) ? Math.max(0, Math.min(2, savedTier)) : 0;
+      } catch (_) {
+        currentTier = 0;
+      }
 
-      const hdCoreOpts = !safeFallbackActive ? buildSafeHDCoreOptions(config.core, smoothMode) : null;
+      const hdCoreOpts = buildSafeHDCoreOptions(config.core, smoothMode, currentTier);
       if (hdCoreOpts) {
         window.EJS_defaultOptions = hdCoreOpts;
-        usedCoreHD = true;
       }
 
       if (biosUrl) {
