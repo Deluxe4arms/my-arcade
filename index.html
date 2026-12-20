@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=27" />
+  <link rel="stylesheet" href="./styles.css?v=28" />
 </head>
 <body>
   <div class="space-noise" aria-hidden="true"></div>
@@ -108,12 +108,12 @@
               <div class="fs-hud" id="fs-hud" role="toolbar" aria-label="Fullscreen controls">
                 <span class="player-badge" id="fs-core-badge">PS1</span>
                 <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
-                <select id="fs-video-select" class="stage-select" title="Switch HD Video Mode" aria-label="Fullscreen Video Mode">
-                  <option value="dolphin">🐬 Dolphin HD (4x GPU)</option>
-                  <option value="auto">✨ Smooth HD (2x GPU)</option>
-                  <option value="realism">🎬 Realism HD</option>
-                  <option value="hq4x">🔷 4xScaleHQ</option>
+                <select id="fs-video-select" class="stage-select" title="Switch Smooth Anti-Blocky Video Mode" aria-label="Fullscreen Video Mode">
+                  <option value="dolphin">🐬 Dolphin HD (Anti-Blocky)</option>
+                  <option value="realism">🎬 Realism HD (Smooth Tone)</option>
                   <option value="sabr">💎 SABR Smooth</option>
+                  <option value="bicubic">🎯 Bicubic AA</option>
+                  <option value="hq4x">🔷 4xScaleHQ</option>
                   <option value="hq2x">⚡ 2xScaleHQ</option>
                   <option value="off">🛡️ Off (Safe)</option>
                 </select>
@@ -203,12 +203,12 @@
             <div class="control-group">
               <label for="emu-display-switch">Video Mode</label>
               <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
-                <option value="dolphin">🐬 Dolphin HD (4x GPU Upscale + Sharpen)</option>
-                <option value="auto">✨ Smooth HD (2x GPU Upscale)</option>
-                <option value="realism">🎬 Realism HD (4x GPU + Natural Tone)</option>
-                <option value="hq4x">🔷 4xScaleHQ (4x Smooth Upscale)</option>
-                <option value="sabr">💎 SABR Smooth (Anti-Blocky 2D)</option>
-                <option value="hq2x">⚡ 2xScaleHQ (2x Smooth Upscale)</option>
+                <option value="dolphin">🐬 Dolphin HD (Smooth Anti-Blocky AA)</option>
+                <option value="realism">🎬 Realism HD (Smooth AA + Natural Tone)</option>
+                <option value="sabr">💎 SABR Smooth (2D Anti-Blocky Curves)</option>
+                <option value="bicubic">🎯 Bicubic 16-Tap AA (3D Smooth)</option>
+                <option value="hq4x">🔷 4xScaleHQ (4x Crisp Upscale)</option>
+                <option value="hq2x">⚡ 2xScaleHQ (2x Upscale)</option>
                 <option value="off">🛡️ Off (1x Native Safe)</option>
               </select>
             </div>
@@ -531,8 +531,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=27"></script>
-  <script src="./arcade.js?v=27"></script>
-  <script src="./app.js?v=27"></script>
+  <script src="./controllers.js?v=28"></script>
+  <script src="./arcade.js?v=28"></script>
+  <script src="./app.js?v=28"></script>
 </body>
 </html>

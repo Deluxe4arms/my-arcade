@@ -653,7 +653,14 @@
     const iframe = getActiveIframe();
     if (iframe) {
       iframe.focus();
-      try { if (iframe.contentWindow) iframe.contentWindow.focus(); } catch (_) {}
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.focus();
+          if (iframe.contentWindow.__ON_STAGE_RESIZE__) {
+            iframe.contentWindow.__ON_STAGE_RESIZE__(true);
+          }
+        }
+      } catch (_) {}
     }
   }
 
@@ -664,6 +671,10 @@
     if (el.fsKeysBar) el.fsKeysBar.classList.remove('open');
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
+    }
+    const iframe = getActiveIframe();
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__ON_STAGE_RESIZE__) {
+      try { iframe.contentWindow.__ON_STAGE_RESIZE__(false); } catch (_) {}
     }
     if (activeSession) {
       el.stageResumeFsBtn.classList.remove('hidden');
@@ -750,6 +761,7 @@
       biosName: activeSession.biosName,
       smoothMode: activeSession.smoothMode,
       aspectRatio: selectedAspect,
+      isFullscreen: true,
     };
 
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
@@ -763,7 +775,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=27';
+    iframe.src = './player.html?v=28';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -911,6 +923,15 @@
     });
   }
 
+  document.addEventListener('fullscreenchange', () => {
+    const iframe = getActiveIframe();
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__ON_STAGE_RESIZE__) {
+      try {
+        iframe.contentWindow.__ON_STAGE_RESIZE__(Boolean(document.fullscreenElement || isStageFullscreen));
+      } catch (_) {}
+    }
+  });
+
   if (el.fsKeysBtn && el.fsKeysBar) {
     el.fsKeysBtn.addEventListener('click', () => el.fsKeysBar.classList.toggle('open'));
   }
@@ -962,7 +983,7 @@
 
   {
     const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    const validModes = ['dolphin', 'auto', 'realism', 'hq4x', 'sabr', 'hq2x', 'off'];
+    const validModes = ['dolphin', 'realism', 'sabr', 'bicubic', 'hq4x', 'hq2x', 'off'];
     const initialMode = savedSmooth && validModes.includes(savedSmooth) ? savedSmooth : 'dolphin';
     if (el.emuDisplaySwitch) {
       el.emuDisplaySwitch.value = initialMode;

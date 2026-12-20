@@ -21,6 +21,14 @@
       position: relative;
       background: #000;
     }
+    /* Force smooth GPU bilinear scaling everywhere — overrides EmulatorJS pixelated CSS! */
+    #game canvas,
+    #game .ejs_canvas,
+    #game:fullscreen canvas,
+    #game:-webkit-full-screen canvas {
+      image-rendering: auto !important;
+      image-rendering: smooth !important;
+    }
     /* Aspect Ratio Controls (instant switch without rebooting!) */
     body.aspect-4-3 #game canvas {
       position: absolute !important;
@@ -46,19 +54,28 @@
       height: 100vh !important;
       object-fit: fill !important;
     }
-    /* Dolphin HD — true 3x/4x internal 3D resolution or 4xScaleHQ + GPU Contrast-Adaptive Sharpening */
+    /* Dolphin HD — smooth anti-blocky WebGL shader (Bicubic 3D / SABR 2D) + fullscreen sub-pixel AA */
     body.disp-dolphin #game canvas {
-      image-rendering: auto;
-      filter: url(#dolphin-hd-sharpen) contrast(1.08) saturate(1.1) brightness(1.02);
+      image-rendering: auto !important;
+      filter: contrast(1.05) saturate(1.09) brightness(1.02);
+    }
+    body.disp-dolphin.in-fullscreen #game canvas {
+      filter: url(#fs-antialias) contrast(1.06) saturate(1.1) brightness(1.02);
     }
     body.disp-smooth #game canvas {
-      image-rendering: auto;
-      filter: contrast(1.04) saturate(1.08) brightness(1.01);
+      image-rendering: auto !important;
+      filter: contrast(1.04) saturate(1.07) brightness(1.01);
     }
-    /* Realism HD — true HD scaling + natural lifelike skin-tone & shadow/highlight grading */
+    body.disp-smooth.in-fullscreen #game canvas {
+      filter: url(#fs-antialias) contrast(1.04) saturate(1.08) brightness(1.01);
+    }
+    /* Realism HD — smooth anti-blocky upscaling + natural lifelike skin-tone & shadow grading */
     body.disp-realism #game canvas {
-      image-rendering: auto;
-      filter: url(#realism-tone) contrast(1.1) saturate(1.06) brightness(1.02);
+      image-rendering: auto !important;
+      filter: url(#realism-tone) contrast(1.08) saturate(1.06) brightness(1.02);
+    }
+    body.disp-realism.in-fullscreen #game canvas {
+      filter: url(#fs-antialias) url(#realism-tone) contrast(1.08) saturate(1.06) brightness(1.02);
     }
     body.disp-realism #game::after {
       content: "";
@@ -66,10 +83,10 @@
       inset: 0;
       pointer-events: none;
       z-index: 5;
-      background: radial-gradient(ellipse at center, rgba(255, 244, 232, 0.03) 45%, rgba(4, 8, 18, 0.26) 100%);
+      background: radial-gradient(ellipse at center, rgba(255, 244, 232, 0.03) 45%, rgba(4, 8, 18, 0.24) 100%);
     }
     body.disp-off #game canvas {
-      image-rendering: auto;
+      image-rendering: auto !important;
       filter: none;
     }
     .status-screen {
@@ -121,21 +138,14 @@
   </style>
 </head>
 <body>
-  <!-- GPU-only SVG Filters: Dolphin HD crisp sharpening + Realism natural tone mapping (zero WASM overhead) -->
+  <!-- GPU-only SVG Filters: Fullscreen sub-pixel Anti-Aliasing (melts blocky edges) + Realism natural tone grading -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
     <defs>
-      <filter id="dolphin-hd-sharpen" color-interpolation-filters="sRGB">
-        <feConvolveMatrix order="3" kernelMatrix="
-           0    -0.22  0
-          -0.22  1.88 -0.22
-           0    -0.22  0" preserveAlpha="true" />
+      <filter id="fs-antialias" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="0.45" />
       </filter>
       <filter id="realism-tone" color-interpolation-filters="sRGB">
-        <feConvolveMatrix order="3" kernelMatrix="
-           0    -0.15  0
-          -0.15  1.60 -0.15
-           0    -0.15  0" preserveAlpha="true" result="sharp" />
-        <feColorMatrix in="sharp" type="matrix" values="
+        <feColorMatrix type="matrix" values="
           1.05  0.02 -0.02  0  0.005
           0.01  1.02  0.00  0  0.002
          -0.02  0.01  0.99  0 -0.006
@@ -499,7 +509,7 @@
     }
 
     /* =====================================================================
-       3. ASPECT RATIO HELPER (4:3 / 16:9 / Fill — live, zero reboot!)
+       3. ASPECT RATIO & FULLSCREEN ANTI-BLOCKY RESIZE HELPER
        ===================================================================== */
     function applyAspectRatio(ratio) {
       document.body.classList.remove('aspect-4-3', 'aspect-16-9', 'aspect-fill');
@@ -509,24 +519,45 @@
     }
     window.__SET_ASPECT_RATIO__ = applyAspectRatio;
 
-    /* =====================================================================
-       4. CRASH-FREE GPU DOLPHIN HD, SMOOTH HD & REALISM SHADER MAP
-       - 100% WebGL GPU shaders ONLY (zero RetroArch core-option overrides &
-         zero setVariable calls, so huge PSP/PS1/N64 ISOs never overflow WASM!)
-       - Dolphin HD & Realism HD use 4xScaleHQ.glslp (4x smooth anti-blocky
-         HD upscaling on PSP AND all 26 consoles) + GPU sharpening/grading.
-       ===================================================================== */
-    const SHADER_MAP = {
-      dolphin: '4xScaleHQ.glslp',
-      auto: '2xScaleHQ.glslp',
-      realism: '4xScaleHQ.glslp',
-      hq4x: '4xScaleHQ.glslp',
-      sabr: 'sabr',
-      hq2x: '2xScaleHQ.glslp',
-    };
+    function syncFullscreenSmoothness(isFs) {
+      const activeFs = Boolean(isFs || document.fullscreenElement || window.innerWidth >= 1100);
+      document.body.classList.toggle('in-fullscreen', activeFs);
+      // Force EmulatorJS WebGL canvas to re-match full fullscreen resolution immediately (zero stretched low-res buffer!)
+      const nudge = () => {
+        try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+      };
+      nudge();
+      setTimeout(nudge, 100);
+      setTimeout(nudge, 300);
+    }
+    window.__ON_STAGE_RESIZE__ = syncFullscreenSmoothness;
+    document.addEventListener('fullscreenchange', () => syncFullscreenSmoothness(Boolean(document.fullscreenElement)));
 
     /* =====================================================================
-       5. BOOT EMULATORJS WITH GPU DOLPHIN HD, SAVE SLOTS & DIRECT GAMEPAD
+       4. CRASH-FREE ANTI-BLOCKY GPU SHADERS (3D Bicubic AA · 2D SABR Smooth)
+       - 100% WebGL GPU shaders ONLY (zero RetroArch core-option overrides &
+         zero setVariable calls, so huge PSP/PS1/N64 ISOs never overflow WASM!)
+       - 3D consoles (PSP, PS1, N64, NDS, Saturn): 16-tap WebGL Bicubic AA
+         (eliminates blocky ScaleHQ stair-steps in fullscreen!)
+       - 2D consoles (SNES, NES, GBA, Genesis, Arcade, Atari): SABR smooth
+         vector-curve upscaler (melts pixel blocks into smooth fullscreen HD!)
+       ===================================================================== */
+    const CORES_3D = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'nds', 'desmume', 'segaSaturn', 'sega32x', 'atarijaguar'];
+
+    function pickSmoothShader(core, mode) {
+      const is3D = CORES_3D.includes(core);
+      if (mode === 'dolphin') return is3D ? 'bicubic' : 'sabr';
+      if (mode === 'auto') return is3D ? 'bicubic' : 'sabr';
+      if (mode === 'realism') return is3D ? 'bicubic' : 'sabr';
+      if (mode === 'sabr') return 'sabr';
+      if (mode === 'bicubic') return 'bicubic';
+      if (mode === 'hq4x') return '4xScaleHQ.glslp';
+      if (mode === 'hq2x') return '2xScaleHQ.glslp';
+      return null;
+    }
+
+    /* =====================================================================
+       5. BOOT EMULATORJS WITH GPU ANTI-BLOCKY HD, SAVE SLOTS & DIRECT GAMEPAD
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -614,6 +645,9 @@
       if (config.aspectRatio && config.aspectRatio !== 'auto') {
         applyAspectRatio(config.aspectRatio);
       }
+      if (config.isFullscreen) {
+        document.body.classList.add('in-fullscreen');
+      }
 
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
@@ -679,9 +713,10 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Apply ONLY verified GPU WebGL shaders (never raw core options or 'disabled'!)
-      if (smoothMode !== 'off' && SHADER_MAP[smoothMode]) {
-        window.EJS_defaultOptions = { shader: SHADER_MAP[smoothMode] };
+      // Apply ONLY verified GPU WebGL anti-blocky shaders (never raw core options or 'disabled'!)
+      const chosenShader = pickSmoothShader(config.core, smoothMode);
+      if (smoothMode !== 'off' && chosenShader) {
+        window.EJS_defaultOptions = { shader: chosenShader };
       }
 
       if (biosUrl) {
@@ -786,6 +821,7 @@
       function onBootReady() {
         statusEl.style.display = 'none';
         DirectGamepad.start(config.core);
+        syncFullscreenSmoothness(config.isFullscreen);
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
           setTimeout(window.__WAKE_GAMEPADS__, 700);
