@@ -763,7 +763,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=26';
+    iframe.src = './player.html?v=27';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=26" />
+  <link rel="stylesheet" href="./styles.css?v=27" />
 </head>
 <body>
   <div class="space-noise" aria-hidden="true"></div>
@@ -109,13 +109,13 @@
                 <span class="player-badge" id="fs-core-badge">PS1</span>
                 <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
                 <select id="fs-video-select" class="stage-select" title="Switch HD Video Mode" aria-label="Fullscreen Video Mode">
-                  <option value="dolphin">🐬 Dolphin HD (3x/4x)</option>
-                  <option value="auto">✨ Smooth HD (2x)</option>
+                  <option value="dolphin">🐬 Dolphin HD (4x GPU)</option>
+                  <option value="auto">✨ Smooth HD (2x GPU)</option>
                   <option value="realism">🎬 Realism HD</option>
                   <option value="hq4x">🔷 4xScaleHQ</option>
                   <option value="sabr">💎 SABR Smooth</option>
                   <option value="hq2x">⚡ 2xScaleHQ</option>
-                  <option value="off">🛡️ Off (1x Safe)</option>
+                  <option value="off">🛡️ Off (Safe)</option>
                 </select>
                 <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
                   <option value="1">Slot 1</option>
@@ -203,9 +203,9 @@
             <div class="control-group">
               <label for="emu-display-switch">Video Mode</label>
               <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
-                <option value="dolphin">🐬 Dolphin HD (3x PSP/N64 · 4xScaleHQ All)</option>
-                <option value="auto">✨ Smooth HD (2x 3D · SABR 2D)</option>
-                <option value="realism">🎬 Realism HD (3x HD + Natural Tone)</option>
+                <option value="dolphin">🐬 Dolphin HD (4x GPU Upscale + Sharpen)</option>
+                <option value="auto">✨ Smooth HD (2x GPU Upscale)</option>
+                <option value="realism">🎬 Realism HD (4x GPU + Natural Tone)</option>
                 <option value="hq4x">🔷 4xScaleHQ (4x Smooth Upscale)</option>
                 <option value="sabr">💎 SABR Smooth (Anti-Blocky 2D)</option>
                 <option value="hq2x">⚡ 2xScaleHQ (2x Smooth Upscale)</option>
@@ -342,7 +342,7 @@
         <div class="view-toolbar">
           <div>
             <h2>Controllers &amp; System Help</h2>
-            <p class="muted">Configure Xbox, PS4, PS3, or Steam Deck controllers and launch GameCube / Wii or PS4 Remote Play.</p>
+            <p class="muted">Configure Xbox, DualShock, PS3, or Steam Deck controllers, check shortcuts, and launch GameCube / Wii Online.</p>
           </div>
         </div>
 
@@ -398,7 +398,7 @@
           </div>
         </div>
 
-        <!-- Help Cards: GameCubeOnline WebGPU & PS4 Streaming -->
+        <!-- Help Cards: GameCubeOnline WebGPU & Shortcuts / HD Guide -->
         <div class="help-cards-grid">
           <div class="panel-card">
             <div class="sub-card-head">
@@ -423,16 +423,18 @@
 
           <div class="panel-card">
             <div class="sub-card-head">
-              <h3>PS4 / PS5 Remote Play</h3>
-              <span class="badge">STREAMING</span>
+              <h3>Quick Controls &amp; HD Tips</h3>
+              <span class="badge badge-gold">ALL 26 CONSOLES</span>
             </div>
-            <p class="muted" style="margin:8px 0 12px;">
-              Web browsers cannot natively emulate PS4 hardware. To play real PS4 games remotely on Linux/Steam Deck or desktop, use <strong>Chiaki-ng</strong> or <strong>PS Remote Play</strong>.
+            <div class="map-table" style="margin-top:8px;">
+              <div class="map-row"><strong>F5 / F7</strong><span>Quick Save / Quick Load active Slot (1–3)</span></div>
+              <div class="map-row"><strong>Esc</strong><span>Collapse Fullscreen back to Player Bay</span></div>
+              <div class="map-row"><strong>Arrows / Z / X / A / S</strong><span>D-Pad + Face Buttons (Q/E = L/R, Enter = Start)</span></div>
+              <div class="map-row"><strong>Large PSP / PS1 Discs</strong><span>Use compressed <code>.cso</code> / <code>.chd</code> for fastest boot</span></div>
+            </div>
+            <p class="field-hint" style="margin-top:10px;">
+              <strong>Dolphin HD</strong> uses GPU <code>4xScaleHQ</code> + sharpening across all 26 consoles without extra WebAssembly RAM. For extra 3D resolution on smaller games, you can also adjust EmulatorJS's bottom ⚙️ Core Options menu anytime.
             </p>
-            <div class="quick-actions" style="margin-top:14px;">
-              <a class="btn btn-secondary btn-sm" href="https://streetpea.github.io/chiaki-ng/" target="_blank" rel="noopener noreferrer">Chiaki-ng (Linux/Deck) ↗</a>
-              <a class="btn btn-ghost btn-sm" href="https://www.playstation.com/en-us/remote-play/" target="_blank" rel="noopener noreferrer">PS Remote Play ↗</a>
-            </div>
           </div>
         </div>
       </section>
@@ -529,8 +531,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=26"></script>
-  <script src="./arcade.js?v=26"></script>
-  <script src="./app.js?v=26"></script>
+  <script src="./controllers.js?v=27"></script>
+  <script src="./arcade.js?v=27"></script>
+  <script src="./app.js?v=27"></script>
 </body>
 </html>
