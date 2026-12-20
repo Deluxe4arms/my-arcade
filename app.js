@@ -141,6 +141,7 @@
 
     fsCoreBadge: document.getElementById('fs-core-badge'),
     fsGameTitle: document.getElementById('fs-game-title'),
+    fsVideoSelect: document.getElementById('fs-video-select'),
     fsSlotSelect: document.getElementById('fs-slot-select'),
     fsSaveBtn: document.getElementById('fs-save-btn'),
     fsLoadBtn: document.getElementById('fs-load-btn'),
@@ -753,6 +754,7 @@
 
     if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
     if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
+    if (el.fsVideoSelect) el.fsVideoSelect.value = mode;
     el.stageDot.classList.remove('live');
     el.stageDot.classList.add('booting');
     updateSidebarAndStageUI();
@@ -761,7 +763,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=25';
+    iframe.src = './player.html?v=26';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -836,6 +838,20 @@
     if (!activeSession || newCore === 'auto') return;
     showToast(`Switching to ${getConsoleById(newCore).name}…`);
     launchEmulatorSession({ ...activeSession, core: newCore });
+  };
+
+  window.__PS_OMNI_SET_VIDEO_MODE__ = function (mode) {
+    localStorage.setItem('my_arcade_smooth', mode);
+    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
+    if (el.fsVideoSelect) el.fsVideoSelect.value = mode;
+    if (!activeSession) {
+      const lbl = el.emuDisplaySwitch ? el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text : mode;
+      showToast(`Video Mode set to ${lbl}`);
+      return;
+    }
+    const lbl = el.emuDisplaySwitch ? el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text : mode;
+    showToast(`Applying ${lbl}…`);
+    launchEmulatorSession({ ...activeSession, smoothMode: mode });
   };
 
   window.__PS_OMNI_HOTKEY__ = function (action) {
@@ -944,19 +960,18 @@
     });
   }
 
-  if (el.emuDisplaySwitch) {
+  {
     const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    if (savedSmooth) el.emuDisplaySwitch.value = savedSmooth;
-    el.emuDisplaySwitch.addEventListener('change', () => {
-      const mode = el.emuDisplaySwitch.value;
-      localStorage.setItem('my_arcade_smooth', mode);
-      if (!activeSession) {
-        showToast(`Video Mode set to ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}`);
-        return;
-      }
-      showToast(`Applying ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}…`);
-      launchEmulatorSession({ ...activeSession, smoothMode: mode });
-    });
+    const validModes = ['dolphin', 'auto', 'realism', 'hq4x', 'sabr', 'hq2x', 'off'];
+    const initialMode = savedSmooth && validModes.includes(savedSmooth) ? savedSmooth : 'dolphin';
+    if (el.emuDisplaySwitch) {
+      el.emuDisplaySwitch.value = initialMode;
+      el.emuDisplaySwitch.addEventListener('change', () => window.__PS_OMNI_SET_VIDEO_MODE__(el.emuDisplaySwitch.value));
+    }
+    if (el.fsVideoSelect) {
+      el.fsVideoSelect.value = initialMode;
+      el.fsVideoSelect.addEventListener('change', () => window.__PS_OMNI_SET_VIDEO_MODE__(el.fsVideoSelect.value));
+    }
   }
 
   if (el.emuCoreSwitch) {

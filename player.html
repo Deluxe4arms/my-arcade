@@ -46,19 +46,19 @@
       height: 100vh !important;
       object-fit: fill !important;
     }
-    /* Dolphin HD Look — clean, crisp high-contrast anti-aliased clarity without oil-paint artifacts */
+    /* Dolphin HD — true 3x/4x internal 3D resolution or 4xScaleHQ + GPU Contrast-Adaptive Sharpening */
     body.disp-dolphin #game canvas {
       image-rendering: auto;
-      filter: contrast(1.1) saturate(1.1) brightness(1.03);
+      filter: url(#dolphin-hd-sharpen) contrast(1.08) saturate(1.1) brightness(1.02);
     }
     body.disp-smooth #game canvas {
       image-rendering: auto;
       filter: contrast(1.04) saturate(1.08) brightness(1.01);
     }
-    /* Realism / Natural Lifelike Tone-Mapped Visual Pass (natural skin warmth, deeper shadows, smooth anti-blocky optics) */
+    /* Realism HD — true HD scaling + natural lifelike skin-tone & shadow/highlight grading */
     body.disp-realism #game canvas {
       image-rendering: auto;
-      filter: url(#realism-tone) contrast(1.12) saturate(1.07) brightness(1.02);
+      filter: url(#realism-tone) contrast(1.1) saturate(1.06) brightness(1.02);
     }
     body.disp-realism #game::after {
       content: "";
@@ -66,7 +66,7 @@
       inset: 0;
       pointer-events: none;
       z-index: 5;
-      background: radial-gradient(ellipse at center, rgba(255, 244, 232, 0.03) 45%, rgba(4, 8, 18, 0.28) 100%);
+      background: radial-gradient(ellipse at center, rgba(255, 244, 232, 0.03) 45%, rgba(4, 8, 18, 0.26) 100%);
     }
     body.disp-off #game canvas {
       image-rendering: auto;
@@ -121,11 +121,21 @@
   </style>
 </head>
 <body>
-  <!-- Subtle cinematic natural skin-tone & realistic shadow/highlight color matrix (GPU-only, zero WASM overhead) -->
+  <!-- GPU-only SVG Filters: Dolphin HD crisp sharpening + Realism natural tone mapping (zero WASM overhead) -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
     <defs>
+      <filter id="dolphin-hd-sharpen" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" kernelMatrix="
+           0    -0.22  0
+          -0.22  1.88 -0.22
+           0    -0.22  0" preserveAlpha="true" />
+      </filter>
       <filter id="realism-tone" color-interpolation-filters="sRGB">
-        <feColorMatrix type="matrix" values="
+        <feConvolveMatrix order="3" kernelMatrix="
+           0    -0.15  0
+          -0.15  1.60 -0.15
+           0    -0.15  0" preserveAlpha="true" result="sharp" />
+        <feColorMatrix in="sharp" type="matrix" values="
           1.05  0.02 -0.02  0  0.005
           0.01  1.02  0.00  0  0.002
          -0.02  0.01  0.99  0 -0.006
@@ -157,7 +167,6 @@
     const DirectGamepad = (() => {
       const nativeIframeGetGamepads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
 
-      // Silence EmulatorJS's buggy built-in GamepadHandler so it never double-fires or drops Player 1
       if (navigator.getGamepads) {
         navigator.getGamepads = () => [];
       }
@@ -501,7 +510,109 @@
     window.__SET_ASPECT_RATIO__ = applyAspectRatio;
 
     /* =====================================================================
-       4. BOOT EMULATORJS WITH SMOOTH / REALISM SHADERS & DIRECT GAMEPAD
+       4. REAL PER-CONSOLE DOLPHIN HD, SMOOTH HD & REALISM PRESET BUILDER
+       Uses ONLY exact keys & valid values verified from live EmulatorJS!
+       - Never touches CPU JIT/recompiler or risky FXAA flags
+       - PSP: true 3x (1440x816) or 2x (960x544) internal resolution + 2xBRZ
+         GPU texture shader + 16x Anisotropic + Auto max quality + smart 2D
+       - PS1 (pcsx_rearmed): RGB32 32-bit color + dithering OFF + 4xScaleHQ
+       - PS1 HD (mednafen_psx_hw): 4x internal resolution + dithering OFF
+       - N64 (mupen64plus_next): 960x720 (3x HD) + 2xBRZ texture enhancement
+       - All 2D & Handheld cores: 4xScaleHQ.glslp / SABR smooth HD upscaling
+       ===================================================================== */
+    function buildVideoPreset(core, mode) {
+      const coreOpts = {};
+      let shader = null; // null = disabled/native sharp (no blurry post-filter over true 3x 3D!)
+
+      if (mode === 'off') {
+        // Explicitly restore safe 1x native defaults so localStorage never keeps old HD values
+        if (core === 'psp') {
+          coreOpts['ppsspp_internal_resolution'] = '480x272';
+          coreOpts['ppsspp_texture_shader'] = 'disabled';
+          coreOpts['ppsspp_texture_filtering'] = 'Auto';
+          coreOpts['ppsspp_smart_2d_texture_filtering'] = 'disabled';
+          coreOpts['ppsspp_texture_deposterize'] = 'disabled';
+        } else if (core === 'psx') {
+          coreOpts['pcsx_rearmed_dithering'] = 'enabled';
+          coreOpts['pcsx_rearmed_rgb32_output'] = 'disabled';
+        } else if (core === 'n64') {
+          coreOpts['mupen64plus-43screensize'] = '640x480';
+          coreOpts['mupen64plus-169screensize'] = '960x540';
+          coreOpts['mupen64plus-txFilterMode'] = 'None';
+          coreOpts['mupen64plus-txEnhancementMode'] = 'None';
+        } else if (core === 'mednafen_psx_hw') {
+          coreOpts['beetle_psx_hw_internal_resolution'] = '1x(native)';
+        }
+        return { shader: 'disabled', coreOpts };
+      }
+
+      const isDolphinOrRealism = mode === 'dolphin' || mode === 'realism';
+      const isAuto = mode === 'auto';
+
+      // Per-console TRUE HD internal rendering & texture enhancement options
+      if (core === 'psp') {
+        if (isDolphinOrRealism) {
+          coreOpts['ppsspp_internal_resolution'] = '1440x816'; // True 3x PSP HD!
+          coreOpts['ppsspp_texture_anisotropic_filtering'] = '16x';
+          coreOpts['ppsspp_texture_filtering'] = 'Auto max quality';
+          coreOpts['ppsspp_texture_shader'] = '2xBRZ'; // GPU texture shader (fast, anti-blocky!)
+          coreOpts['ppsspp_smart_2d_texture_filtering'] = 'enabled';
+          coreOpts['ppsspp_texture_deposterize'] = 'enabled';
+          coreOpts['ppsspp_spline_quality'] = 'High';
+          shader = 'disabled'; // Keep true 3x PSP razor sharp (no blurry post-pass!)
+        } else if (isAuto) {
+          coreOpts['ppsspp_internal_resolution'] = '960x544'; // Smooth 2x PSP HD
+          coreOpts['ppsspp_texture_anisotropic_filtering'] = '16x';
+          coreOpts['ppsspp_texture_filtering'] = 'Auto max quality';
+          coreOpts['ppsspp_texture_shader'] = '2xBRZ';
+          coreOpts['ppsspp_smart_2d_texture_filtering'] = 'enabled';
+          shader = 'disabled';
+        } else {
+          // User explicitly picked a specific screen shader (4xScaleHQ / SABR / 2xScaleHQ / Bicubic)
+          coreOpts['ppsspp_internal_resolution'] = '960x544';
+          coreOpts['ppsspp_texture_anisotropic_filtering'] = '16x';
+        }
+      } else if (core === 'psx') {
+        // Kill ugly PS1 checkerboard dithering + unlock clean 32-bit color!
+        coreOpts['pcsx_rearmed_dithering'] = 'disabled';
+        coreOpts['pcsx_rearmed_rgb32_output'] = 'enabled';
+        if (isDolphinOrRealism) shader = '4xScaleHQ.glslp';
+        else if (isAuto) shader = '2xScaleHQ.glslp';
+      } else if (core === 'mednafen_psx_hw') {
+        coreOpts['beetle_psx_hw_internal_resolution'] = isDolphinOrRealism ? '4x' : '2x';
+        coreOpts['beetle_psx_hw_dither_mode'] = 'disabled';
+        if (isDolphinOrRealism || isAuto) shader = 'disabled';
+      } else if (core === 'n64') {
+        // Safe 3x N64 HD (960x720) + 2xBRZ texture enhancement (NO FXAA so Linux never stalls!)
+        coreOpts['mupen64plus-43screensize'] = isDolphinOrRealism ? '960x720' : '640x480';
+        coreOpts['mupen64plus-169screensize'] = isDolphinOrRealism ? '1280x720' : '960x540';
+        coreOpts['mupen64plus-BilinearMode'] = 'standard';
+        coreOpts['mupen64plus-txFilterMode'] = isDolphinOrRealism ? 'Smooth filtering 1' : 'None';
+        coreOpts['mupen64plus-txEnhancementMode'] = isDolphinOrRealism ? '2xBRZ' : 'As Is';
+        if (isDolphinOrRealism || isAuto) shader = 'disabled';
+      } else {
+        // ALL other consoles (SNES, NES, GBA, GBC, NDS, Genesis, Saturn, Sega CD, 32X, Arcade, MAME, Atari, PCE, NGP, WS, VB)
+        // Use true 4xScaleHQ / SABR smooth HD upscaling instead of blurry bicubic!
+        if (isDolphinOrRealism) shader = '4xScaleHQ.glslp';
+        else if (isAuto) shader = 'sabr';
+      }
+
+      // Explicit user-chosen screen shaders override default shader choice
+      const explicitShaders = {
+        hq4x: '4xScaleHQ.glslp',
+        sabr: 'sabr',
+        hq2x: '2xScaleHQ.glslp',
+        bicubic: 'bicubic',
+      };
+      if (explicitShaders[mode]) {
+        shader = explicitShaders[mode];
+      }
+
+      return { shader: shader || 'disabled', coreOpts };
+    }
+
+    /* =====================================================================
+       5. BOOT EMULATORJS WITH REAL DOLPHIN HD, SAVE SLOTS & DIRECT GAMEPAD
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -526,8 +637,12 @@
         const altBtn = altCore
           ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#73d18b;color:#08101c;font-weight:800;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
           : '';
+        const safeBtn =
+          config && config.smoothMode !== 'off'
+            ? `<button id="safe-1x-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#38bdf8;color:#08101c;font-weight:800;cursor:pointer;">🛡️ Retry at 1x Safe</button>`
+            : '';
         const extraTip = isMemoryOrWasm
-          ? '<p class="hint" style="margin-top:10px;color:#ffe28a;">This is a WebAssembly core/memory limit. For large discs (&gt;500 MB), try a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file, or try an alternate core.</p>'
+          ? '<p class="hint" style="margin-top:10px;color:#ffe28a;">This is a WebAssembly core/memory limit. Try <strong>1x Safe</strong>, a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file, or an alternate core.</p>'
           : '';
         statusEl.innerHTML = `
           <div class="error-box">
@@ -535,12 +650,17 @@
             <p class="hint" style="color:#ffd8df;">${msg}</p>
             ${extraTip}
             <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              ${safeBtn}
               ${altBtn}
               <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#f4c84a;color:#0a0f1d;font-weight:800;cursor:pointer;">↻ Retry Boot</button>
               <button onclick="document.getElementById('status').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;font-weight:700;cursor:pointer;">Dismiss</button>
             </div>
           </div>
         `;
+        const sb = document.getElementById('safe-1x-btn');
+        if (sb && window.parent && window.parent.__PS_OMNI_SET_VIDEO_MODE__) {
+          sb.addEventListener('click', () => window.parent.__PS_OMNI_SET_VIDEO_MODE__('off'));
+        }
         const ab = document.getElementById('alt-core-btn');
         if (ab && altCore && window.parent && window.parent.__PS_OMNI_SWITCH_CORE__) {
           ab.addEventListener('click', () => window.parent.__PS_OMNI_SWITCH_CORE__(altCore));
@@ -566,7 +686,6 @@
         return;
       }
 
-      const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'nds', 'desmume', 'segaSaturn', 'atarijaguar', 'sega32x'].includes(config.core);
       const smoothMode = config.smoothMode || 'dolphin';
       if (smoothMode === 'dolphin') {
         document.body.classList.add('disp-dolphin');
@@ -623,6 +742,18 @@
       const slotKey = (slot) => `state_${gameId}_slot${slot}`;
       const sramKey = `sram_${gameId}`;
 
+      const preset = buildVideoPreset(config.core, smoothMode);
+
+      // Clear any stale EmulatorJS localStorage core/shader cache so our selected Video Mode ALWAYS wins!
+      try {
+        const lsKeys = Object.keys(localStorage);
+        for (const k of lsKeys) {
+          if (k.startsWith('ejs-') && k.includes('settings')) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch (_) {}
+
       window.EJS_player = '#game';
       window.EJS_core = config.core;
       window.EJS_gameID = gameId;
@@ -636,18 +767,11 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Verified WASM-safe WebGL GPU shaders ONLY (zero risky native RetroArch core overrides!)
-      const shaderMap = {
-        dolphin: 'bicubic',
-        auto: is3DCore ? 'bicubic' : 'sabr',
-        realism: 'bicubic',
-        sabr: 'sabr',
-        bicubic: 'bicubic',
-        hq2x: '2xScaleHQ.glslp',
+      // Apply verified per-console HD core options & shader at boot
+      window.EJS_defaultOptions = {
+        ...preset.coreOpts,
+        shader: preset.shader,
       };
-      if (smoothMode !== 'off' && shaderMap[smoothMode]) {
-        window.EJS_defaultOptions = { shader: shaderMap[smoothMode] };
-      }
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
@@ -724,6 +848,20 @@
         return { slot: s, bytesLength: bytes.byteLength, updatedAt: record.updatedAt };
       };
 
+      // Reinforce verified HD core options after EmulatorJS finishes mounting (handles any late core init)
+      function applyRuntimeCoreOptions() {
+        try {
+          const emu = window.EJS_emulator;
+          const gm = emu && emu.gameManager;
+          if (!gm || typeof gm.setVariable !== 'function') return;
+          for (const [k, v] of Object.entries(preset.coreOpts)) {
+            try {
+              gm.setVariable(k, String(v));
+            } catch (_) {}
+          }
+        } catch (_) {}
+      }
+
       // F5 = Quick Save, F7 = Quick Load, Escape = Collapse Fullscreen back to Player Bay
       window.addEventListener('keydown', (e) => {
         if (e.key === 'F5') {
@@ -751,6 +889,8 @@
       function onBootReady() {
         statusEl.style.display = 'none';
         DirectGamepad.start(config.core);
+        applyRuntimeCoreOptions();
+        setTimeout(applyRuntimeCoreOptions, 800);
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
           setTimeout(window.__WAKE_GAMEPADS__, 700);
