@@ -187,7 +187,7 @@
         mednafen_wswan: [224, 144],
       };
 
-      const MODE_ID = { off: 0, dolphin: 1, realism: 2, smooth4x: 3 };
+      const MODE_ID = { dolphin: 1, realism: 2 };
 
       const VERT_SRC = `
         attribute vec2 aPos;
@@ -317,10 +317,7 @@
           // Sample right at the console's native pixel spacing so we reconstruct 480p -> 1080p cleanly!
           vec2 px = max(canvasPx, blockPx * 0.62);
 
-          float thinStr = (uMode == 3) ? 0.34 : 0.24;
-          float pushStr = (uMode == 3) ? 0.58 : 0.46;
-
-          vec3 col = anime4kEdgePush(vUv, px, thinStr, pushStr);
+          vec3 col = anime4kEdgePush(vUv, px, 0.24, 0.46);
           gl_FragColor = vec4(col, 1.0);
         }
       `;
@@ -376,17 +373,16 @@
           maxN = 0.5 * (maxN + maxC);
 
           vec3 amp = sqrt(clamp(min(minN, 1.0 - maxN) / max(maxN, vec3(0.001)), 0.0, 1.0));
-          float casStr = (uMode == 3) ? 0.72 : 0.88;
-          float peak = -1.0 / mix(8.0, 4.4, casStr);
+          float peak = -1.0 / mix(8.0, 4.4, 0.88);
           vec3 weight = amp * peak;
           vec3 col = clamp((base + (n + s + w + e) * weight) / (1.0 + 4.0 * weight), 0.0, 1.0);
 
-          if (uMode == 1 || uMode == 3) {
-            // Crisp Dolphin HD / Anime 4K color depth & clean contrast
+          if (uMode == 1) {
+            // Crisp Dolphin HD color depth & clean contrast
             col = clamp((col - 0.5) * 1.05 + 0.5, 0.0, 1.0);
             float lum = luma(col);
             col = clamp(mix(vec3(lum), col, 1.09), 0.0, 1.0);
-          } else if (uMode == 2) {
+          } else {
             // Realism HD: warm lifelike skin tones, richer shadow contrast & subtle vignette
             col = vec3(
               pow(clamp(col.r * 1.04 + 0.004, 0.0, 1.0), 0.96),
@@ -519,11 +515,7 @@
         requestAnimationFrame(renderLoop);
         if (failed) return;
 
-        const modeNum = MODE_ID[currentMode] || 0;
-        if (modeNum === 0) {
-          if (overlay) overlay.style.display = 'none';
-          return;
-        }
+        const modeNum = MODE_ID[currentMode] || 1;
 
         const srcCanvas = document.querySelector('#game canvas.ejs_canvas') || document.querySelector('#game canvas:not([data-hd-overlay])');
         if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) {
@@ -590,9 +582,6 @@
 
       function setMode(mode) {
         currentMode = Object.prototype.hasOwnProperty.call(MODE_ID, mode) ? mode : 'dolphin';
-        if (currentMode === 'off' && overlay) {
-          overlay.style.display = 'none';
-        }
       }
 
       function start(core, mode) {
