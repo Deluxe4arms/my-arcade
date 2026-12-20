@@ -20,6 +20,11 @@
       height: 100vh;
       position: relative;
     }
+    /* Dolphin HD Look — clean, crisp high-contrast anti-aliased clarity without oil-paint artifacts */
+    body.disp-dolphin #game canvas {
+      image-rendering: auto;
+      filter: contrast(1.1) saturate(1.1) brightness(1.03);
+    }
     body.disp-smooth #game canvas {
       image-rendering: auto;
       filter: contrast(1.04) saturate(1.08) brightness(1.01);
@@ -522,8 +527,10 @@
       }
 
       const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'nds', 'desmume', 'segaSaturn', 'atarijaguar', 'sega32x'].includes(config.core);
-      const smoothMode = config.smoothMode || 'auto';
-      if (smoothMode === 'realism') {
+      const smoothMode = config.smoothMode || 'dolphin';
+      if (smoothMode === 'dolphin') {
+        document.body.classList.add('disp-dolphin');
+      } else if (smoothMode === 'realism') {
         document.body.classList.add('disp-realism');
       } else if (smoothMode === 'off') {
         document.body.classList.add('disp-off');
@@ -584,8 +591,9 @@
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Smooth HD & Realism WebGL GPU shaders (zero risky native CPU/GPU core overrides!)
+      // Dolphin HD, Smooth HD & Realism WebGL GPU shaders (zero risky native CPU/GPU core overrides!)
       const shaderMap = {
+        dolphin: 'bicubic',
         auto: is3DCore ? 'bicubic' : 'sabr',
         realism: 'bicubic',
         sabr: 'sabr',

@@ -621,8 +621,8 @@
   function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, smoothMode }) {
     revokeActiveUrls();
     const c = getConsoleById(core);
-    const savedSmooth = localStorage.getItem('my_arcade_smooth') || 'auto';
-    const mode = smoothMode || (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : savedSmooth) || 'auto';
+    const savedSmooth = localStorage.getItem('my_arcade_smooth') || 'dolphin';
+    const mode = smoothMode || (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : savedSmooth) || 'dolphin';
     activeSession = {
       name,
       fileName: fileName || (romBlob && romBlob.name) || name,
@@ -652,7 +652,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=23';
+    iframe.src = './player.html?v=24';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {

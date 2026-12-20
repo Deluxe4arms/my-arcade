@@ -229,6 +229,9 @@
               <strong>Linux Chrome Fix (<code>chrome://flags</code> → Enable &amp; Relaunch):</strong>
               <code>#enable-unsafe-webgpu</code> · <code>#enable-vulkan</code> · <code>#ignore-gpu-blocklist</code>
             </div>
+            <p class="field-hint" style="margin-top:8px;">
+              <strong>Dolphin HD Settings Tip:</strong> Inside the WebGPU Dolphin player's own Graphics menu, set <code>Internal Resolution: 2x–3x Native</code>, <code>Anisotropic Filtering: 8x/16x</code>, and <code>Scaled EFB Copy: On</code> to match My Arcade's Dolphin HD look.
+            </p>
             <div class="quick-actions" style="margin-top:12px;">
               <a class="btn btn-secondary btn-sm" href="https://shubin123.github.io/dolphin_web/" target="_blank" rel="noopener noreferrer">Open Experimental WebGPU Player ↗</a>
               <button class="btn btn-ghost btn-sm" id="recheck-webgpu-btn">↻ Re-Check</button>
@@ -329,7 +332,8 @@
         <strong id="emu-game-title">Loading…</strong>
       </div>
       <div class="player-controls">
-        <select id="emu-display-switch" class="select-input select-sm" title="Smooth HD & Realism Shader" aria-label="Smooth HD and Realism Shader">
+        <select id="emu-display-switch" class="select-input select-sm" title="Dolphin HD, Smooth HD & Realism Shader" aria-label="Graphics Style">
+          <option value="dolphin">🐬 Dolphin HD</option>
           <option value="auto">✨ Smooth HD</option>
           <option value="realism">🎬 Realism HD</option>
           <option value="sabr">💎 SABR Smooth</option>
@@ -383,8 +387,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=23"></script>
-  <script src="./arcade.js?v=23"></script>
-  <script src="./app.js?v=23"></script>
+  <script src="./controllers.js?v=24"></script>
+  <script src="./arcade.js?v=24"></script>
+  <script src="./app.js?v=24"></script>
 </body>
 </html>
