@@ -775,7 +775,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=32';
+    iframe.src = './player.html?v=33';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -853,6 +853,7 @@
   };
 
   window.__PS_OMNI_SET_VIDEO_MODE__ = function (mode) {
+    const prevMode = activeSession ? activeSession.smoothMode : null;
     localStorage.setItem('my_arcade_smooth', mode);
     if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
     if (el.fsVideoSelect) el.fsVideoSelect.value = mode;
@@ -861,10 +862,11 @@
       showToast(`Video Mode set to ${lbl}`);
       return;
     }
+    const needsCoreResSwitch = prevMode === 'dolphin3x' || mode === 'dolphin3x';
     activeSession.smoothMode = mode;
     const iframe = getActiveIframe();
-    if (iframe && iframe.contentWindow && iframe.contentWindow.__SET_VIDEO_MODE__) {
-      // Instant 1-frame live GPU shader switch — ZERO game reboot!
+    if (!needsCoreResSwitch && iframe && iframe.contentWindow && iframe.contentWindow.__SET_VIDEO_MODE__) {
+      // Instant 1-frame live switch between Dolphin 2x HD and Realism 2x HD (zero reboot!)
       iframe.contentWindow.__SET_VIDEO_MODE__(mode);
       showToast(`Live Video Mode: ${lbl}`);
       return;
@@ -990,7 +992,7 @@
 
   {
     const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    const validModes = ['dolphin', 'realism'];
+    const validModes = ['dolphin', 'dolphin3x', 'realism'];
     const initialMode = savedSmooth && validModes.includes(savedSmooth) ? savedSmooth : 'dolphin';
     if (el.emuDisplaySwitch) {
       el.emuDisplaySwitch.value = initialMode;

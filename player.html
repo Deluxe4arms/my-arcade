@@ -122,9 +122,6 @@
   <script>
     /* =====================================================================
        0. PRESERVE DRAWING BUFFER SHIM (Runs BEFORE EmulatorJS loader.js!)
-       Allows our 2-Pass GPU HD Post-Processor to sample EmulatorJS's WebGL
-       canvas directly on the GPU with ZERO WASM memory overhead & ZERO
-       white screens or table-index-out-of-bounds crashes!
        ===================================================================== */
     (function installPreserveBufferShim() {
       const origGetContext = HTMLCanvasElement.prototype.getContext;
@@ -142,191 +139,28 @@
     })();
 
     /* =====================================================================
-       1. 2-PASS 60 FPS WEBGL GPU HD UPSCALER (Anime4K + FidelityFX CAS)
-       Pass 1 (Offscreen FBO at full fullscreen resolution):
-         - True Anime4K Thin-Lines + Push-Grad edge reconstruction:
-           * Eliminates blocky diagonal staircases on hair, faces, text & 3D
-           * Thins fuzzy low-res outlines into crisp 1080p vector-like lines
-           * NO blurry box-averaging!
-       Pass 2 (Fullscreen Screen Output):
-         - Second Anime4K edge-push refinement + Halo-Free FidelityFX CAS
-           sharpening + crisp color/contrast (or Realism natural tone grading)
-       Modes:
-         dolphin : 2-Pass Crisp Dolphin HD (Sharp Edges + Anti-Blocky + CAS)
-         smooth4x: 2-Pass Anime 4K (Stronger Line-Thinning & Curve Smoothing)
-         realism : 2-Pass Crisp HD + Warm Natural Skin Grading + Soft Vignette
-         off     : Raw untouched EmulatorJS canvas (0% overlay GPU usage)
+       1. CLEAN 60 FPS WEBGL GPU HD POLISH SHADER (ZERO OIL-PAINT WARPING!)
+       - Preserves 100% of fine dialogue text, UI icons & 3D character faces
+       - Subtle edge-only FXAA smooths diagonal polygon/sprite jaggies
+       - Light, halo-free AMD FidelityFX CAS brings out crisp true HD detail
+       - Paired with TRUE 2x/3x PSP & N64 internal resolution + PS1 RGB32!
        ===================================================================== */
     const GPUUpscaler = (() => {
-      const NATIVE_RES = {
-        psp: [480, 272],
-        psx: [320, 240],
-        mednafen_psx_hw: [480, 360],
-        n64: [320, 240],
-        'parallel-n64': [320, 240],
-        nds: [256, 384],
-        gba: [240, 160],
-        gb: [160, 144],
-        snes: [256, 224],
-        nes: [256, 240],
-        virtualboy: [384, 224],
-        segaMD: [320, 224],
-        segaSaturn: [320, 240],
-        segaCD: [320, 224],
-        sega32x: [320, 224],
-        segaMS: [256, 192],
-        segaGG: [160, 144],
-        arcade: [320, 224],
-        mame2003_plus: [320, 224],
-        pce: [256, 224],
-        atari2600: [160, 192],
-        atari7800: [320, 240],
-        atarilynx: [160, 102],
-        atarijaguar: [320, 240],
-        ngp: [160, 152],
-        mednafen_wswan: [224, 144],
-      };
-
-      const MODE_ID = { dolphin: 1, realism: 2 };
+      const MODE_ID = { dolphin: 1, dolphin3x: 1, realism: 2 };
 
       const VERT_SRC = `
         attribute vec2 aPos;
-        uniform float uFlipY;
         varying vec2 vUv;
         void main() {
-          float y = (uFlipY > 0.5) ? (0.5 - aPos.y * 0.5) : (aPos.y * 0.5 + 0.5);
-          vUv = vec2(aPos.x * 0.5 + 0.5, y);
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
           gl_Position = vec4(aPos, 0.0, 1.0);
         }
       `;
 
-      // PASS 1: Anime4K Diagonal Curve Reconstruction + Line Thinning + Edge-Push (NO BLUR!)
-      const PASS1_FRAG = `
+      const FRAG_SRC = `
         precision highp float;
         uniform sampler2D uTex;
         uniform vec2 uSrcSize;
-        uniform vec2 uVirtualRes;
-        uniform int uMode;
-        varying vec2 vUv;
-
-        float luma(vec3 c) {
-          return dot(c, vec3(0.299, 0.587, 0.114));
-        }
-
-        vec3 tex(vec2 uv) {
-          return texture2D(uTex, clamp(uv, vec2(0.0005), vec2(0.9995))).rgb;
-        }
-
-        // Anime4K-style min/max darkest-line & crisp-edge directional push
-        vec3 anime4kEdgePush(vec2 uv, vec2 px, float thinStrength, float pushStrength) {
-          vec3 tl = tex(uv + vec2(-px.x, -px.y));
-          vec3 tc = tex(uv + vec2(  0.0, -px.y));
-          vec3 tr = tex(uv + vec2( px.x, -px.y));
-          vec3 ml = tex(uv + vec2(-px.x,   0.0));
-          vec3 mc = tex(uv);
-          vec3 mr = tex(uv + vec2( px.x,   0.0));
-          vec3 bl = tex(uv + vec2(-px.x,  px.y));
-          vec3 bc = tex(uv + vec2(  0.0,  px.y));
-          vec3 br = tex(uv + vec2( px.x,  px.y));
-
-          float lTL = luma(tl), lTC = luma(tc), lTR = luma(tr);
-          float lML = luma(ml), lMC = luma(mc), lMR = luma(mr);
-          float lBL = luma(bl), lBC = luma(bc), lBR = luma(br);
-
-          // Step 1: Smooth diagonal staircases along exact edge tangent (zero cross-edge blur!)
-          vec2 dir;
-          dir.x = -((lTL + lTR) - (lBL + lBR));
-          dir.y =  ((lTL + lBL) - (lTR + lBR));
-          float dirReduce = max((lTL + lTR + lBL + lBR) * 0.03125, 0.0078125);
-          float rcpMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
-          vec2 tangent = clamp(dir * rcpMin, vec2(-3.0), vec2(3.0)) * px;
-
-          vec3 tA = 0.5 * (tex(uv + tangent * -0.18) + tex(uv + tangent * 0.18));
-          vec3 tB = 0.5 * (tex(uv + tangent * -0.45) + tex(uv + tangent * 0.45));
-          float lMin = min(lMC, min(min(lTL, lTR), min(lBL, lBR)));
-          float lMax = max(lMC, max(max(lTL, lTR), max(lBL, lBR)));
-          float edgeSpan = lMax - lMin;
-          vec3 alongEdge = (luma(tB) >= lMin && luma(tB) <= lMax) ? mix(tA, tB, 0.5) : tA;
-
-          // Only apply tangent smoothing ON edges so textures & small text stay razor-crisp!
-          vec3 col = mix(mc, alongEdge, smoothstep(0.05, 0.22, edgeSpan) * 0.85);
-
-          // Step 2: Anime4K Push-Grad (sharpens fuzzy blurred 480p edges into crisp 1080p edges!)
-          // Find strongest gradient side across 4 orientations (N/S, E/W, NW/SE, NE/SW)
-          vec3 bestCol = col;
-          float maxGrad = 0.0;
-
-          // Vertical (top vs bottom)
-          vec3 topAvg = (tl + tc + tr) / 3.0;
-          vec3 botAvg = (bl + bc + br) / 3.0;
-          float gV = abs(luma(topAvg) - luma(botAvg));
-          if (gV > maxGrad) {
-            maxGrad = gV;
-            // Push toward whichever side is sharper / darker line or brighter highlight
-            bestCol = (abs(lMC - luma(topAvg)) < abs(lMC - luma(botAvg))) ? topAvg : botAvg;
-          }
-
-          // Horizontal (left vs right)
-          vec3 leftAvg  = (tl + ml + bl) / 3.0;
-          vec3 rightAvg = (tr + mr + br) / 3.0;
-          float gH = abs(luma(leftAvg) - luma(rightAvg));
-          if (gH > maxGrad) {
-            maxGrad = gH;
-            bestCol = (abs(lMC - luma(leftAvg)) < abs(lMC - luma(rightAvg))) ? leftAvg : rightAvg;
-          }
-
-          // Main Diagonal (TL-TC-ML vs BR-BC-MR)
-          vec3 d1A = (tl + tc + ml) / 3.0;
-          vec3 d1B = (br + bc + mr) / 3.0;
-          float gD1 = abs(luma(d1A) - luma(d1B));
-          if (gD1 > maxGrad) {
-            maxGrad = gD1;
-            bestCol = (abs(lMC - luma(d1A)) < abs(lMC - luma(d1B))) ? d1A : d1B;
-          }
-
-          // Anti-Diagonal (TR-TC-MR vs BL-BC-ML)
-          vec3 d2A = (tr + tc + mr) / 3.0;
-          vec3 d2B = (bl + bc + ml) / 3.0;
-          float gD2 = abs(luma(d2A) - luma(d2B));
-          if (gD2 > maxGrad) {
-            maxGrad = gD2;
-            bestCol = (abs(lMC - luma(d2A)) < abs(lMC - luma(d2B))) ? d2A : d2B;
-          }
-
-          // Push fuzzy transition pixels cleanly onto the crisp side of the edge!
-          float pushAmt = smoothstep(0.06, 0.35, maxGrad) * pushStrength;
-          col = mix(col, bestCol, pushAmt);
-
-          // Step 3: Subtle Anime4K Dark-Line Thinning (makes anime eyes, hair & text outlines razor sharp!)
-          vec3 darkest = min(min(min(tl, tc), min(tr, ml)), min(min(mr, bl), min(bc, br)));
-          float darkDiff = lMC - luma(darkest);
-          if (darkDiff > 0.14 && edgeSpan > 0.18) {
-            // Pull mid-gray halo pixels cleanly toward bright background to thin bloated 480p outlines!
-            vec3 brightest = max(max(max(tl, tc), max(tr, ml)), max(max(mr, bl), max(bc, br)));
-            if ((luma(brightest) - lMC) < darkDiff * 0.85) {
-              col = mix(col, brightest, thinStrength * smoothstep(0.18, 0.55, edgeSpan));
-            }
-          }
-
-          return clamp(col, 0.0, 1.0);
-        }
-
-        void main() {
-          vec2 canvasPx = 1.0 / max(uSrcSize, vec2(1.0));
-          vec2 blockPx  = 1.0 / max(uVirtualRes, vec2(1.0));
-          // Sample right at the console's native pixel spacing so we reconstruct 480p -> 1080p cleanly!
-          vec2 px = max(canvasPx, blockPx * 0.62);
-
-          vec3 col = anime4kEdgePush(vUv, px, 0.24, 0.46);
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `;
-
-      // PASS 2: Fullscreen 1080p Fine Edge-Push + FidelityFX CAS Crisp Sharpening + Vibrant Color / Realism
-      const PASS2_FRAG = `
-        precision highp float;
-        uniform sampler2D uTex;
-        uniform vec2 uOutSize;
         uniform int uMode;
         varying vec2 vUv;
 
@@ -339,61 +173,64 @@
         }
 
         void main() {
-          vec2 px = 1.0 / max(uOutSize, vec2(1.0));
+          vec2 px = 1.0 / max(uSrcSize, vec2(1.0));
 
+          vec3 c  = tex(vUv);
+          vec3 nw = tex(vUv + vec2(-px.x, -px.y));
           vec3 n  = tex(vUv + vec2(  0.0, -px.y));
-          vec3 s  = tex(vUv + vec2(  0.0,  px.y));
+          vec3 ne = tex(vUv + vec2( px.x, -px.y));
           vec3 w  = tex(vUv + vec2(-px.x,   0.0));
           vec3 e  = tex(vUv + vec2( px.x,   0.0));
-          vec3 nw = tex(vUv + vec2(-px.x, -px.y));
-          vec3 ne = tex(vUv + vec2( px.x, -px.y));
           vec3 sw = tex(vUv + vec2(-px.x,  px.y));
+          vec3 s  = tex(vUv + vec2(  0.0,  px.y));
           vec3 se = tex(vUv + vec2( px.x,  px.y));
-          vec3 c  = tex(vUv);
 
-          // Fine 1-pixel output-level anti-aliasing along smoothed diagonal curves
+          // 1. Clean Subtle FXAA (smooths jagged 3D/2D edges cleanly with ZERO text distortion!)
           float lNW = luma(nw), lNE = luma(ne), lSW = luma(sw), lSE = luma(se), lC = luma(c);
           float lMin = min(lC, min(min(lNW, lNE), min(lSW, lSE)));
           float lMax = max(lC, max(max(lNW, lNE), max(lSW, lSE)));
+          float contrast = lMax - lMin;
 
-          vec2 dir;
-          dir.x = -((lNW + lNE) - (lSW + lSE));
-          dir.y =  ((lNW + lSW) - (lNE + lSE));
-          float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
-          vec2 tanStep = clamp(dir / (min(abs(dir.x), abs(dir.y)) + dirReduce), vec2(-2.0), vec2(2.0)) * px;
-          vec3 aa = 0.5 * (tex(vUv + tanStep * -0.35) + tex(vUv + tanStep * 0.35));
-          vec3 base = mix(c, aa, smoothstep(0.04, 0.2, lMax - lMin) * 0.55);
+          vec3 base = c;
+          if (contrast > max(0.04, lMax * 0.08)) {
+            vec2 dir;
+            dir.x = -((lNW + lNE) - (lSW + lSE));
+            dir.y =  ((lNW + lSW) - (lNE + lSE));
+            float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+            vec2 stepDir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + dirReduce), vec2(-2.5), vec2(2.5)) * px;
 
-          // AMD FidelityFX CAS (Contrast-Adaptive Sharpening) — razor-sharp 1080p clarity, ZERO halos!
+            vec3 rgbA = 0.5 * (tex(vUv + stepDir * -0.1667) + tex(vUv + stepDir * 0.1667));
+            vec3 rgbB = 0.5 * rgbA + 0.25 * (tex(vUv + stepDir * -0.5) + tex(vUv + stepDir * 0.5));
+            float lB = luma(rgbB);
+            vec3 aa = (lB < lMin || lB > lMax) ? rgbA : rgbB;
+            base = mix(c, aa, 0.65);
+          }
+
+          // 2. Gentle Halo-Free AMD FidelityFX CAS (clean crispness without crusty over-sharpening!)
           vec3 minN = min(base, min(min(n, s), min(w, e)));
           vec3 maxN = max(base, max(max(n, s), max(w, e)));
-          vec3 minC = min(minN, min(min(nw, ne), min(sw, se)));
-          vec3 maxC = max(maxN, max(max(nw, ne), max(sw, se)));
-          minN = 0.5 * (minN + minC);
-          maxN = 0.5 * (maxN + maxC);
-
           vec3 amp = sqrt(clamp(min(minN, 1.0 - maxN) / max(maxN, vec3(0.001)), 0.0, 1.0));
-          float peak = -1.0 / mix(8.0, 4.4, 0.88);
+          float peak = -1.0 / mix(9.0, 6.2, 0.34);
           vec3 weight = amp * peak;
           vec3 col = clamp((base + (n + s + w + e) * weight) / (1.0 + 4.0 * weight), 0.0, 1.0);
 
           if (uMode == 1) {
-            // Crisp Dolphin HD color depth & clean contrast
-            col = clamp((col - 0.5) * 1.05 + 0.5, 0.0, 1.0);
+            // Dolphin HD: crisp clean contrast & natural vibrant colors
+            col = clamp((col - 0.5) * 1.04 + 0.5, 0.0, 1.0);
             float lum = luma(col);
-            col = clamp(mix(vec3(lum), col, 1.09), 0.0, 1.0);
+            col = clamp(mix(vec3(lum), col, 1.07), 0.0, 1.0);
           } else {
-            // Realism HD: warm lifelike skin tones, richer shadow contrast & subtle vignette
+            // Realism HD: warm natural skin tones, deep balanced shadows & gentle vignette
             col = vec3(
               pow(clamp(col.r * 1.04 + 0.004, 0.0, 1.0), 0.96),
               pow(clamp(col.g * 1.01 + 0.001, 0.0, 1.0), 0.98),
               pow(clamp(col.b * 0.98 - 0.004, 0.0, 1.0), 1.01)
             );
-            col = clamp((col - 0.5) * 1.09 + 0.5, 0.0, 1.0);
+            col = clamp((col - 0.5) * 1.08 + 0.5, 0.0, 1.0);
             float lum = luma(col);
-            col = clamp(mix(vec3(lum), col, 1.07), 0.0, 1.0);
+            col = clamp(mix(vec3(lum), col, 1.06), 0.0, 1.0);
             float dist = length(vUv - vec2(0.5));
-            col *= smoothstep(0.98, 0.38, dist) * 0.15 + 0.85;
+            col *= smoothstep(0.98, 0.4, dist) * 0.14 + 0.86;
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -402,18 +239,11 @@
 
       let overlay = null;
       let gl = null;
-      let prog1 = null;
-      let prog2 = null;
+      let prog = null;
       let srcTex = null;
-      let fbo = null;
-      let fboTex = null;
-      let fboW = 0;
-      let fboH = 0;
-      let u1 = null;
-      let u2 = null;
-      let quadBuf = null;
+      let uSrcSize = null;
+      let uMode = null;
       let currentMode = 'dolphin';
-      let currentCore = 'psp';
       let started = false;
       let failed = false;
 
@@ -429,44 +259,8 @@
         return s;
       }
 
-      function createProgram(ctx, vsSrc, fsSrc) {
-        const vs = compileShader(ctx, ctx.VERTEX_SHADER, vsSrc);
-        const fs = compileShader(ctx, ctx.FRAGMENT_SHADER, fsSrc);
-        const p = ctx.createProgram();
-        ctx.attachShader(p, vs);
-        ctx.attachShader(p, fs);
-        ctx.linkProgram(p);
-        if (!ctx.getProgramParameter(p, ctx.LINK_STATUS)) {
-          throw new Error(ctx.getProgramInfoLog(p) || 'Program link error');
-        }
-        return p;
-      }
-
-      function createLinearTex(ctx) {
-        const t = ctx.createTexture();
-        ctx.bindTexture(ctx.TEXTURE_2D, t);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
-        return t;
-      }
-
-      function ensureFBO(w, h) {
-        if (fbo && fboTex && fboW === w && fboH === h) return;
-        fboW = w;
-        fboH = h;
-        if (!fboTex) fboTex = createLinearTex(gl);
-        gl.bindTexture(gl.TEXTURE_2D, fboTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        if (!fbo) fbo = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      }
-
       function initGL(srcCanvas) {
-        if (overlay && gl && prog1 && prog2) return true;
+        if (overlay && gl && prog) return true;
         try {
           overlay = document.createElement('canvas');
           overlay.id = 'hd-upscale-canvas';
@@ -480,31 +274,36 @@
           gl = overlay.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
           if (!gl) { failed = true; return false; }
 
-          prog1 = createProgram(gl, VERT_SRC, PASS1_FRAG);
-          prog2 = createProgram(gl, VERT_SRC, PASS2_FRAG);
+          const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+          const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+          prog = gl.createProgram();
+          gl.attachShader(prog, vs);
+          gl.attachShader(prog, fs);
+          gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+            throw new Error(gl.getProgramInfoLog(prog) || 'Program link error');
+          }
+          gl.useProgram(prog);
 
-          quadBuf = gl.createBuffer();
-          gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
           gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'aPos');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-          srcTex = createLinearTex(gl);
+          srcTex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, srcTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-          u1 = {
-            aPos: gl.getAttribLocation(prog1, 'aPos'),
-            uFlipY: gl.getUniformLocation(prog1, 'uFlipY'),
-            uSrcSize: gl.getUniformLocation(prog1, 'uSrcSize'),
-            uVirtualRes: gl.getUniformLocation(prog1, 'uVirtualRes'),
-            uMode: gl.getUniformLocation(prog1, 'uMode'),
-          };
-          u2 = {
-            aPos: gl.getAttribLocation(prog2, 'aPos'),
-            uFlipY: gl.getUniformLocation(prog2, 'uFlipY'),
-            uOutSize: gl.getUniformLocation(prog2, 'uOutSize'),
-            uMode: gl.getUniformLocation(prog2, 'uMode'),
-          };
+          uSrcSize = gl.getUniformLocation(prog, 'uSrcSize');
+          uMode = gl.getUniformLocation(prog, 'uMode');
           return true;
         } catch (err) {
-          console.warn('[My Arcade HD Upscaler] Fallback to raw canvas:', err);
+          console.warn('[My Arcade HD Polish] Fallback to raw canvas:', err);
           failed = true;
           if (overlay) overlay.style.display = 'none';
           return false;
@@ -514,8 +313,6 @@
       function renderLoop() {
         requestAnimationFrame(renderLoop);
         if (failed) return;
-
-        const modeNum = MODE_ID[currentMode] || 1;
 
         const srcCanvas = document.querySelector('#game canvas.ejs_canvas') || document.querySelector('#game canvas:not([data-hd-overlay])');
         if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) {
@@ -537,45 +334,19 @@
         if (overlay.width !== targetW || overlay.height !== targetH) {
           overlay.width = targetW;
           overlay.height = targetH;
+          gl.viewport(0, 0, targetW, targetH);
         }
-        ensureFBO(targetW, targetH);
 
         overlay.style.display = 'block';
 
         try {
-          gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-
-          // Upload live emulator frame to GPU
-          gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, srcTex);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
-
-          // PASS 1: Render Anime4K Edge-Push & Diagonal Reconstruction into FBO
-          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-          gl.viewport(0, 0, targetW, targetH);
-          gl.useProgram(prog1);
-          gl.enableVertexAttribArray(u1.aPos);
-          gl.vertexAttribPointer(u1.aPos, 2, gl.FLOAT, false, 0, 0);
-          gl.uniform1f(u1.uFlipY, 1.0);
-          gl.uniform2f(u1.uSrcSize, srcCanvas.width, srcCanvas.height);
-          const vres = NATIVE_RES[currentCore] || [320, 240];
-          gl.uniform2f(u1.uVirtualRes, vres[0], vres[1]);
-          gl.uniform1i(u1.uMode, modeNum);
+          gl.useProgram(prog);
+          gl.uniform2f(uSrcSize, srcCanvas.width, srcCanvas.height);
+          gl.uniform1i(uMode, MODE_ID[currentMode] || 1);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-          // PASS 2: Render Fine AA + FidelityFX CAS Crispness to Screen
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-          gl.viewport(0, 0, targetW, targetH);
-          gl.bindTexture(gl.TEXTURE_2D, fboTex);
-          gl.useProgram(prog2);
-          gl.enableVertexAttribArray(u2.aPos);
-          gl.vertexAttribPointer(u2.aPos, 2, gl.FLOAT, false, 0, 0);
-          gl.uniform1f(u2.uFlipY, 0.0);
-          gl.uniform2f(u2.uOutSize, targetW, targetH);
-          gl.uniform1i(u2.uMode, modeNum);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        } catch (err) {
-          console.warn('[My Arcade HD Upscaler] Frame skipped:', err);
+        } catch (_) {
           overlay.style.display = 'none';
         }
       }
@@ -584,8 +355,7 @@
         currentMode = Object.prototype.hasOwnProperty.call(MODE_ID, mode) ? mode : 'dolphin';
       }
 
-      function start(core, mode) {
-        currentCore = core || 'psp';
+      function start(mode) {
         setMode(mode || 'dolphin');
         if (!started) {
           started = true;
@@ -948,18 +718,77 @@
     document.addEventListener('fullscreenchange', syncFullscreenResize);
 
     /* =====================================================================
-       5. BOOT 100% STOCK EMULATORJS (ZERO CORE OVERRIDES) + 2-PASS GPU HD
+       5. SAFE TRUE-HD CORE OPTIONS (WITH AUTOMATIC 1x SELF-HEALING FALLBACK!)
+       - PSP: 960x544 (2x PS Vita HD!) or 1440x816 (3x Ultra) + Auto max quality
+         texture filtering + 16x Anisotropic (NO crashy 2xBRZ shader & NO
+         mid-boot setVariable() calls!)
+       - PS1: RGB32 32-bit color + dithering OFF (kills checkerboard grid!)
+       - N64: 960x720 (3x HD) + clean standard bilinear (no Linux-freezing FXAA!)
+       - Auto-Fallback: If ANY huge ISO ever hits a WASM table/memory error
+         on 2x/3x, player.html automatically retries cleanly in stock 1x mode!
+       ===================================================================== */
+    function buildSafeHDCoreOptions(core, mode) {
+      const want3x = mode === 'dolphin3x';
+      if (core === 'psp') {
+        return {
+          ppsspp_internal_resolution: want3x ? '1440x816' : '960x544',
+          ppsspp_texture_filtering: 'Auto max quality',
+          ppsspp_texture_anisotropic_filtering: '16x',
+          ppsspp_spline_quality: 'High',
+        };
+      }
+      if (core === 'psx') {
+        return {
+          pcsx_rearmed_dithering: 'disabled',
+          pcsx_rearmed_rgb32_output: 'enabled',
+        };
+      }
+      if (core === 'mednafen_psx_hw') {
+        return {
+          beetle_psx_hw_internal_resolution: want3x ? '4x' : '2x',
+          beetle_psx_hw_dither_mode: 'disabled',
+        };
+      }
+      if (core === 'n64') {
+        return {
+          'mupen64plus-43screensize': want3x ? '1280x960' : '960x720',
+          'mupen64plus-169screensize': '1280x720',
+          'mupen64plus-BilinearMode': 'standard',
+        };
+      }
+      return null;
+    }
+
+    /* =====================================================================
+       6. BOOT EMULATORJS WITH TRUE 2x/3x HD + CLEAN GPU POLISH
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
       const titleEl = document.getElementById('status-title');
       const descEl = document.getElementById('status-desc');
       let config = null;
+      let usedCoreHD = false;
+      let fallbackKey = '';
 
       function showError(title, msg) {
         if (/ResizeObserver|Script error\.?$/i.test(msg || '')) return;
-        statusEl.style.display = 'flex';
         const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
+
+        // AUTOMATIC SELF-HEALING: If 2x/3x core HD triggered a WASM limit on this ISO, auto-retry at stock 1x!
+        if (isMemoryOrWasm && usedCoreHD && fallbackKey) {
+          try {
+            if (!sessionStorage.getItem(fallbackKey)) {
+              sessionStorage.setItem(fallbackKey, '1');
+              statusEl.style.display = 'flex';
+              titleEl.textContent = 'Optimizing Memory for Large Disc…';
+              descEl.textContent = 'Switching to Safe 1x core memory with GPU HD polish…';
+              setTimeout(() => window.location.reload(), 250);
+              return;
+            }
+          } catch (_) {}
+        }
+
+        statusEl.style.display = 'flex';
         const altCore =
           config && config.core === 'n64'
             ? 'parallel-n64'
@@ -1057,6 +886,8 @@
       const legacyStateKey = `state_${gameId}`;
       const slotKey = (slot) => `state_${gameId}_slot${slot}`;
       const sramKey = `sram_${gameId}`;
+      const smoothMode = config.smoothMode || 'dolphin';
+      fallbackKey = `my_arcade_safe1x_${gameId}_${smoothMode}`;
 
       try {
         const lsKeys = Object.keys(localStorage);
@@ -1067,7 +898,6 @@
         }
       } catch (_) {}
 
-      // Boot EmulatorJS 100% stock (zero white screens & zero WASM crashes!)
       window.EJS_player = '#game';
       window.EJS_core = config.core;
       window.EJS_gameID = gameId;
@@ -1080,6 +910,16 @@
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
+
+      // Apply safe true 2x/3x internal resolution & clean texture filtering (unless auto-fallback triggered for this disc!)
+      let safeFallbackActive = false;
+      try { safeFallbackActive = Boolean(sessionStorage.getItem(fallbackKey)); } catch (_) {}
+
+      const hdCoreOpts = !safeFallbackActive ? buildSafeHDCoreOptions(config.core, smoothMode) : null;
+      if (hdCoreOpts) {
+        window.EJS_defaultOptions = hdCoreOpts;
+        usedCoreHD = true;
+      }
 
       if (biosUrl) {
         window.EJS_biosUrl = biosUrl;
@@ -1182,7 +1022,7 @@
       function onBootReady() {
         statusEl.style.display = 'none';
         DirectGamepad.start(config.core);
-        GPUUpscaler.start(config.core, config.smoothMode || 'dolphin');
+        GPUUpscaler.start(smoothMode);
         syncFullscreenResize();
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
