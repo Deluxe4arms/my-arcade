@@ -54,28 +54,19 @@
       height: 100vh !important;
       object-fit: fill !important;
     }
-    /* Dolphin HD — smooth anti-blocky WebGL shader (Bicubic 3D / SABR 2D) + fullscreen sub-pixel AA */
+    /* Dolphin HD — SABR smooth diagonal-curve WebGL GPU upscaling across PSP & all 26 consoles */
     body.disp-dolphin #game canvas {
       image-rendering: auto !important;
-      filter: contrast(1.05) saturate(1.09) brightness(1.02);
-    }
-    body.disp-dolphin.in-fullscreen #game canvas {
-      filter: url(#fs-antialias) contrast(1.06) saturate(1.1) brightness(1.02);
+      filter: contrast(1.06) saturate(1.1) brightness(1.02);
     }
     body.disp-smooth #game canvas {
       image-rendering: auto !important;
       filter: contrast(1.04) saturate(1.07) brightness(1.01);
     }
-    body.disp-smooth.in-fullscreen #game canvas {
-      filter: url(#fs-antialias) contrast(1.04) saturate(1.08) brightness(1.01);
-    }
-    /* Realism HD — smooth anti-blocky upscaling + natural lifelike skin-tone & shadow grading */
+    /* Realism HD — SABR smooth upscaling + natural lifelike skin-tone & shadow grading */
     body.disp-realism #game canvas {
       image-rendering: auto !important;
       filter: url(#realism-tone) contrast(1.08) saturate(1.06) brightness(1.02);
-    }
-    body.disp-realism.in-fullscreen #game canvas {
-      filter: url(#fs-antialias) url(#realism-tone) contrast(1.08) saturate(1.06) brightness(1.02);
     }
     body.disp-realism #game::after {
       content: "";
@@ -534,21 +525,16 @@
     document.addEventListener('fullscreenchange', () => syncFullscreenSmoothness(Boolean(document.fullscreenElement)));
 
     /* =====================================================================
-       4. CRASH-FREE ANTI-BLOCKY GPU SHADERS (3D Bicubic AA · 2D SABR Smooth)
+       4. CRASH-FREE ANTI-BLOCKY GPU SHADERS (SABR Smooth HD on ALL 26 Consoles)
        - 100% WebGL GPU shaders ONLY (zero RetroArch core-option overrides &
          zero setVariable calls, so huge PSP/PS1/N64 ISOs never overflow WASM!)
-       - 3D consoles (PSP, PS1, N64, NDS, Saturn): 16-tap WebGL Bicubic AA
-         (eliminates blocky ScaleHQ stair-steps in fullscreen!)
-       - 2D consoles (SNES, NES, GBA, Genesis, Arcade, Atari): SABR smooth
-         vector-curve upscaler (melts pixel blocks into smooth fullscreen HD!)
+       - SABR reconstructs jagged diagonal edges (anime portraits, hair, text,
+         UI, 2D sprites & 3D silhouettes) into smooth HD curves at fullscreen res!
        ===================================================================== */
-    const CORES_3D = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'nds', 'desmume', 'segaSaturn', 'sega32x', 'atarijaguar'];
-
     function pickSmoothShader(core, mode) {
-      const is3D = CORES_3D.includes(core);
-      if (mode === 'dolphin') return is3D ? 'bicubic' : 'sabr';
-      if (mode === 'auto') return is3D ? 'bicubic' : 'sabr';
-      if (mode === 'realism') return is3D ? 'bicubic' : 'sabr';
+      if (mode === 'dolphin') return 'sabr';
+      if (mode === 'auto') return 'sabr';
+      if (mode === 'realism') return 'sabr';
       if (mode === 'sabr') return 'sabr';
       if (mode === 'bicubic') return 'bicubic';
       if (mode === 'hq4x') return '4xScaleHQ.glslp';

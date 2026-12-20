@@ -775,7 +775,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=28';
+    iframe.src = './player.html?v=29';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -983,7 +983,7 @@
 
   {
     const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    const validModes = ['dolphin', 'realism', 'sabr', 'bicubic', 'hq4x', 'hq2x', 'off'];
+    const validModes = ['dolphin', 'realism', 'hq4x', 'hq2x', 'bicubic', 'off'];
     const initialMode = savedSmooth && validModes.includes(savedSmooth) ? savedSmooth : 'dolphin';
     if (el.emuDisplaySwitch) {
       el.emuDisplaySwitch.value = initialMode;

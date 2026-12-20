@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=28" />
+  <link rel="stylesheet" href="./styles.css?v=29" />
 </head>
 <body>
   <div class="space-noise" aria-hidden="true"></div>
@@ -109,12 +109,11 @@
                 <span class="player-badge" id="fs-core-badge">PS1</span>
                 <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
                 <select id="fs-video-select" class="stage-select" title="Switch Smooth Anti-Blocky Video Mode" aria-label="Fullscreen Video Mode">
-                  <option value="dolphin">🐬 Dolphin HD (Anti-Blocky)</option>
-                  <option value="realism">🎬 Realism HD (Smooth Tone)</option>
-                  <option value="sabr">💎 SABR Smooth</option>
-                  <option value="bicubic">🎯 Bicubic AA</option>
-                  <option value="hq4x">🔷 4xScaleHQ</option>
-                  <option value="hq2x">⚡ 2xScaleHQ</option>
+                  <option value="dolphin">🐬 Dolphin HD (SABR Smooth)</option>
+                  <option value="realism">🎬 Realism HD (SABR + Tone)</option>
+                  <option value="hq4x">🔷 4xScaleHQ (4x Smooth)</option>
+                  <option value="hq2x">⚡ 2xScaleHQ (2x Smooth)</option>
+                  <option value="bicubic">🎯 Bicubic Soft AA</option>
                   <option value="off">🛡️ Off (Safe)</option>
                 </select>
                 <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
@@ -203,12 +202,11 @@
             <div class="control-group">
               <label for="emu-display-switch">Video Mode</label>
               <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
-                <option value="dolphin">🐬 Dolphin HD (Smooth Anti-Blocky AA)</option>
-                <option value="realism">🎬 Realism HD (Smooth AA + Natural Tone)</option>
-                <option value="sabr">💎 SABR Smooth (2D Anti-Blocky Curves)</option>
-                <option value="bicubic">🎯 Bicubic 16-Tap AA (3D Smooth)</option>
-                <option value="hq4x">🔷 4xScaleHQ (4x Crisp Upscale)</option>
-                <option value="hq2x">⚡ 2xScaleHQ (2x Upscale)</option>
+                <option value="dolphin">🐬 Dolphin HD (SABR Smooth Curves)</option>
+                <option value="realism">🎬 Realism HD (SABR + Natural Tone)</option>
+                <option value="hq4x">🔷 4xScaleHQ (4x Smooth Upscale)</option>
+                <option value="hq2x">⚡ 2xScaleHQ (2x Smooth Upscale)</option>
+                <option value="bicubic">🎯 Bicubic Soft AA</option>
                 <option value="off">🛡️ Off (1x Native Safe)</option>
               </select>
             </div>
@@ -433,7 +431,7 @@
               <div class="map-row"><strong>Large PSP / PS1 Discs</strong><span>Use compressed <code>.cso</code> / <code>.chd</code> for fastest boot</span></div>
             </div>
             <p class="field-hint" style="margin-top:10px;">
-              <strong>Dolphin HD</strong> uses GPU <code>4xScaleHQ</code> + sharpening across all 26 consoles without extra WebAssembly RAM. For extra 3D resolution on smaller games, you can also adjust EmulatorJS's bottom ⚙️ Core Options menu anytime.
+              <strong>Dolphin HD</strong> uses GPU <code>SABR</code> diagonal curve smoothing across PSP &amp; all 26 consoles with zero extra WebAssembly RAM. For extra PSP 3D polygon sharpness after a game reaches its title screen, you can also open the bottom ⚙️ → <strong>Core Options → ppsspp internal resolution → 960x544 (2x)</strong>.
             </p>
           </div>
         </div>
@@ -531,8 +529,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=28"></script>
-  <script src="./arcade.js?v=28"></script>
-  <script src="./app.js?v=28"></script>
+  <script src="./controllers.js?v=29"></script>
+  <script src="./arcade.js?v=29"></script>
+  <script src="./app.js?v=29"></script>
 </body>
 </html>
