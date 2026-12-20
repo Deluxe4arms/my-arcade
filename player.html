@@ -370,7 +370,7 @@
       }
 
       function start(core) {
-        const coresWithAnalog = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'segaSaturn'];
+        const coresWithAnalog = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'segaSaturn'];
         is2DOnlyCore = !coresWithAnalog.includes(core);
         if (!running) {
           running = true;
@@ -470,12 +470,14 @@
         const isMemoryOrWasm = /table index|out of bounds|memory|allocation/i.test(msg || '');
         const altCore =
           config && config.core === 'n64'
-            ? 'parallel_n64'
-            : config && config.core === 'parallel_n64'
+            ? 'parallel-n64'
+            : config && config.core === 'parallel-n64'
               ? 'n64'
               : config && config.core === 'arcade'
-                ? 'mame2003'
-                : null;
+                ? 'mame2003_plus'
+                : config && config.core === 'mednafen_psx_hw'
+                  ? 'psx'
+                  : null;
         const altBtn = altCore
           ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
           : '';
@@ -519,7 +521,7 @@
         return;
       }
 
-      const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel_n64', 'nds', 'desmume', 'segaSaturn', 'jaguar', 'sega32x'].includes(config.core);
+      const is3DCore = ['psp', 'psx', 'mednafen_psx_hw', 'n64', 'parallel-n64', 'nds', 'desmume', 'segaSaturn', 'atarijaguar', 'sega32x'].includes(config.core);
       const smoothMode = config.smoothMode || 'auto';
       if (smoothMode === 'realism') {
         document.body.classList.add('disp-realism');

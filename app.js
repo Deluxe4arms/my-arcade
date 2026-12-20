@@ -7,13 +7,13 @@
     { id: 'mednafen_psx_hw', name: 'PlayStation 1 HD (Beetle 4x)', short: 'PS1-HD', maker: 'Sony', cat: 'playstation', icon: '💎', color: '#00388c', exts: ['.chd', '.pbp', '.cue', '.iso'], biosHint: 'True 2x/4x internal 3D resolution for PS1 (requires PS1 BIOS like scph5501.bin).' },
     { id: 'psp', name: 'PlayStation Portable', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.cso', '.iso', '.pbp'], biosHint: 'PPSSPP WebAssembly core (multi-threaded on HTTPS).', popular: true },
     { id: 'n64', name: 'Nintendo 64', short: 'N64', maker: 'Nintendo', cat: 'nintendo', icon: '⭐', color: '#217346', exts: ['.z64', '.n64', '.v64'], biosHint: 'No BIOS required.', popular: true },
-    { id: 'parallel_n64', name: 'Nintendo 64 (Alt Core)', short: 'N64-ALT', maker: 'Nintendo', cat: 'nintendo', icon: '🌟', color: '#1b5e20', exts: ['.z64', '.n64', '.v64'], biosHint: 'Alternative N64 core if a game glitches in standard N64.' },
+    { id: 'parallel-n64', name: 'Nintendo 64 (Alt Core)', short: 'N64-ALT', maker: 'Nintendo', cat: 'nintendo', icon: '🌟', color: '#1b5e20', exts: ['.z64', '.n64', '.v64'], biosHint: 'Alternative N64 core (parallel-n64) if a game glitches in standard N64.' },
     { id: 'nds', name: 'Nintendo DS', short: 'NDS', maker: 'Nintendo', cat: 'nintendo', icon: '📱', color: '#3f51b5', exts: ['.nds'], biosHint: 'Touch screen works with mouse or touch.', popular: true },
     { id: 'gba', name: 'Game Boy Advance', short: 'GBA', maker: 'Nintendo', cat: 'nintendo', icon: '👾', color: '#6a1b9a', exts: ['.gba'], biosHint: 'No BIOS required.', popular: true },
     { id: 'snes', name: 'Super Nintendo', short: 'SNES', maker: 'Nintendo', cat: 'nintendo', icon: '🍄', color: '#5e35b1', exts: ['.sfc', '.smc'], biosHint: 'No BIOS required.', popular: true },
     { id: 'nes', name: 'NES', short: 'NES', maker: 'Nintendo', cat: 'nintendo', icon: '🎯', color: '#c62828', exts: ['.nes', '.fds'], biosHint: 'No BIOS required.', popular: true },
     { id: 'gb', name: 'Game Boy / Color', short: 'GBC', maker: 'Nintendo', cat: 'nintendo', icon: '🔋', color: '#00796b', exts: ['.gbc', '.gb'], biosHint: 'Supports GB & GBC.' },
-    { id: 'vb', name: 'Virtual Boy', short: 'VB', maker: 'Nintendo', cat: 'nintendo', icon: '🥽', color: '#ad1457', exts: ['.vb', '.vboy'], biosHint: 'No BIOS required.' },
+    { id: 'virtualboy', name: 'Virtual Boy', short: 'VB', maker: 'Nintendo', cat: 'nintendo', icon: '🥽', color: '#ad1457', exts: ['.vb', '.vboy'], biosHint: 'No BIOS required.' },
     { id: 'segaMD', name: 'Sega Genesis', short: 'GENESIS', maker: 'Sega', cat: 'sega', icon: '💨', color: '#1565c0', exts: ['.md', '.gen', '.smd'], biosHint: 'No BIOS required.', popular: true },
     { id: 'segaSaturn', name: 'Sega Saturn', short: 'SATURN', maker: 'Sega', cat: 'sega', icon: '🪐', color: '#283593', exts: ['.chd', '.cue', '.iso'], biosHint: 'Saturn BIOS recommended.' },
     { id: 'segaCD', name: 'Sega CD', short: 'SEGA CD', maker: 'Sega', cat: 'sega', icon: '💿', color: '#00695c', exts: ['.chd', '.cue', '.iso'], biosHint: 'Sega CD BIOS typically required.' },
@@ -21,23 +21,23 @@
     { id: 'segaMS', name: 'Master System', short: 'SMS', maker: 'Sega', cat: 'sega', icon: '📺', color: '#1976d2', exts: ['.sms'], biosHint: 'No BIOS required.' },
     { id: 'segaGG', name: 'Game Gear', short: 'GG', maker: 'Sega', cat: 'sega', icon: '🎛️', color: '#546e7a', exts: ['.gg'], biosHint: 'No BIOS required.' },
     { id: 'arcade', name: 'Arcade (FBNeo)', short: 'ARCADE', maker: 'Arcade', cat: 'arcade', icon: '🕹️', color: '#e65100', exts: ['.zip'], biosHint: 'Neo Geo, CPS1/2/3 & arcade ZIP ROMsets.', popular: true },
-    { id: 'mame2003', name: 'MAME 2003', short: 'MAME', maker: 'Arcade', cat: 'arcade', icon: '👾', color: '#d84315', exts: ['.zip'], biosHint: 'MAME 0.78 arcade ZIP ROMsets.' },
+    { id: 'mame2003_plus', name: 'MAME 2003 Plus', short: 'MAME', maker: 'Arcade', cat: 'arcade', icon: '👾', color: '#d84315', exts: ['.zip'], biosHint: 'MAME 2003-Plus arcade ZIP ROMsets.' },
     { id: 'pce', name: 'PC Engine / TG-16', short: 'PCE', maker: 'NEC', cat: 'retro', icon: '🚀', color: '#4527a0', exts: ['.pce', '.sgx'], biosHint: 'No BIOS required.' },
     { id: 'atari2600', name: 'Atari 2600', short: '2600', maker: 'Atari', cat: 'retro', icon: '🛸', color: '#6d4c41', exts: ['.a26'], biosHint: 'No BIOS required.' },
     { id: 'atari7800', name: 'Atari 7800', short: '7800', maker: 'Atari', cat: 'retro', icon: '☄️', color: '#5d4037', exts: ['.a78'], biosHint: 'No BIOS required.' },
-    { id: 'lynx', name: 'Atari Lynx', short: 'LYNX', maker: 'Atari', cat: 'retro', icon: '🐱', color: '#424242', exts: ['.lnx'], biosHint: 'Optional lynxboot.img BIOS.' },
-    { id: 'jaguar', name: 'Atari Jaguar', short: 'JAGUAR', maker: 'Atari', cat: 'retro', icon: '🐆', color: '#b71c1c', exts: ['.j64', '.jag'], biosHint: 'No BIOS required.' },
+    { id: 'atarilynx', name: 'Atari Lynx', short: 'LYNX', maker: 'Atari', cat: 'retro', icon: '🐱', color: '#424242', exts: ['.lnx'], biosHint: 'Optional lynxboot.img BIOS.' },
+    { id: 'atarijaguar', name: 'Atari Jaguar', short: 'JAGUAR', maker: 'Atari', cat: 'retro', icon: '🐆', color: '#b71c1c', exts: ['.j64', '.jag'], biosHint: 'No BIOS required.' },
     { id: 'ngp', name: 'Neo Geo Pocket', short: 'NGP', maker: 'SNK', cat: 'retro', icon: '💎', color: '#00838f', exts: ['.ngp', '.ngc'], biosHint: 'No BIOS required.' },
-    { id: 'ws', name: 'WonderSwan', short: 'WS', maker: 'Bandai', cat: 'retro', icon: '🦢', color: '#0277bd', exts: ['.ws', '.wsc'], biosHint: 'No BIOS required.' },
+    { id: 'mednafen_wswan', name: 'WonderSwan', short: 'WS', maker: 'Bandai', cat: 'retro', icon: '🦢', color: '#0277bd', exts: ['.ws', '.wsc'], biosHint: 'No BIOS required.' },
   ];
 
   const EXT_MAP = {
     '.cso': 'psp', '.pbp': 'psx', '.chd': 'psx', '.iso': 'psx', '.cue': 'psx', '.img': 'psx',
     '.z64': 'n64', '.n64': 'n64', '.v64': 'n64', '.nds': 'nds', '.gba': 'gba', '.gbc': 'gb', '.gb': 'gb',
-    '.sfc': 'snes', '.smc': 'snes', '.nes': 'nes', '.fds': 'nes', '.vb': 'vb',
+    '.sfc': 'snes', '.smc': 'snes', '.nes': 'nes', '.fds': 'nes', '.vb': 'virtualboy', '.vboy': 'virtualboy',
     '.md': 'segaMD', '.gen': 'segaMD', '.smd': 'segaMD', '.32x': 'sega32x', '.sms': 'segaMS', '.gg': 'segaGG',
-    '.zip': 'arcade', '.7z': 'arcade', '.pce': 'pce', '.a26': 'atari2600', '.a78': 'atari7800', '.lnx': 'lynx',
-    '.j64': 'jaguar', '.jag': 'jaguar', '.ngp': 'ngp', '.ngc': 'ngp', '.ws': 'ws', '.wsc': 'ws',
+    '.zip': 'arcade', '.7z': 'arcade', '.pce': 'pce', '.a26': 'atari2600', '.a78': 'atari7800', '.lnx': 'atarilynx',
+    '.j64': 'atarijaguar', '.jag': 'atarijaguar', '.ngp': 'ngp', '.ngc': 'ngp', '.ws': 'mednafen_wswan', '.wsc': 'mednafen_wswan',
   };
 
   /* IndexedDB Local Library */
@@ -652,7 +652,7 @@
     el.emuStage.innerHTML = '';
 
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=22';
+    iframe.src = './player.html?v=23';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
