@@ -775,7 +775,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=29';
+    iframe.src = './player.html?v=30';
     iframe.allow = 'fullscreen; gamepad; autoplay';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -856,12 +856,19 @@
     localStorage.setItem('my_arcade_smooth', mode);
     if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
     if (el.fsVideoSelect) el.fsVideoSelect.value = mode;
+    const lbl = el.emuDisplaySwitch ? el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text : mode;
     if (!activeSession) {
-      const lbl = el.emuDisplaySwitch ? el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text : mode;
       showToast(`Video Mode set to ${lbl}`);
       return;
     }
-    const lbl = el.emuDisplaySwitch ? el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text : mode;
+    activeSession.smoothMode = mode;
+    const iframe = getActiveIframe();
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__SET_VIDEO_MODE__) {
+      // Instant 1-frame live GPU shader switch — ZERO game reboot!
+      iframe.contentWindow.__SET_VIDEO_MODE__(mode);
+      showToast(`Live Video Mode: ${lbl}`);
+      return;
+    }
     showToast(`Applying ${lbl}…`);
     launchEmulatorSession({ ...activeSession, smoothMode: mode });
   };
@@ -983,7 +990,7 @@
 
   {
     const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    const validModes = ['dolphin', 'realism', 'hq4x', 'hq2x', 'bicubic', 'off'];
+    const validModes = ['dolphin', 'realism', 'smooth4x', 'bicubic', 'off'];
     const initialMode = savedSmooth && validModes.includes(savedSmooth) ? savedSmooth : 'dolphin';
     if (el.emuDisplaySwitch) {
       el.emuDisplaySwitch.value = initialMode;
