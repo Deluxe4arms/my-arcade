@@ -1,11 +1,16 @@
 # My Arcade — Multi-Console Web Emulator & Arcade
 
-A clean, fast multi-console web emulator and arcade hub built for **GitHub Pages** (100% static HTML, CSS, and JavaScript).
+A fast, space-arcade multi-console web emulator and arcade hub built for **GitHub Pages** (100% static HTML, CSS, and JavaScript).
+
+- **Live Site:** https://deluxe4arms.github.io/ps4.arcade/
+- **Companion GameCube / Wii Player:** https://gamecubeonline.vercel.app/#play
 
 ## Features
 
-- **24 Playable Browser Consoles via [EmulatorJS](https://emulatorjs.org/):** PS1, PSP, N64, NDS, GBA, GBC/GB, SNES, NES, Sega Genesis, Saturn, Sega CD, 32X, Master System, Game Gear, Arcade (FBNeo / MAME 2003), PC Engine, Atari 2600/7800/Lynx/Jaguar, Neo Geo Pocket, WonderSwan, Virtual Boy.
+- **Two-Column Player Bay & Instant Fullscreen:** Drop or select any local ROM/ISO to launch immediately into fullscreen, and press `Esc` or `Exit` to collapse seamlessly back into the inline Player Bay without stopping your game.
+- **26 Playable Browser Consoles via [EmulatorJS](https://emulatorjs.org/):** PS1 (PCSX-ReARMed & Beetle PSX HW), PSP (PPSSPP), N64 (Mupen64Plus & Parallel-N64), NDS, GBA, GBC/GB, SNES, NES, Virtual Boy, Sega Genesis, Saturn, Sega CD, 32X, Master System, Game Gear, Arcade (FBNeo & MAME 2003 Plus), PC Engine, Atari 2600/7800/Lynx/Jaguar, Neo Geo Pocket, and WonderSwan.
+- **3 Timestamped Save Slots (`F5` / `F7`) + Auto-SRAM:** Save and load up to 3 independent states per game in local IndexedDB (`PS4ArcadeSavesDB`), plus automatic in-game battery/memory-card flushing.
+- **HD Shaders & Live Aspect Ratio Switcher:** Switch between **Dolphin HD**, **Smooth HD**, **Realism HD**, **SABR Smooth**, **Bicubic 3D**, **2xScaleHQ**, and **Off (Safe)**, plus instant `Auto` / `4:3` / `16:9` / `Fill` aspect switching.
+- **DirectGamepad 60 FPS Driver (Xbox / PS4 / PS5 / PS3 / Steam Deck):** Filters Linux ghost devices (touchpad/motion/audio), normalizes raw Linux PS3 DualShock 3 layouts, and mirrors Left Stick to D-Pad on 2D consoles.
 - **3 Built-In Instant Games:** Neon Starfighter, Cyber Blocks DX, and Hyper Breaker (playable immediately with keyboard or controller).
-- **Xbox / PS4 / PS3 Controller Fix:** Auto-detects Xbox, PS4 DualShock 4, and PS3 DualShock 3 controllers (including Linux USB `hid-sony` legacy button normalization) with a live input tester and pre-configured `EJS_defaultControls`.
-- **Private Local Saved Games (IndexedDB):** Save your own ROMs/ISOs locally in your browser for 1-click launching without uploading anything.
 - **GitHub Pages Multi-Threading (`coi-serviceworker.js`):** Automatically enables `SharedArrayBuffer` on HTTPS so PSP runs smoothly.

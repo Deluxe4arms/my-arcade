@@ -3,31 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Arcade — Web Emulator &amp; Arcade</title>
-  <meta name="description" content="My Arcade — Clean, fast multi-console browser emulator supporting PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade, Xbox/PS4/PS3 controllers, persistent saves, and instant games." />
+  <title>My Arcade — Multi-Console Web Emulator &amp; Arcade</title>
+  <meta name="description" content="My Arcade — Instant fullscreen browser emulator supporting 26 retro &amp; 3D consoles (PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade), 3 timestamped save slots, HD shaders, and Xbox/PS4/PS3 controllers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
 </head>
 <body>
+  <div class="space-noise" aria-hidden="true"></div>
+
   <!-- Drag & Drop Global Overlay -->
   <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-card">
-      <div class="drop-big-icon">🎮</div>
-      <h2>Drop Any ROM or ISO File to Play</h2>
-      <p>Auto-detects PS1, PSP, N64, NDS, GBA, GB/GBC, SNES, NES, Sega, Arcade &amp; Atari</p>
+      <div class="drop-big-icon">✦</div>
+      <h2 class="bay-title">DROP GAME <span class="gold">TO LAUNCH</span></h2>
+      <p class="bay-sub" style="margin:8px auto 0;">Auto-detects PS1, PSP, N64, NDS, GBA, GB/GBC, SNES, NES, Sega, Arcade &amp; Atari</p>
     </div>
   </div>
 
   <div class="app-shell">
-    <!-- Clean Top Navigation -->
+    <!-- Top Bar (GameCubeOnline Space-Arcade Aesthetic) -->
     <header class="top-bar">
-      <div class="brand-cluster">
-        <div class="ps-logo" aria-hidden="true">MA</div>
-        <div>
-          <h1 class="brand-title">My Arcade</h1>
-          <span class="brand-sub">Browser Emulator &amp; Arcade</span>
+      <a class="brand-cluster" href="#play" id="brand-home-link">
+        <div class="brand-mark" aria-hidden="true">MA</div>
+        <div class="brand-text">
+          <span class="brand-kicker">MY</span>
+          <span class="brand-accent">ARCADE</span>
         </div>
-      </div>
+      </a>
 
       <nav class="main-tabs" role="tablist" aria-label="Main navigation">
         <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Play</button>
@@ -37,45 +42,214 @@
         <button class="tab-btn" data-tab="controllers" role="tab" aria-selected="false">Controllers &amp; Help</button>
       </nav>
 
-      <div class="status-cluster">
+      <div class="top-right-cluster">
         <div id="sab-pill" class="status-pill" title="SharedArrayBuffer status for PSP & multi-threaded cores">
           <span class="dot"></span>
           <span id="sab-text">Checking…</span>
         </div>
-        <div id="gamepad-pill" class="status-pill" title="Xbox, PS4, or PS3 Controller status">
+        <div id="gamepad-pill" class="status-pill" title="Xbox, PS4, PS3, or Steam Deck Controller status">
           <span class="dot"></span>
-          <span id="gamepad-text">No Controller</span>
+          <span id="gamepad-text">No Pad</span>
         </div>
+        <a class="nav-cta" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">
+          GameCube Online ↗
+        </a>
       </div>
     </header>
 
     <main class="content-area">
-      <!-- PLAY (HOME) VIEW -->
+      <!-- PLAY (HOME) VIEW — TWO-COLUMN PLAYER BAY + SPECS SIDEBAR -->
       <section id="view-home" class="view active">
-        <div class="quick-play-card">
-          <div class="quick-play-left">
-            <h2>Load a Game &amp; Play Instantly</h2>
-            <p>
-              Select or drag any local ROM/ISO file from your device. Everything runs privately in your browser
-              with save states and <strong>Xbox / PS4 / PS3 controller</strong> support.
+        <div class="play-hero-head" id="play">
+          <div>
+            <h1 class="display-heading">READY TO <span class="gold">PLAY?</span></h1>
+            <p class="hero-sub">
+              Load any local ROM or ISO file to launch straight into instant fullscreen — with 3 save slots (<code>F5</code>/<code>F7</code>), Dolphin HD &amp; Realism shaders, and zero-setup Xbox / PS4 / PS3 controllers.
             </p>
-            <div class="quick-actions">
-              <button class="btn btn-primary" id="hero-open-launcher">▶ Play ROM / ISO Instantly</button>
-              <button class="btn btn-secondary" id="hero-advanced-launcher">⚙ Options / BIOS / Save</button>
-              <button class="btn btn-ghost" data-jump-tab="arcade">🕹️ Built-In Games</button>
+          </div>
+          <div class="hero-quick-meta">
+            <span class="badge badge-gold">26 CONSOLES</span>
+            <span class="badge">INSTANT FULLSCREEN</span>
+            <span class="badge">100% LOCAL</span>
+          </div>
+        </div>
+
+        <!-- Hidden instant-boot & quick-BIOS file pickers -->
+        <input type="file" id="instant-file-input" class="hidden" aria-hidden="true" />
+        <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
+
+        <!-- TWO-COLUMN PLAYER CARD (matches gamecubeonline.vercel.app/#play) -->
+        <div class="player-card">
+          <!-- LEFT COLUMN: STAGE BAR + STARFIELD PLAYER BAY / LIVE EMULATOR -->
+          <div class="player-stage-wrap">
+            <div class="stage-bar" id="stage-bar">
+              <div class="stage-status">
+                <span class="stage-dot" id="stage-dot"></span>
+                <span class="stage-title" id="stage-title">EMULATOR READY · INSTANT FULLSCREEN</span>
+              </div>
+              <div class="stage-actions">
+                <button class="stage-btn stage-btn-gold hidden" id="stage-resume-fs-btn" title="Expand running game back into fullscreen">⛶ Resume Fullscreen</button>
+                <select id="stage-slot-select" class="stage-select hidden" title="Choose save slot (1–3)" aria-label="Save Slot">
+                  <option value="1">Slot 1 · Empty</option>
+                  <option value="2">Slot 2 · Empty</option>
+                  <option value="3">Slot 3 · Empty</option>
+                </select>
+                <button class="stage-btn hidden" id="stage-save-btn" title="Save State to selected slot (F5)">💾 Save</button>
+                <button class="stage-btn hidden" id="stage-load-btn" title="Load State from selected slot (F7)">📂 Load</button>
+                <button class="stage-btn" id="stage-load-rom-btn" title="Pick a ROM or ISO file to play">＋ Load ROM</button>
+                <button class="stage-btn" id="stage-reset-btn" title="Clear browser caches safely without deleting your saved games or save states">↻ Reset</button>
+                <button class="stage-btn stage-btn-danger hidden" id="stage-stop-btn" title="Save &amp; stop current game">✕ Stop</button>
+              </div>
             </div>
-            <!-- Hidden instant-boot file picker (boots immediately on select, no extra modal) -->
-            <input type="file" id="instant-file-input" class="hidden" aria-hidden="true" />
+
+            <!-- PLAYER STAGE: expands into .is-fullscreen on launch & collapses seamlessly inline on Exit/Esc -->
+            <div class="player-screen" id="player-stage">
+              <!-- Floating HUD visible ONLY while .is-fullscreen -->
+              <div class="fs-hud" id="fs-hud" role="toolbar" aria-label="Fullscreen controls">
+                <span class="player-badge" id="fs-core-badge">PS1</span>
+                <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
+                <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
+                  <option value="1">Slot 1</option>
+                  <option value="2">Slot 2</option>
+                  <option value="3">Slot 3</option>
+                </select>
+                <button class="stage-btn stage-btn-gold" id="fs-save-btn" title="Save State (F5)">💾 Save</button>
+                <button class="stage-btn" id="fs-load-btn" title="Load State (F7)">📂 Load</button>
+                <button class="stage-btn" id="fs-aspect-btn" title="Cycle Aspect Ratio (4:3 / 16:9 / Fill)">4:3</button>
+                <button class="stage-btn" id="fs-pad-btn" title="Focus game &amp; wake Xbox / PS4 / PS3 controller">🎮 Pad</button>
+                <button class="stage-btn" id="fs-keys-btn" title="Toggle controls guide">⌨ Keys</button>
+                <button class="stage-btn" id="fs-native-btn" title="Toggle OS full-monitor mode">⛶</button>
+                <button class="stage-btn stage-btn-danger" id="fs-exit-btn" title="Collapse back to Player Bay without stopping game (Esc)">✕ Exit</button>
+              </div>
+
+              <!-- Quick Keys Bar (toggled inside fullscreen) -->
+              <div class="fs-keys-bar" id="fs-keys-bar">
+                <span><strong>Move:</strong> Arrows / Left Stick</span>
+                <span><strong>Buttons (A/B/X/Y · ✕/○/□/△):</strong> Z / X / A / S</span>
+                <span><strong>L / R:</strong> Q / E</span>
+                <span><strong>Start / Select:</strong> Enter / V</span>
+                <span><strong>Save / Load:</strong> F5 / F7</span>
+                <span><strong>Collapse Inline:</strong> Esc</span>
+              </div>
+
+              <!-- Starfield Idle Player Bay -->
+              <div class="player-placeholder" id="player-placeholder">
+                <span class="bay-corner bay-tl">MY ARCADE // MULTI-SYSTEM</span>
+                <span class="bay-corner bay-tr">● PLAYER BAY</span>
+                <span class="bay-corner bay-bl">BROWSER ARCADE</span>
+                <span class="bay-corner bay-br">INSTANT PLAY</span>
+
+                <div class="bay-emblem" aria-hidden="true">✦</div>
+                <h2 class="bay-title">INSERT YOUR <span class="gold">ADVENTURE</span></h2>
+                <p class="bay-sub">
+                  Drop a local ROM or ISO file anywhere in this bay, or select one from your device. Games boot straight into instant fullscreen with automatic core detection.
+                </p>
+
+                <div class="bay-buttons">
+                  <button class="btn btn-primary" id="bay-select-btn">＋ Select Game File</button>
+                  <button class="btn btn-secondary" id="bay-demo-btn">▶ Try Built-In Arcade Game</button>
+                </div>
+
+                <div class="bay-exts">
+                  <span>.ISO</span><span>.CSO</span><span>.CHD</span><span>.Z64</span><span>.NDS</span><span>.GBA</span><span>.SFC</span><span>.NES</span><span>.MD</span><span>.ZIP</span>
+                </div>
+
+                <div class="bay-status-line" id="bay-status-line">
+                  26 CONSOLES READY · XBOX / PS4 / PS3 / STEAM DECK AUTO-MAPPED
+                </div>
+              </div>
+
+              <!-- Active EmulatorJS Iframe Mount -->
+              <div class="emu-iframe-host hidden" id="emu-iframe-host"></div>
+            </div>
           </div>
 
-          <div class="hero-dropzone" id="hero-dropzone" tabindex="0" role="button" aria-label="Drop or select a ROM or ISO file to boot instantly">
-            <div class="drop-icon">▶</div>
-            <strong>Drop ROM / ISO to Play Instantly</strong>
-            <span>or click to pick a file — boots straight into the game</span>
-            <div class="ext-chips">
-              <span>.ISO</span><span>.CHD</span><span>.CSO</span><span>.Z64</span><span>.NDS</span><span>.GBA</span><span>.SFC</span><span>.ZIP</span>
+          <!-- RIGHT COLUMN: SIDEBAR SPECS & LIVE CONTROLS -->
+          <aside class="player-info">
+            <div class="info-top-row">
+              <span class="info-brand-tag">MY ARCADE</span>
+              <span class="badge badge-gold" id="info-mode-badge">FULLSCREEN</span>
             </div>
-          </div>
+
+            <div>
+              <h2 class="info-game-title" id="info-game-title">MULTI-SYSTEM BAY</h2>
+              <div class="info-game-sub" id="info-game-sub">READY FOR LOCAL ROM / ISO</div>
+            </div>
+
+            <div class="spec-list">
+              <div class="spec-row">
+                <span class="spec-label">Platform</span>
+                <span class="spec-value" id="spec-platform">26 RETRO &amp; 3D CONSOLES</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">File Types</span>
+                <span class="spec-value" id="spec-filetypes">ISO · CSO · CHD · Z64 · NDS · GBA · ZIP</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Input</span>
+                <span class="spec-value" id="spec-input">KEYBOARD / GAMEPAD</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="emu-display-switch">Video Mode</label>
+              <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
+                <option value="dolphin">🐬 Dolphin HD (Crisp Anti-Aliased)</option>
+                <option value="auto">✨ Smooth HD (Auto 2D / 3D)</option>
+                <option value="realism">🎬 Realism HD (Natural Tone)</option>
+                <option value="sabr">💎 SABR Smooth (2D Pixel HD)</option>
+                <option value="bicubic">🎯 Bicubic 3D (Soft Anti-Blocky)</option>
+                <option value="hq2x">⚡ 2xScaleHQ (2D Upscale)</option>
+                <option value="off">🛡️ Off (Safe / Fast)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="emu-core-switch">Console Core (Compatibility)</label>
+              <select id="emu-core-switch" class="select-input" aria-label="Console Core"></select>
+            </div>
+
+            <div class="control-group">
+              <label for="sidebar-aspect-select">Aspect Ratio</label>
+              <select id="sidebar-aspect-select" class="select-input" aria-label="Aspect Ratio">
+                <option value="auto">Auto (Native System Ratio)</option>
+                <option value="4:3">4:3 Classic CRT</option>
+                <option value="16:9">16:9 Widescreen</option>
+                <option value="fill">Fill Screen</option>
+              </select>
+            </div>
+
+            <p class="info-blurb">
+              Powered by EmulatorJS WebAssembly cores + GPU HD shaders, 3 timestamped save slots (<code>F5</code>/<code>F7</code>), DirectGamepad driver, and instant fullscreen.
+            </p>
+
+            <div class="info-cta-stack">
+              <button class="btn btn-primary btn-block" id="sidebar-primary-btn">
+                <span id="sidebar-primary-label">Play Fullscreen</span>
+                <span>⛶</span>
+              </button>
+              <a class="btn btn-gold-outline btn-block" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">
+                <span>Open GameCube Online</span>
+                <span>↗</span>
+              </a>
+            </div>
+
+            <div class="info-util-row">
+              <button class="stage-btn" id="emu-save-lib-btn" title="Pin active ROM to Saved Games" disabled>★ Pin ROM</button>
+              <button class="stage-btn" id="emu-bios-btn" title="Attach console BIOS (e.g. PS1 scph5501.bin)" disabled>🧩 BIOS</button>
+              <button class="stage-btn" id="hero-advanced-launcher" title="Open Launcher with manual BIOS &amp; Save options">⚙ Options</button>
+            </div>
+
+            <div class="info-status-note" id="sidebar-status-note">
+              Checking multi-thread &amp; controller status…
+            </div>
+          </aside>
+        </div>
+
+        <!-- Privacy Footer Strip (just like gamecubeonline) -->
+        <div class="privacy-line">
+          <span>🔒 <strong>PRIVATE BY DESIGN</strong> — your game files stay on your device. Nothing is uploaded to this website.</span>
+          <span>Shortcuts: <strong>F5</strong> Quick Save · <strong>F7</strong> Quick Load · <strong>Esc</strong> Collapse Fullscreen</span>
         </div>
 
         <!-- Saved Games Preview (shown automatically when user has saved games) -->
@@ -91,7 +265,7 @@
         <div class="home-section">
           <div class="section-header">
             <h3>Popular Consoles</h3>
-            <button class="link-btn" data-jump-tab="consoles">See All 24 Consoles →</button>
+            <button class="link-btn" data-jump-tab="consoles">See All 26 Consoles →</button>
           </div>
           <div class="popular-grid" id="popular-grid"></div>
         </div>
@@ -111,7 +285,7 @@
         <div class="view-toolbar">
           <div>
             <h2>All Supported Consoles</h2>
-            <p class="muted">Click any console to pick a local ROM/ISO file and start playing.</p>
+            <p class="muted">Click any console to pick a local ROM/ISO file and boot straight into fullscreen.</p>
           </div>
           <div class="filter-controls">
             <input type="search" id="console-search" class="search-input" placeholder="Search console or extension (ps1, psp, gba, .iso)…" />
@@ -147,8 +321,8 @@
             <p class="muted">Stored privately in your browser (IndexedDB) for 1-click launching. Never uploaded online.</p>
           </div>
           <div class="toolbar-actions">
-            <button class="btn btn-primary" id="library-add-btn">+ Add Game</button>
-            <button class="btn btn-danger-ghost" id="library-clear-btn">Clear All</button>
+            <button class="btn btn-primary btn-sm" id="library-add-btn">＋ Add Game</button>
+            <button class="btn btn-danger-ghost btn-sm" id="library-clear-btn">Clear All</button>
           </div>
         </div>
         <div id="library-grid" class="library-grid"></div>
@@ -159,7 +333,7 @@
         <div class="view-toolbar">
           <div>
             <h2>Controllers &amp; System Help</h2>
-            <p class="muted">Configure Xbox, PS4, or PS3 controllers (including Linux PS3 fix) and check Wii/GC/PS4 compatibility.</p>
+            <p class="muted">Configure Xbox, PS4, PS3, or Steam Deck controllers and launch GameCube / Wii or PS4 Remote Play.</p>
           </div>
         </div>
 
@@ -168,7 +342,7 @@
           <div class="panel-header">
             <div>
               <h3>Xbox / PS4 / PS3 Controller Fix</h3>
-              <p class="muted" id="ctrl-detected-info">Plug in an Xbox, PS4, or PS3 controller and press any button to test live.</p>
+              <p class="muted" id="ctrl-detected-info">Plug in an Xbox, PS4, PS3, or Steam Deck controller and press any button to test live.</p>
             </div>
             <div class="category-pills" id="ctrl-profile-pills">
               <button class="pill active" data-ctrl-profile="auto">Auto-Detect</button>
@@ -182,7 +356,7 @@
             <div class="sub-card">
               <div class="sub-card-head">
                 <h4>Live Input Tester</h4>
-                <span class="badge" id="sim-type-badge">PS4 / PS5</span>
+                <span class="badge badge-gold" id="sim-type-badge">PS4 / PS5</span>
               </div>
               <div class="ir-sensor-box" id="wii-ir-box">
                 <div class="ir-label">RIGHT STICK / POINTER TEST</div>
@@ -215,11 +389,11 @@
           </div>
         </div>
 
-        <!-- Compact Help Cards: Wii/GameCube WebGPU & PS4 Streaming -->
+        <!-- Help Cards: GameCubeOnline WebGPU & PS4 Streaming -->
         <div class="help-cards-grid">
           <div class="panel-card">
             <div class="sub-card-head">
-              <h3>Wii &amp; GameCube (WebGPU)</h3>
+              <h3>GameCube &amp; Wii (WebGPU)</h3>
               <span class="badge" id="webgpu-status-badge">CHECKING…</span>
             </div>
             <p class="muted" id="webgpu-status-desc" style="margin:8px 0 12px;">
@@ -229,12 +403,12 @@
               <strong>Linux Chrome Fix (<code>chrome://flags</code> → Enable &amp; Relaunch):</strong>
               <code>#enable-unsafe-webgpu</code> · <code>#enable-vulkan</code> · <code>#ignore-gpu-blocklist</code>
             </div>
-            <p class="field-hint" style="margin-top:8px;">
-              <strong>Dolphin HD Settings Tip:</strong> Inside the WebGPU Dolphin player's own Graphics menu, set <code>Internal Resolution: 2x–3x Native</code>, <code>Anisotropic Filtering: 8x/16x</code>, and <code>Scaled EFB Copy: On</code> to match My Arcade's Dolphin HD look.
+            <p class="field-hint" style="margin-top:10px;">
+              GameCube &amp; Wii discs (<code>.iso</code>, <code>.gcm</code>, <code>.rvz</code>, <code>.ciso</code>) run on your companion WebGPU Dolphin player at <strong>GameCube Online</strong> with 2× HD WebGPU upscaling &amp; 3 save slots.
             </p>
-            <div class="quick-actions" style="margin-top:12px;">
-              <a class="btn btn-secondary btn-sm" href="https://shubin123.github.io/dolphin_web/" target="_blank" rel="noopener noreferrer">Open Experimental WebGPU Player ↗</a>
-              <button class="btn btn-ghost btn-sm" id="recheck-webgpu-btn">↻ Re-Check</button>
+            <div class="quick-actions" style="margin-top:14px;">
+              <a class="btn btn-primary btn-sm" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">Open GameCube Online ↗</a>
+              <button class="btn btn-ghost btn-sm" id="recheck-webgpu-btn">↻ Re-Check WebGPU</button>
             </div>
           </div>
 
@@ -244,9 +418,9 @@
               <span class="badge">STREAMING</span>
             </div>
             <p class="muted" style="margin:8px 0 12px;">
-              Web browsers cannot natively emulate PS4 hardware. To play real PS4 games remotely on Linux/Steam Deck or desktop, use <strong>Chiaki-ng</strong>, <strong>PS Remote Play</strong>, or <strong>PS Plus Cloud</strong>.
+              Web browsers cannot natively emulate PS4 hardware. To play real PS4 games remotely on Linux/Steam Deck or desktop, use <strong>Chiaki-ng</strong> or <strong>PS Remote Play</strong>.
             </p>
-            <div class="quick-actions">
+            <div class="quick-actions" style="margin-top:14px;">
               <a class="btn btn-secondary btn-sm" href="https://streetpea.github.io/chiaki-ng/" target="_blank" rel="noopener noreferrer">Chiaki-ng (Linux/Deck) ↗</a>
               <a class="btn btn-ghost btn-sm" href="https://www.playstation.com/en-us/remote-play/" target="_blank" rel="noopener noreferrer">PS Remote Play ↗</a>
             </div>
@@ -256,12 +430,12 @@
     </main>
 
     <footer class="bottom-bar">
-      <span><strong>My Arcade</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a></span>
+      <span><strong>MY ARCADE</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> · Companion: <a href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Online ↗</a></span>
       <span>100% client-side in your browser · No ROMs hosted</span>
     </footer>
   </div>
 
-  <!-- ROM / ISO LAUNCHER MODAL -->
+  <!-- ADVANCED ROM / ISO LAUNCHER MODAL (Options / BIOS / Save to Library) -->
   <div id="launcher-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="launcher-title">
     <div class="modal-backdrop" data-close-modal="launcher-modal"></div>
     <div class="modal-panel">
@@ -318,51 +492,10 @@
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-ghost" data-close-modal="launcher-modal">Cancel</button>
-        <button class="btn btn-primary" id="launch-game-btn" disabled>▶ Start Game</button>
+        <button class="btn btn-ghost btn-sm" data-close-modal="launcher-modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="launch-game-btn" disabled>▶ Start Game</button>
       </div>
     </div>
-  </div>
-
-  <!-- FULLSCREEN EMULATOR OVERLAY -->
-  <div id="emulator-overlay" class="player-overlay hidden" role="dialog" aria-modal="true">
-    <div class="player-topbar">
-      <div class="player-meta">
-        <span class="player-badge" id="emu-core-badge">PS1</span>
-        <strong id="emu-game-title">Loading…</strong>
-      </div>
-      <div class="player-controls">
-        <select id="emu-display-switch" class="select-input select-sm" title="Dolphin HD, Smooth HD & Realism Shader" aria-label="Graphics Style">
-          <option value="dolphin">🐬 Dolphin HD</option>
-          <option value="auto">✨ Smooth HD</option>
-          <option value="realism">🎬 Realism HD</option>
-          <option value="sabr">💎 SABR Smooth</option>
-          <option value="bicubic">🎯 Bicubic 3D</option>
-          <option value="hq2x">⚡ 2xScaleHQ</option>
-          <option value="off">🛡️ Off (Safe)</option>
-        </select>
-        <select id="emu-core-switch" class="select-input select-sm" title="Switch emulator core without re-selecting the file" aria-label="Switch emulator core"></select>
-        <button class="btn btn-primary btn-sm" id="emu-save-state-btn" title="Save your exact game progress to browser storage (persists across reloads)">💾 Save State</button>
-        <button class="btn btn-secondary btn-sm" id="emu-load-state-btn" title="Load your last saved state for this game">📂 Load State</button>
-        <button class="btn btn-secondary btn-sm" id="emu-save-lib-btn" title="Pin this ROM to Saved Games for 1-click relaunch">★ Pin ROM</button>
-        <button class="btn btn-secondary btn-sm" id="emu-bios-btn" title="Attach a console BIOS file (e.g. PS1 scph5501.bin) and reboot">🧩 BIOS</button>
-        <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
-        <button class="btn btn-secondary btn-sm" id="emu-wake-pad-btn" title="Focus game & wake Xbox/PS4/PS3 controller">🎮 Wake Pad</button>
-        <button class="btn btn-secondary btn-sm" id="emu-keys-btn" title="Show quick keyboard & controller guide">⌨ Keys</button>
-        <button class="btn btn-secondary btn-sm" id="emu-restart-btn" title="Restart game cleanly">↻</button>
-        <button class="btn btn-secondary btn-sm" id="emu-fullscreen-btn">⛶</button>
-        <button class="btn btn-danger btn-sm" id="emu-exit-btn">✕ Exit</button>
-      </div>
-    </div>
-    <div id="emu-keys-drawer" class="keys-drawer hidden">
-      <span><strong>D-Pad / Move:</strong> Arrow Keys / Left Stick</span>
-      <span><strong>Buttons (A/B/X/Y · ✕/○/□/△):</strong> Z / X / A / S</span>
-      <span><strong>L / R:</strong> Q / E</span>
-      <span><strong>Start / Select:</strong> Enter / V</span>
-      <span><strong>Gamepad:</strong> Plug &amp; press any button (or click 🎮 Wake Pad)</span>
-      <span><strong>3D Internal Resolution:</strong> Click ⚙️ inside the bottom emulator bar → Core Options</span>
-    </div>
-    <div class="player-stage" id="emu-stage"></div>
   </div>
 
   <!-- BUILT-IN ARCADE OVERLAY -->
@@ -375,8 +508,8 @@
         <span class="arcade-hud-pill" id="arcade-best-pill">Best: 0</span>
       </div>
       <div class="player-controls">
-        <button class="btn btn-secondary btn-sm" id="arcade-restart-btn">↻ Restart</button>
-        <button class="btn btn-danger btn-sm" id="arcade-exit-btn">✕ Exit</button>
+        <button class="stage-btn" id="arcade-restart-btn">↻ Restart</button>
+        <button class="stage-btn stage-btn-danger" id="arcade-exit-btn">✕ Exit</button>
       </div>
     </div>
     <div class="arcade-stage">
@@ -387,8 +520,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=24"></script>
-  <script src="./arcade.js?v=24"></script>
-  <script src="./app.js?v=24"></script>
+  <script src="./controllers.js?v=25"></script>
+  <script src="./arcade.js?v=25"></script>
+  <script src="./app.js?v=25"></script>
 </body>
 </html>

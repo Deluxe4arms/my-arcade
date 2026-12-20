@@ -10,15 +10,41 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #040915;
-      color: #eef5ff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #060a14;
+      color: #f3f6fc;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
     #game {
       width: 100vw;
       height: 100vh;
       position: relative;
+      background: #000;
+    }
+    /* Aspect Ratio Controls (instant switch without rebooting!) */
+    body.aspect-4-3 #game canvas {
+      position: absolute !important;
+      inset: 0 !important;
+      margin: auto !important;
+      width: min(100vw, calc(100vh * 4 / 3)) !important;
+      height: min(100vh, calc(100vw * 3 / 4)) !important;
+      object-fit: fill !important;
+    }
+    body.aspect-16-9 #game canvas {
+      position: absolute !important;
+      inset: 0 !important;
+      margin: auto !important;
+      width: min(100vw, calc(100vh * 16 / 9)) !important;
+      height: min(100vh, calc(100vw * 9 / 16)) !important;
+      object-fit: fill !important;
+    }
+    body.aspect-fill #game canvas {
+      position: absolute !important;
+      inset: 0 !important;
+      margin: auto !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      object-fit: fill !important;
     }
     /* Dolphin HD Look — clean, crisp high-contrast anti-aliased clarity without oil-paint artifacts */
     body.disp-dolphin #game canvas {
@@ -57,29 +83,40 @@
       gap: 14px;
       padding: 24px;
       text-align: center;
-      background: radial-gradient(circle at 50% 30%, #0b2c6b 0%, #040915 75%);
+      background:
+        radial-gradient(circle at 20% 25%, rgba(244, 200, 74, 0.14), transparent 42%),
+        radial-gradient(circle at 80% 75%, rgba(86, 134, 255, 0.14), transparent 45%),
+        #090d18;
     }
     .spinner {
       width: 44px;
       height: 44px;
-      border: 3px solid rgba(255,255,255,0.18);
-      border-top-color: #2f9bff;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #f4c84a;
       border-radius: 50%;
-      animation: spin 0.9s linear infinite;
+      animation: spin 0.85s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    #status-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+    }
     .hint {
       max-width: 540px;
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.5;
-      color: rgba(226, 238, 255, 0.82);
+      color: #a5afbf;
     }
     .error-box {
-      border: 1px solid rgba(255, 92, 117, 0.5);
-      background: rgba(255, 92, 117, 0.14);
-      padding: 18px 22px;
+      border: 1px solid rgba(255, 92, 117, 0.48);
+      background: rgba(20, 26, 42, 0.94);
+      padding: 20px 24px;
       border-radius: 12px;
       max-width: 560px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
     }
   </style>
 </head>
@@ -116,7 +153,6 @@
        - Filters out Linux ghost devices (PS4 Touchpad, Motion Sensors, Headsets)
        - Normalizes raw Linux PS3 DualShock 3 button layouts
        - Drives EmulatorJS directly via gameManager.simulateInput() at 60 FPS
-         (zero missed gamepadconnected events & zero index-0 ghost lockouts!)
        ===================================================================== */
     const DirectGamepad = (() => {
       const nativeIframeGetGamepads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
@@ -227,8 +263,6 @@
           };
         }
 
-        // Standard W3C layout (Xbox, PS4, PS5, Steam Deck, modern PS3 USB/DsHidMini)
-        // Also supports Hat-Switch D-Pad fallback on axes[6]/axes[7] or axes[9] if buttons 12..15 absent
         let up = b(12) > 0.5 ? 1 : 0;
         let down = b(13) > 0.5 ? 1 : 0;
         let left = b(14) > 0.5 ? 1 : 0;
@@ -308,7 +342,6 @@
           return;
         }
 
-        // Auto-lock onto whichever real controller the user presses a button on!
         let activePad = pads[0];
         let activeState = readState(activePad);
         for (const p of pads) {
@@ -338,32 +371,28 @@
         if (!gm || typeof gm.simulateInput !== 'function') return;
 
         const s = activeState;
-
-        // Mirror Left Stick onto D-Pad for 2D consoles (NES/SNES/GBA/GB/Genesis/Arcade/Atari) so Left Stick ALWAYS moves your character!
         const dUp = s.up || (is2DOnlyCore && s.ly < -0.45 ? 1 : 0);
         const dDown = s.down || (is2DOnlyCore && s.ly > 0.45 ? 1 : 0);
         const dLeft = s.left || (is2DOnlyCore && s.lx < -0.45 ? 1 : 0);
         const dRight = s.right || (is2DOnlyCore && s.lx > 0.45 ? 1 : 0);
 
-        // Standard Libretro / EmulatorJS RetroPad indices (0..23)
-        sendInput(gm, 0, s.south);  // B / Cross (Confirm)
-        sendInput(gm, 8, s.east);   // A / Circle
-        sendInput(gm, 1, s.west);   // Y / Square
-        sendInput(gm, 9, s.north);  // X / Triangle
-        sendInput(gm, 2, s.select); // Select / Share / View
-        sendInput(gm, 3, s.start);  // Start / Options / Menu
-        sendInput(gm, 4, dUp);      // D-Pad Up
-        sendInput(gm, 5, dDown);    // D-Pad Down
-        sendInput(gm, 6, dLeft);    // D-Pad Left
-        sendInput(gm, 7, dRight);   // D-Pad Right
-        sendInput(gm, 10, s.l1);    // L1 / LB
-        sendInput(gm, 11, s.r1);    // R1 / RB
-        sendInput(gm, 12, s.l2);    // L2 / LT
-        sendInput(gm, 13, s.r2);    // R2 / RT
-        sendInput(gm, 14, s.l3);    // L3
-        sendInput(gm, 15, s.r3);    // R3
+        sendInput(gm, 0, s.south);
+        sendInput(gm, 8, s.east);
+        sendInput(gm, 1, s.west);
+        sendInput(gm, 9, s.north);
+        sendInput(gm, 2, s.select);
+        sendInput(gm, 3, s.start);
+        sendInput(gm, 4, dUp);
+        sendInput(gm, 5, dDown);
+        sendInput(gm, 6, dLeft);
+        sendInput(gm, 7, dRight);
+        sendInput(gm, 10, s.l1);
+        sendInput(gm, 11, s.r1);
+        sendInput(gm, 12, s.l2);
+        sendInput(gm, 13, s.r2);
+        sendInput(gm, 14, s.l3);
+        sendInput(gm, 15, s.r3);
 
-        // Analog Sticks (16..19 Left Stick, 20..23 Right Stick — 0..1 amplitude)
         sendInput(gm, 16, s.lx > 0.16 ? Number(s.lx.toFixed(2)) : 0);
         sendInput(gm, 17, s.lx < -0.16 ? Number((-s.lx).toFixed(2)) : 0);
         sendInput(gm, 18, s.ly > 0.16 ? Number(s.ly.toFixed(2)) : 0);
@@ -399,12 +428,11 @@
         return '';
       };
 
-      // Expose test helper for automated verification
       window.__DIRECT_GAMEPAD_TEST__ = function () {
         const emu = window.EJS_emulator;
         const gm = emu && emu.gameManager;
         if (!gm || typeof gm.simulateInput !== 'function') return { ready: false };
-        gm.simulateInput(0, 3, 1); // Start press
+        gm.simulateInput(0, 3, 1);
         setTimeout(() => gm.simulateInput(0, 3, 0), 80);
         return { ready: true, padsDetected: collectRealPads().length };
       };
@@ -413,7 +441,7 @@
     })();
 
     /* =====================================================================
-       2. PERSISTENT SAVE-STATE & SRAM STORAGE (IndexedDB: PS4ArcadeSavesDB)
+       2. PERSISTENT 3-SLOT SAVE-STATE & SRAM STORAGE (PS4ArcadeSavesDB)
        ===================================================================== */
     const SAVE_DB_NAME = 'PS4ArcadeSavesDB';
     const STATE_STORE = 'states';
@@ -433,10 +461,11 @@
 
     async function idbSaveState(key, bytes, meta = {}) {
       const db = await openSaveDB();
+      const updatedAt = Date.now();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STATE_STORE, 'readwrite');
-        tx.objectStore(STATE_STORE).put({ key, bytes, updatedAt: Date.now(), ...meta });
-        tx.oncomplete = () => resolve();
+        tx.objectStore(STATE_STORE).put({ key, bytes, updatedAt, ...meta });
+        tx.oncomplete = () => resolve(updatedAt);
         tx.onerror = () => reject(tx.error);
       });
     }
@@ -461,7 +490,18 @@
     }
 
     /* =====================================================================
-       3. BOOT EMULATORJS WITH SMOOTH / REALISM SHADERS & DIRECT GAMEPAD
+       3. ASPECT RATIO HELPER (4:3 / 16:9 / Fill — live, zero reboot!)
+       ===================================================================== */
+    function applyAspectRatio(ratio) {
+      document.body.classList.remove('aspect-4-3', 'aspect-16-9', 'aspect-fill');
+      if (ratio === '4:3') document.body.classList.add('aspect-4-3');
+      else if (ratio === '16:9') document.body.classList.add('aspect-16-9');
+      else if (ratio === 'fill') document.body.classList.add('aspect-fill');
+    }
+    window.__SET_ASPECT_RATIO__ = applyAspectRatio;
+
+    /* =====================================================================
+       4. BOOT EMULATORJS WITH SMOOTH / REALISM SHADERS & DIRECT GAMEPAD
        ===================================================================== */
     (function bootPlayer() {
       const statusEl = document.getElementById('status');
@@ -484,19 +524,19 @@
                   ? 'psx'
                   : null;
         const altBtn = altCore
-          ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
+          ? `<button id="alt-core-btn" style="padding:8px 14px;border-radius:8px;border:none;background:#73d18b;color:#08101c;font-weight:800;cursor:pointer;">⚡ Try Alt Core (${altCore})</button>`
           : '';
         const extraTip = isMemoryOrWasm
-          ? '<p class="hint" style="margin-top:10px;color:#bfe0ff;">This is a WebAssembly core/memory limit. For large discs (&gt;500 MB), try a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file, or try an alternate core.</p>'
+          ? '<p class="hint" style="margin-top:10px;color:#ffe28a;">This is a WebAssembly core/memory limit. For large discs (&gt;500 MB), try a compressed <code>.cso</code> (PSP) or <code>.chd</code> (PS1) file, or try an alternate core.</p>'
           : '';
         statusEl.innerHTML = `
           <div class="error-box">
-            <h2 style="margin-bottom:8px;font-size:18px;">${title}</h2>
+            <h2 style="margin-bottom:8px;font-size:18px;color:#fff;">${title}</h2>
             <p class="hint" style="color:#ffd8df;">${msg}</p>
             ${extraTip}
             <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
               ${altBtn}
-              <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#0a84ff;color:#fff;font-weight:700;cursor:pointer;">↻ Retry Boot</button>
+              <button onclick="window.location.reload()" style="padding:8px 14px;border-radius:8px;border:none;background:#f4c84a;color:#0a0f1d;font-weight:800;cursor:pointer;">↻ Retry Boot</button>
               <button onclick="document.getElementById('status').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;font-weight:700;cursor:pointer;">Dismiss</button>
             </div>
           </div>
@@ -538,6 +578,10 @@
         document.body.classList.add('disp-smooth');
       }
 
+      if (config.aspectRatio && config.aspectRatio !== 'auto') {
+        applyAspectRatio(config.aspectRatio);
+      }
+
       const fileName = config.fileName || config.gameName || 'game.bin';
       const displayName = config.gameName || fileName.replace(/\.[^/.]+$/, '');
       const createdUrls = [];
@@ -575,7 +619,8 @@
 
       const gameSize = config.romBlob ? config.romBlob.size : 0;
       const gameId = config.gameId || computeGameId(config.core, fileName, gameSize);
-      const stateKey = `state_${gameId}`;
+      const legacyStateKey = `state_${gameId}`;
+      const slotKey = (slot) => `state_${gameId}_slot${slot}`;
       const sramKey = `sram_${gameId}`;
 
       window.EJS_player = '#game';
@@ -584,14 +629,14 @@
       window.EJS_gameId = gameId;
       window.EJS_gameName = fileName;
       window.EJS_gameUrl = gameUrl;
-      window.EJS_color = '#0a84ff';
+      window.EJS_color = '#f4c84a';
       window.EJS_startOnLoaded = true;
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_saveInterval = 3000;
       window.EJS_AdUrl = '';
 
-      // Dolphin HD, Smooth HD & Realism WebGL GPU shaders (zero risky native CPU/GPU core overrides!)
+      // Verified WASM-safe WebGL GPU shaders ONLY (zero risky native RetroArch core overrides!)
       const shaderMap = {
         dolphin: 'bicubic',
         auto: is3DCore ? 'bicubic' : 'sabr',
@@ -629,7 +674,24 @@
         }
       };
 
-      window.__QUICK_SAVE_STATE__ = async function quickSaveState() {
+      window.__LIST_SAVE_SLOTS__ = async function listSaveSlots() {
+        const slots = [];
+        for (const s of [1, 2, 3]) {
+          let rec = await idbLoadState(slotKey(s));
+          if (!rec && s === 1) {
+            rec = await idbLoadState(legacyStateKey);
+          }
+          slots.push({
+            slot: s,
+            updatedAt: rec && rec.updatedAt ? rec.updatedAt : null,
+            bytesLength: rec && rec.bytes ? rec.bytes.byteLength : 0,
+          });
+        }
+        return slots;
+      };
+
+      window.__QUICK_SAVE_STATE__ = async function quickSaveState(slot = 1) {
+        const s = [1, 2, 3].includes(Number(slot)) ? Number(slot) : 1;
         const emu = window.EJS_emulator;
         if (!emu || !emu.gameManager || typeof emu.gameManager.getState !== 'function') {
           throw new Error('Wait for the game to finish loading before saving state.');
@@ -640,34 +702,66 @@
         if (!bytes || !bytes.byteLength) {
           throw new Error('Core returned empty save state — try saving once gameplay starts.');
         }
-        await idbSaveState(stateKey, bytes, { core: config.core, fileName });
-        return { bytesLength: bytes.byteLength, gameId };
+        const updatedAt = await idbSaveState(slotKey(s), bytes, { core: config.core, fileName, slot: s });
+        return { slot: s, bytesLength: bytes.byteLength, updatedAt, gameId };
       };
 
-      window.__QUICK_LOAD_STATE__ = async function quickLoadState() {
+      window.__QUICK_LOAD_STATE__ = async function quickLoadState(slot = 1) {
+        const s = [1, 2, 3].includes(Number(slot)) ? Number(slot) : 1;
         const emu = window.EJS_emulator;
         if (!emu || !emu.gameManager || typeof emu.gameManager.loadState !== 'function') {
           throw new Error('Wait for the game to finish loading before loading state.');
         }
-        const record = await idbLoadState(stateKey);
+        let record = await idbLoadState(slotKey(s));
+        if (!record && s === 1) {
+          record = await idbLoadState(legacyStateKey);
+        }
         if (!record || !record.bytes || !record.bytes.byteLength) {
-          throw new Error('No saved state found for this game yet — click Save State first.');
+          throw new Error(`Slot ${s} is empty — click Save (F5) first.`);
         }
         const bytes = record.bytes instanceof Uint8Array ? record.bytes : new Uint8Array(record.bytes);
         await Promise.resolve(emu.gameManager.loadState(bytes));
-        return { bytesLength: bytes.byteLength, updatedAt: record.updatedAt };
+        return { slot: s, bytesLength: bytes.byteLength, updatedAt: record.updatedAt };
       };
+
+      // F5 = Quick Save, F7 = Quick Load, Escape = Collapse Fullscreen back to Player Bay
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'F5') {
+          e.preventDefault();
+          try {
+            if (window.parent && window.parent.__PS_OMNI_HOTKEY__) window.parent.__PS_OMNI_HOTKEY__('save');
+          } catch (_) {}
+        } else if (e.key === 'F7') {
+          e.preventDefault();
+          try {
+            if (window.parent && window.parent.__PS_OMNI_HOTKEY__) window.parent.__PS_OMNI_HOTKEY__('load');
+          } catch (_) {}
+        } else if (e.key === 'Escape') {
+          try {
+            if (window.parent && window.parent.__PS_OMNI_HOTKEY__) window.parent.__PS_OMNI_HOTKEY__('escape');
+          } catch (_) {}
+        }
+      });
 
       window.addEventListener('pagehide', () => {
         window.__FLUSH_SAVES__();
       });
 
+      let notifiedReady = false;
       function onBootReady() {
         statusEl.style.display = 'none';
         DirectGamepad.start(config.core);
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
           setTimeout(window.__WAKE_GAMEPADS__, 700);
+        }
+        if (!notifiedReady) {
+          notifiedReady = true;
+          try {
+            if (window.parent && window.parent.__PS_OMNI_PLAYER_READY__) {
+              window.parent.__PS_OMNI_PLAYER_READY__(gameId);
+            }
+          } catch (_) {}
         }
       }
 

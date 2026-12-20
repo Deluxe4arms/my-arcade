@@ -1,4 +1,4 @@
-/* My Arcade — Clean, Fast Multi-Console Browser Emulator */
+/* My Arcade — Multi-Console Browser Emulator (GameCubeOnline Play Flow Edition) */
 (() => {
   'use strict';
 
@@ -98,6 +98,7 @@
 
   /* DOM References */
   const el = {
+    brandHomeLink: document.getElementById('brand-home-link'),
     tabs: document.querySelectorAll('.tab-btn'),
     views: document.querySelectorAll('.view'),
     popularGrid: document.getElementById('popular-grid'),
@@ -112,16 +113,61 @@
     libraryGrid: document.getElementById('library-grid'),
     libraryCountBadge: document.getElementById('library-count-badge'),
     dropOverlay: document.getElementById('drop-overlay'),
-    heroDropzone: document.getElementById('hero-dropzone'),
-    heroOpenLauncher: document.getElementById('hero-open-launcher'),
-    heroAdvancedLauncher: document.getElementById('hero-advanced-launcher'),
     instantFileInput: document.getElementById('instant-file-input'),
+    emuBiosInput: document.getElementById('emu-bios-input'),
     libraryAddBtn: document.getElementById('library-add-btn'),
     libraryClearBtn: document.getElementById('library-clear-btn'),
     sabPill: document.getElementById('sab-pill'),
     sabText: document.getElementById('sab-text'),
     gamepadPill: document.getElementById('gamepad-pill'),
     gamepadText: document.getElementById('gamepad-text'),
+
+    // Player Bay + Stage Bar + Fullscreen HUD + Sidebar
+    stageDot: document.getElementById('stage-dot'),
+    stageTitle: document.getElementById('stage-title'),
+    stageResumeFsBtn: document.getElementById('stage-resume-fs-btn'),
+    stageSlotSelect: document.getElementById('stage-slot-select'),
+    stageSaveBtn: document.getElementById('stage-save-btn'),
+    stageLoadBtn: document.getElementById('stage-load-btn'),
+    stageLoadRomBtn: document.getElementById('stage-load-rom-btn'),
+    stageResetBtn: document.getElementById('stage-reset-btn'),
+    stageStopBtn: document.getElementById('stage-stop-btn'),
+    playerStage: document.getElementById('player-stage'),
+    playerPlaceholder: document.getElementById('player-placeholder'),
+    emuIframeHost: document.getElementById('emu-iframe-host'),
+    baySelectBtn: document.getElementById('bay-select-btn'),
+    bayDemoBtn: document.getElementById('bay-demo-btn'),
+    bayStatusLine: document.getElementById('bay-status-line'),
+
+    fsCoreBadge: document.getElementById('fs-core-badge'),
+    fsGameTitle: document.getElementById('fs-game-title'),
+    fsSlotSelect: document.getElementById('fs-slot-select'),
+    fsSaveBtn: document.getElementById('fs-save-btn'),
+    fsLoadBtn: document.getElementById('fs-load-btn'),
+    fsAspectBtn: document.getElementById('fs-aspect-btn'),
+    fsPadBtn: document.getElementById('fs-pad-btn'),
+    fsKeysBtn: document.getElementById('fs-keys-btn'),
+    fsKeysBar: document.getElementById('fs-keys-bar'),
+    fsNativeBtn: document.getElementById('fs-native-btn'),
+    fsExitBtn: document.getElementById('fs-exit-btn'),
+
+    infoModeBadge: document.getElementById('info-mode-badge'),
+    infoGameTitle: document.getElementById('info-game-title'),
+    infoGameSub: document.getElementById('info-game-sub'),
+    specPlatform: document.getElementById('spec-platform'),
+    specFiletypes: document.getElementById('spec-filetypes'),
+    specInput: document.getElementById('spec-input'),
+    emuDisplaySwitch: document.getElementById('emu-display-switch'),
+    emuCoreSwitch: document.getElementById('emu-core-switch'),
+    sidebarAspectSelect: document.getElementById('sidebar-aspect-select'),
+    sidebarPrimaryBtn: document.getElementById('sidebar-primary-btn'),
+    sidebarPrimaryLabel: document.getElementById('sidebar-primary-label'),
+    emuSaveLibBtn: document.getElementById('emu-save-lib-btn'),
+    emuBiosBtn: document.getElementById('emu-bios-btn'),
+    heroAdvancedLauncher: document.getElementById('hero-advanced-launcher'),
+    sidebarStatusNote: document.getElementById('sidebar-status-note'),
+
+    // Launcher Modal
     launcherModal: document.getElementById('launcher-modal'),
     launcherTitle: document.getElementById('launcher-title'),
     launcherEyebrow: document.getElementById('launcher-eyebrow'),
@@ -135,6 +181,8 @@
     saveToLibraryCheck: document.getElementById('save-to-library-check'),
     launcherCtrlSelect: document.getElementById('launcher-ctrl-select'),
     launchGameBtn: document.getElementById('launch-game-btn'),
+
+    // Controllers & WebGPU
     ctrlProfilePills: document.querySelectorAll('#ctrl-profile-pills .pill'),
     ctrlDetectedInfo: document.getElementById('ctrl-detected-info'),
     ctrlProfileNote: document.getElementById('ctrl-profile-note'),
@@ -148,23 +196,8 @@
     webgpuStatusDesc: document.getElementById('webgpu-status-desc'),
     linuxWebgpuFix: document.getElementById('linux-webgpu-fix'),
     recheckWebgpuBtn: document.getElementById('recheck-webgpu-btn'),
-    emulatorOverlay: document.getElementById('emulator-overlay'),
-    emuCoreBadge: document.getElementById('emu-core-badge'),
-    emuDisplaySwitch: document.getElementById('emu-display-switch'),
-    emuCoreSwitch: document.getElementById('emu-core-switch'),
-    emuSaveStateBtn: document.getElementById('emu-save-state-btn'),
-    emuLoadStateBtn: document.getElementById('emu-load-state-btn'),
-    emuSaveLibBtn: document.getElementById('emu-save-lib-btn'),
-    emuBiosBtn: document.getElementById('emu-bios-btn'),
-    emuBiosInput: document.getElementById('emu-bios-input'),
-    emuWakePadBtn: document.getElementById('emu-wake-pad-btn'),
-    emuKeysBtn: document.getElementById('emu-keys-btn'),
-    emuKeysDrawer: document.getElementById('emu-keys-drawer'),
-    emuRestartBtn: document.getElementById('emu-restart-btn'),
-    emuGameTitle: document.getElementById('emu-game-title'),
-    emuStage: document.getElementById('emu-stage'),
-    emuFullscreenBtn: document.getElementById('emu-fullscreen-btn'),
-    emuExitBtn: document.getElementById('emu-exit-btn'),
+
+    // Built-In Arcade Overlay
     arcadeOverlay: document.getElementById('arcade-overlay'),
     arcadeGameTitle: document.getElementById('arcade-game-title'),
     arcadeScorePill: document.getElementById('arcade-score-pill'),
@@ -179,11 +212,15 @@
   let activeCategory = 'all';
   let pendingInstantCore = null;
   let activeSession = null;
+  let isStageFullscreen = false;
+  let selectedSlot = 1;
+  let selectedAspect = localStorage.getItem('my_arcade_aspect') || 'auto';
   let selectedRomFile = null;
   let selectedBiosFile = null;
   let activeBlobUrls = [];
   let activeArcadeId = null;
   let toastTimer = null;
+  let wakeLockSentinel = null;
 
   function showToast(msg) {
     el.toast.textContent = msg;
@@ -200,6 +237,16 @@
     return `${n.toFixed(i >= 2 ? 1 : 0)} ${units[i]}`;
   }
 
+  function formatShortTime(ts) {
+    if (!ts) return 'Empty';
+    try {
+      const d = new Date(ts);
+      return d.toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    } catch (_) {
+      return 'Saved';
+    }
+  }
+
   function getConsoleById(id) {
     return CONSOLES.find((c) => c.id === id) || CONSOLES[0];
   }
@@ -213,17 +260,12 @@
     const lower = (filename || '').toLowerCase();
     const dot = lower.lastIndexOf('.');
     const ext = dot === -1 ? '' : lower.slice(dot);
-    // Quick filename hint for PSP ISOs before binary inspection
     if (ext === '.iso' && (lower.includes('psp') || lower.includes('portable'))) {
       return 'psp';
     }
     return EXT_MAP[ext] || null;
   }
 
-  /**
-   * Inspects the first 64 KB of disc images (.iso, .bin, .cso, .img, .pbp) to accurately
-   * distinguish PSP UMD ISOs ("PSP GAME") from PS1 ("PLAYSTATION"), Sega Saturn, Sega CD, and Wii/GameCube!
-   */
   async function detectCoreAsync(file) {
     if (!file) return 'psx';
     const lower = (file.name || '').toLowerCase();
@@ -232,13 +274,11 @@
 
     if (isWiiOrGameCubeFile(lower)) return 'wii_gc';
 
-    // Binary header check for ambiguous disc formats (.iso, .bin, .img, .cso, .pbp)
     if (['.iso', '.bin', '.img', '.cso', '.pbp', ''].includes(ext)) {
       try {
         const buf = await file.slice(0, 65536).arrayBuffer();
         const bytes = new Uint8Array(buf);
 
-        // Wii (0x18 = 5D 1C 9E A3) or GameCube (0x1C = C2 33 9F 3D)
         if (bytes.length >= 32) {
           if (bytes[0x18] === 0x5d && bytes[0x19] === 0x1c && bytes[0x1a] === 0x9e && bytes[0x1b] === 0xa3) {
             return 'wii_gc';
@@ -248,12 +288,10 @@
           }
         }
 
-        // CSO magic header ("CISO" = PSP compressed ISO)
         if (bytes.length >= 4 && bytes[0] === 0x43 && bytes[1] === 0x49 && bytes[2] === 0x53 && bytes[3] === 0x4f) {
           return 'psp';
         }
 
-        // Decode ASCII slice to match standard disc system identifiers
         let ascii = '';
         for (let i = 0; i < bytes.length; i++) {
           const b = bytes[i];
@@ -273,11 +311,38 @@
           return 'psx';
         }
       } catch (err) {
-        console.warn('[ps4.arcade] Header scan skipped:', err);
+        console.warn('[My Arcade] Header scan skipped:', err);
       }
     }
 
     return detectCoreFromFilename(file.name) || 'psx';
+  }
+
+  /* Keep-Awake & Storage Persistence */
+  async function requestPersistentStorage() {
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        await navigator.storage.persist();
+      }
+    } catch (_) {}
+  }
+
+  async function acquireWakeLock() {
+    try {
+      if (navigator.wakeLock && !wakeLockSentinel) {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      }
+    } catch (_) {}
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (wakeLockSentinel) {
+        wakeLockSentinel.release();
+        wakeLockSentinel = null;
+      }
+    } catch (_) {}
   }
 
   /* Navigation */
@@ -290,6 +355,14 @@
     el.views.forEach((view) => view.classList.toggle('active', view.id === `view-${tabId}`));
     if (tabId === 'library') renderLibrary();
     if (tabId === 'arcade') renderArcadeCards();
+  }
+
+  if (el.brandHomeLink) {
+    el.brandHomeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchTab('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 
   el.tabs.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
@@ -343,7 +416,7 @@
       card.innerHTML = `
         <div class="console-card-top">
           <div class="console-icon" style="background:${c.color}">${c.icon}</div>
-          <span class="badge">${c.short}</span>
+          <span class="badge badge-gold">${c.short}</span>
         </div>
         <h3>${c.name}</h3>
         <div class="console-exts">${c.exts.join(' · ')}</div>
@@ -369,7 +442,7 @@
         </div>
         <h3>${g.title}</h3>
         <p>${g.desc}</p>
-        <button class="btn btn-primary btn-sm" data-play-arcade="${g.id}">▶ Play</button>
+        <button class="btn btn-primary btn-sm" data-play-arcade="${g.id}">▶ Play Now</button>
       </div>
     `;
     card.querySelector('[data-play-arcade]').addEventListener('click', () => launchArcadeGame(g.id));
@@ -401,7 +474,7 @@
           card.className = 'lib-card';
           card.innerHTML = `
             <div class="lib-card-head">
-              <span class="player-badge" style="background:${c.color}">${c.short}</span>
+              <span class="player-badge" style="background:${c.color};color:#fff;">${c.short}</span>
               <span class="lib-meta">${formatBytes(item.size)}</span>
             </div>
             <h4>${item.name}</h4>
@@ -424,8 +497,8 @@
         el.libraryGrid.innerHTML = `
           <div class="empty-state">
             <h3>No Saved Games Yet</h3>
-            <p>When launching a ROM or ISO, check "Save to Saved Games" to keep it ready here for 1-click launching.</p>
-            <button class="btn btn-primary" id="empty-add-btn">+ Add a Game</button>
+            <p>Pin a ROM from the Player Sidebar or check "Save to Saved Games" in Options for 1-click launching.</p>
+            <button class="btn btn-primary btn-sm" id="empty-add-btn">＋ Add a Game</button>
           </div>
         `;
         const btn = document.getElementById('empty-add-btn');
@@ -439,7 +512,7 @@
         card.className = 'lib-card';
         card.innerHTML = `
           <div class="lib-card-head">
-            <span class="player-badge" style="background:${c.color}">${c.short}</span>
+            <span class="player-badge" style="background:${c.color};color:#fff;">${c.short}</span>
             <span class="lib-meta">${formatBytes(item.size)}</span>
           </div>
           <h4>${item.name}</h4>
@@ -471,10 +544,18 @@
     }
   }
 
-  /* Launcher Modal & EmulatorJS */
+  /* =====================================================================
+     PLAYER BAY, FULLSCREEN / INLINE TOGGLE, 3 SAVE SLOTS & ASPECT RATIO
+     ===================================================================== */
   function populateCoreSelect() {
     el.coreSelect.innerHTML = '';
-    if (el.emuCoreSwitch) el.emuCoreSwitch.innerHTML = '';
+    if (el.emuCoreSwitch) {
+      el.emuCoreSwitch.innerHTML = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = 'Auto-Detect from File Header (Fastest)';
+      el.emuCoreSwitch.appendChild(autoOpt);
+    }
     CONSOLES.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
@@ -484,7 +565,7 @@
       if (el.emuCoreSwitch) {
         const sopt = document.createElement('option');
         sopt.value = c.id;
-        sopt.textContent = `Core: ${c.short} (${c.name})`;
+        sopt.textContent = `${c.name} (${c.short})`;
         el.emuCoreSwitch.appendChild(sopt);
       }
     });
@@ -495,6 +576,466 @@
     el.coreHint.textContent = `${c.biosHint} Extensions: ${c.exts.join(', ')}`;
   }
 
+  function getActiveIframe() {
+    return el.emuIframeHost ? el.emuIframeHost.querySelector('iframe') : null;
+  }
+
+  function syncAspectUI() {
+    if (el.sidebarAspectSelect) el.sidebarAspectSelect.value = selectedAspect;
+    if (el.fsAspectBtn) {
+      const labels = { auto: 'Auto', '4:3': '4:3', '16:9': '16:9', fill: 'Fill' };
+      el.fsAspectBtn.textContent = labels[selectedAspect] || 'Auto';
+    }
+    const iframe = getActiveIframe();
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__SET_ASPECT_RATIO__) {
+      iframe.contentWindow.__SET_ASPECT_RATIO__(selectedAspect);
+    }
+  }
+
+  function setAspectRatio(ratio, notify = false) {
+    selectedAspect = ratio;
+    localStorage.setItem('my_arcade_aspect', ratio);
+    syncAspectUI();
+    if (notify) {
+      const names = { auto: 'Auto (Native)', '4:3': '4:3 Classic', '16:9': '16:9 Widescreen', fill: 'Fill Screen' };
+      showToast(`Aspect Ratio: ${names[ratio] || ratio}`);
+    }
+  }
+
+  function cycleAspectRatio() {
+    const order = ['auto', '4:3', '16:9', 'fill'];
+    const next = order[(order.indexOf(selectedAspect) + 1) % order.length];
+    setAspectRatio(next, true);
+  }
+
+  function syncSlotSelects(slotsMeta = null) {
+    const opts = [1, 2, 3].map((num) => {
+      const m = slotsMeta && slotsMeta.find((x) => x.slot === num);
+      const suffix = m && m.updatedAt ? formatShortTime(m.updatedAt) : 'Empty';
+      return { value: String(num), label: `Slot ${num} · ${suffix}` };
+    });
+
+    [el.stageSlotSelect, el.fsSlotSelect].forEach((sel) => {
+      if (!sel) return;
+      sel.innerHTML = '';
+      opts.forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        sel.appendChild(opt);
+      });
+      sel.value = String(selectedSlot);
+    });
+  }
+
+  async function refreshSaveSlotLabels() {
+    const iframe = getActiveIframe();
+    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__LIST_SAVE_SLOTS__) {
+      syncSlotSelects(null);
+      return;
+    }
+    try {
+      const list = await iframe.contentWindow.__LIST_SAVE_SLOTS__();
+      syncSlotSelects(list);
+    } catch (_) {
+      syncSlotSelects(null);
+    }
+  }
+
+  function enterStageFullscreen() {
+    if (!activeSession) return;
+    isStageFullscreen = true;
+    el.playerStage.classList.add('is-fullscreen');
+    document.body.classList.add('emulator-fullscreen');
+    el.stageResumeFsBtn.classList.add('hidden');
+    el.infoModeBadge.textContent = 'PLAYING FULLSCREEN';
+    const iframe = getActiveIframe();
+    if (iframe) {
+      iframe.focus();
+      try { if (iframe.contentWindow) iframe.contentWindow.focus(); } catch (_) {}
+    }
+  }
+
+  function exitStageFullscreen() {
+    isStageFullscreen = false;
+    el.playerStage.classList.remove('is-fullscreen');
+    document.body.classList.remove('emulator-fullscreen');
+    if (el.fsKeysBar) el.fsKeysBar.classList.remove('open');
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    if (activeSession) {
+      el.stageResumeFsBtn.classList.remove('hidden');
+      el.infoModeBadge.textContent = 'PLAYING INLINE';
+      el.sidebarPrimaryLabel.textContent = 'Resume Fullscreen';
+    }
+  }
+
+  function updateSidebarAndStageUI() {
+    if (!activeSession) {
+      el.stageDot.classList.remove('booting', 'live');
+      el.stageTitle.textContent = 'EMULATOR READY · INSTANT FULLSCREEN';
+      el.stageResumeFsBtn.classList.add('hidden');
+      el.stageSlotSelect.classList.add('hidden');
+      el.stageSaveBtn.classList.add('hidden');
+      el.stageLoadBtn.classList.add('hidden');
+      el.stageStopBtn.classList.add('hidden');
+      el.playerPlaceholder.classList.remove('hidden');
+      el.emuIframeHost.classList.add('hidden');
+
+      el.infoModeBadge.textContent = 'FULLSCREEN';
+      el.infoGameTitle.textContent = 'MULTI-SYSTEM BAY';
+      el.infoGameSub.textContent = 'READY FOR LOCAL ROM / ISO';
+      el.specPlatform.textContent = '26 RETRO & 3D CONSOLES';
+      el.specFiletypes.textContent = 'ISO · CSO · CHD · Z64 · NDS · GBA · ZIP';
+      el.sidebarPrimaryLabel.textContent = 'Play Fullscreen';
+      el.emuSaveLibBtn.disabled = true;
+      el.emuBiosBtn.disabled = true;
+      return;
+    }
+
+    const c = getConsoleById(activeSession.core);
+    el.stageTitle.textContent = `NOW PLAYING · ${activeSession.name}`;
+    el.stageSlotSelect.classList.remove('hidden');
+    el.stageSaveBtn.classList.remove('hidden');
+    el.stageLoadBtn.classList.remove('hidden');
+    el.stageStopBtn.classList.remove('hidden');
+    el.playerPlaceholder.classList.add('hidden');
+    el.emuIframeHost.classList.remove('hidden');
+
+    el.fsCoreBadge.textContent = c.short;
+    el.fsCoreBadge.style.background = c.color;
+    el.fsCoreBadge.style.color = '#fff';
+    el.fsGameTitle.textContent = activeSession.name;
+
+    el.infoGameTitle.textContent = activeSession.name;
+    el.infoGameSub.textContent = `PLAYING IN BROWSER · ${c.short}`;
+    el.specPlatform.textContent = `${c.name.toUpperCase()}`;
+    el.specFiletypes.textContent = c.exts.join(' · ').toUpperCase();
+    el.sidebarPrimaryLabel.textContent = 'Resume Fullscreen';
+    el.emuSaveLibBtn.disabled = false;
+    el.emuBiosBtn.disabled = false;
+  }
+
+  function revokeActiveUrls() {
+    activeBlobUrls.forEach((u) => URL.revokeObjectURL(u));
+    activeBlobUrls = [];
+  }
+
+  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, smoothMode }) {
+    switchTab('home');
+    revokeActiveUrls();
+    const c = getConsoleById(core);
+    const savedSmooth = localStorage.getItem('my_arcade_smooth') || 'dolphin';
+    const mode = smoothMode || (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : savedSmooth) || 'dolphin';
+
+    activeSession = {
+      name,
+      fileName: fileName || (romBlob && romBlob.name) || name,
+      core,
+      romBlob,
+      biosBlob: biosBlob || null,
+      biosName: biosName || (biosBlob && biosBlob.name) || null,
+      smoothMode: mode,
+    };
+
+    window.__PS_OMNI_LAUNCH__ = {
+      gameName: activeSession.name,
+      fileName: activeSession.fileName,
+      core: activeSession.core,
+      coreLabel: c.name,
+      romBlob: activeSession.romBlob,
+      biosBlob: activeSession.biosBlob,
+      biosName: activeSession.biosName,
+      smoothMode: activeSession.smoothMode,
+      aspectRatio: selectedAspect,
+    };
+
+    if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
+    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
+    el.stageDot.classList.remove('live');
+    el.stageDot.classList.add('booting');
+    updateSidebarAndStageUI();
+    syncSlotSelects(null);
+    syncAspectUI();
+
+    el.emuIframeHost.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.src = './player.html?v=25';
+    iframe.allow = 'fullscreen; gamepad; autoplay';
+    iframe.title = `${name} — ${c.name}`;
+    iframe.addEventListener('load', () => {
+      try {
+        iframe.focus();
+        if (iframe.contentWindow) iframe.contentWindow.focus();
+      } catch (_) {}
+    });
+    el.emuIframeHost.appendChild(iframe);
+
+    // Instant fullscreen expansion (just like gamecubeonline.vercel.app/#play!)
+    enterStageFullscreen();
+    acquireWakeLock();
+  }
+
+  async function stopEmulatorSession() {
+    const iframe = getActiveIframe();
+    if (iframe && iframe.contentWindow && iframe.contentWindow.__FLUSH_SAVES__) {
+      iframe.contentWindow.__FLUSH_SAVES__();
+      await new Promise((r) => setTimeout(r, 180));
+    }
+    exitStageFullscreen();
+    el.emuIframeHost.innerHTML = '';
+    window.__PS_OMNI_LAUNCH__ = null;
+    activeSession = null;
+    revokeActiveUrls();
+    releaseWakeLock();
+    if (el.emuCoreSwitch) el.emuCoreSwitch.value = 'auto';
+    updateSidebarAndStageUI();
+    showToast('Game stopped — saves flushed to browser storage');
+  }
+
+  async function quickSaveActiveSlot() {
+    const iframe = getActiveIframe();
+    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_SAVE_STATE__) {
+      showToast('Game is still booting — try saving in a moment!');
+      return;
+    }
+    try {
+      const res = await iframe.contentWindow.__QUICK_SAVE_STATE__(selectedSlot);
+      await refreshSaveSlotLabels();
+      showToast(`Saved Slot ${res.slot} (${formatBytes(res.bytesLength)})`);
+    } catch (err) {
+      showToast(err.message || 'Could not save state yet');
+    }
+  }
+
+  async function quickLoadActiveSlot() {
+    const iframe = getActiveIframe();
+    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_LOAD_STATE__) {
+      showToast('Game is still booting — try loading in a moment!');
+      return;
+    }
+    try {
+      const res = await iframe.contentWindow.__QUICK_LOAD_STATE__(selectedSlot);
+      showToast(`Loaded Slot ${res.slot} (${formatBytes(res.bytesLength)})`);
+      if (iframe.contentWindow.__WAKE_GAMEPADS__) iframe.contentWindow.__WAKE_GAMEPADS__();
+    } catch (err) {
+      showToast(err.message || `Slot ${selectedSlot} is empty`);
+    }
+  }
+
+  // Callbacks invoked by player.html iframe
+  window.__PS_OMNI_PLAYER_READY__ = function () {
+    el.stageDot.classList.remove('booting');
+    el.stageDot.classList.add('live');
+    syncAspectUI();
+    refreshSaveSlotLabels();
+  };
+
+  window.__PS_OMNI_SWITCH_CORE__ = function (newCore) {
+    if (!activeSession || newCore === 'auto') return;
+    showToast(`Switching to ${getConsoleById(newCore).name}…`);
+    launchEmulatorSession({ ...activeSession, core: newCore });
+  };
+
+  window.__PS_OMNI_HOTKEY__ = function (action) {
+    if (action === 'save') quickSaveActiveSlot();
+    else if (action === 'load') quickLoadActiveSlot();
+    else if (action === 'escape' && isStageFullscreen) exitStageFullscreen();
+  };
+
+  window.__PS_OMNI_PAD_STATUS__ = function (label, activeNow) {
+    if (el.fsPadBtn) {
+      if (label) {
+        el.fsPadBtn.textContent = `🎮 ${label}`;
+        el.fsPadBtn.style.borderColor = activeNow ? '#73d18b' : 'rgba(115, 209, 139, 0.5)';
+        el.fsPadBtn.style.color = '#d7fbe1';
+      } else {
+        el.fsPadBtn.textContent = '🎮 Pad';
+        el.fsPadBtn.style.borderColor = '';
+        el.fsPadBtn.style.color = '';
+      }
+    }
+    if (el.specInput) {
+      el.specInput.textContent = label ? `${label.toUpperCase()} + KEYBOARD` : 'KEYBOARD / GAMEPAD';
+    }
+  };
+
+  /* Wire Player Bay, Stage Bar, Fullscreen HUD & Sidebar Events */
+  [el.stageSlotSelect, el.fsSlotSelect].forEach((sel) => {
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+      selectedSlot = Number(sel.value) || 1;
+      if (el.stageSlotSelect) el.stageSlotSelect.value = String(selectedSlot);
+      if (el.fsSlotSelect) el.fsSlotSelect.value = String(selectedSlot);
+    });
+  });
+
+  if (el.stageSaveBtn) el.stageSaveBtn.addEventListener('click', quickSaveActiveSlot);
+  if (el.fsSaveBtn) el.fsSaveBtn.addEventListener('click', quickSaveActiveSlot);
+  if (el.stageLoadBtn) el.stageLoadBtn.addEventListener('click', quickLoadActiveSlot);
+  if (el.fsLoadBtn) el.fsLoadBtn.addEventListener('click', quickLoadActiveSlot);
+
+  if (el.stageResumeFsBtn) el.stageResumeFsBtn.addEventListener('click', enterStageFullscreen);
+  if (el.fsExitBtn) el.fsExitBtn.addEventListener('click', exitStageFullscreen);
+  if (el.stageStopBtn) el.stageStopBtn.addEventListener('click', stopEmulatorSession);
+  if (el.fsAspectBtn) el.fsAspectBtn.addEventListener('click', cycleAspectRatio);
+
+  if (el.sidebarAspectSelect) {
+    el.sidebarAspectSelect.value = selectedAspect;
+    el.sidebarAspectSelect.addEventListener('change', () => {
+      setAspectRatio(el.sidebarAspectSelect.value, true);
+    });
+  }
+
+  if (el.fsNativeBtn) {
+    el.fsNativeBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (el.playerStage.requestFullscreen) el.playerStage.requestFullscreen().catch(() => {});
+    });
+  }
+
+  if (el.fsKeysBtn && el.fsKeysBar) {
+    el.fsKeysBtn.addEventListener('click', () => el.fsKeysBar.classList.toggle('open'));
+  }
+
+  if (el.fsPadBtn) {
+    el.fsPadBtn.addEventListener('click', () => {
+      const iframe = getActiveIframe();
+      let found = '';
+      if (iframe) {
+        iframe.focus();
+        try {
+          if (iframe.contentWindow && iframe.contentWindow.__WAKE_GAMEPADS__) {
+            found = iframe.contentWindow.__WAKE_GAMEPADS__() || '';
+          }
+        } catch (_) {}
+      }
+      showToast(
+        found
+          ? `${found} controller active and driving Player 1!`
+          : 'Press any button on your Xbox / PS4 / PS3 / Steam Deck controller to activate!'
+      );
+    });
+  }
+
+  // Save-Safe Cache Reset (preserves PS4ArcadeSavesDB & PS4ArcadeLibraryDB!)
+  if (el.stageResetBtn) {
+    el.stageResetBtn.addEventListener('click', async () => {
+      if (activeSession && !confirm('Reset browser cache & reload My Arcade? Your saved games and 3 save slots are preserved.')) {
+        return;
+      }
+      try {
+        if (activeSession) {
+          const iframe = getActiveIframe();
+          if (iframe && iframe.contentWindow && iframe.contentWindow.__FLUSH_SAVES__) {
+            iframe.contentWindow.__FLUSH_SAVES__();
+          }
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        showToast('Cache cleared safely (saves preserved) — reloading…');
+        setTimeout(() => window.location.reload(), 350);
+      } catch (_) {
+        window.location.reload();
+      }
+    });
+  }
+
+  if (el.emuDisplaySwitch) {
+    const savedSmooth = localStorage.getItem('my_arcade_smooth');
+    if (savedSmooth) el.emuDisplaySwitch.value = savedSmooth;
+    el.emuDisplaySwitch.addEventListener('change', () => {
+      const mode = el.emuDisplaySwitch.value;
+      localStorage.setItem('my_arcade_smooth', mode);
+      if (!activeSession) {
+        showToast(`Video Mode set to ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}`);
+        return;
+      }
+      showToast(`Applying ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}…`);
+      launchEmulatorSession({ ...activeSession, smoothMode: mode });
+    });
+  }
+
+  if (el.emuCoreSwitch) {
+    el.emuCoreSwitch.addEventListener('change', () => {
+      const val = el.emuCoreSwitch.value;
+      if (activeSession && val !== 'auto') {
+        window.__PS_OMNI_SWITCH_CORE__(val);
+      }
+    });
+  }
+
+  if (el.sidebarPrimaryBtn) {
+    el.sidebarPrimaryBtn.addEventListener('click', () => {
+      if (activeSession) {
+        enterStageFullscreen();
+      } else {
+        const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto' ? el.emuCoreSwitch.value : null;
+        triggerInstantPicker(chosen);
+      }
+    });
+  }
+
+  if (el.baySelectBtn) {
+    el.baySelectBtn.addEventListener('click', () => {
+      const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto' ? el.emuCoreSwitch.value : null;
+      triggerInstantPicker(chosen);
+    });
+  }
+
+  if (el.stageLoadRomBtn) {
+    el.stageLoadRomBtn.addEventListener('click', () => {
+      const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto' ? el.emuCoreSwitch.value : null;
+      triggerInstantPicker(chosen);
+    });
+  }
+
+  if (el.bayDemoBtn) {
+    el.bayDemoBtn.addEventListener('click', () => {
+      launchArcadeGame(window.PSOmniArcade.GAMES[0].id);
+    });
+  }
+
+  if (el.emuSaveLibBtn) {
+    el.emuSaveLibBtn.addEventListener('click', async () => {
+      if (!activeSession || !activeSession.romBlob) return;
+      try {
+        await dbPut({
+          id: `${activeSession.core}_${activeSession.fileName}`,
+          name: activeSession.name,
+          fileName: activeSession.fileName,
+          core: activeSession.core,
+          size: activeSession.romBlob.size || 0,
+          romBlob: activeSession.romBlob,
+          biosBlob: activeSession.biosBlob || null,
+          biosName: activeSession.biosName || null,
+          addedAt: Date.now(),
+        });
+        renderLibrary();
+        showToast(`Pinned "${activeSession.name}" to Saved Games!`);
+      } catch (_) {
+        showToast('Game is too large for browser local storage — still playable directly!');
+      }
+    });
+  }
+
+  if (el.emuBiosBtn && el.emuBiosInput) {
+    el.emuBiosBtn.addEventListener('click', () => {
+      el.emuBiosInput.value = '';
+      el.emuBiosInput.click();
+    });
+    el.emuBiosInput.addEventListener('change', (e) => {
+      const biosFile = e.target.files && e.target.files[0];
+      if (!biosFile || !activeSession) return;
+      showToast(`Loaded BIOS "${biosFile.name}" — rebooting game…`);
+      launchEmulatorSession({ ...activeSession, biosBlob: biosFile, biosName: biosFile.name });
+    });
+  }
+
+  /* Advanced Launcher Modal */
   function openLauncherModal(defaultCore = 'psx', checkSave = false, preloadedFile = null) {
     selectedRomFile = preloadedFile;
     selectedBiosFile = null;
@@ -550,7 +1091,7 @@
     if (detected === 'wii_gc') {
       closeModal('launcher-modal');
       switchTab('controllers');
-      showToast('Wii / GameCube files require WebGPU — check status in Controllers & Help');
+      showToast('GameCube / Wii discs run on GameCube Online (WebGPU) — link opened in Controllers & Help');
       return;
     }
     selectedRomFile = file;
@@ -613,221 +1154,7 @@
     });
   });
 
-  function revokeActiveUrls() {
-    activeBlobUrls.forEach((u) => URL.revokeObjectURL(u));
-    activeBlobUrls = [];
-  }
-
-  function launchEmulatorSession({ name, fileName, core, romBlob, biosBlob, biosName, smoothMode }) {
-    revokeActiveUrls();
-    const c = getConsoleById(core);
-    const savedSmooth = localStorage.getItem('my_arcade_smooth') || 'dolphin';
-    const mode = smoothMode || (el.emuDisplaySwitch ? el.emuDisplaySwitch.value : savedSmooth) || 'dolphin';
-    activeSession = {
-      name,
-      fileName: fileName || (romBlob && romBlob.name) || name,
-      core,
-      romBlob,
-      biosBlob: biosBlob || null,
-      biosName: biosName || (biosBlob && biosBlob.name) || null,
-      smoothMode: mode,
-    };
-
-    // Pass File/Blob + full filename (with extension) + smooth WebGL shader mode
-    window.__PS_OMNI_LAUNCH__ = {
-      gameName: activeSession.name,
-      fileName: activeSession.fileName,
-      core: activeSession.core,
-      coreLabel: c.name,
-      romBlob: activeSession.romBlob,
-      biosBlob: activeSession.biosBlob,
-      biosName: activeSession.biosName,
-      smoothMode: activeSession.smoothMode,
-    };
-    el.emuCoreBadge.textContent = c.short;
-    el.emuCoreBadge.style.background = c.color;
-    if (el.emuCoreSwitch) el.emuCoreSwitch.value = core;
-    if (el.emuDisplaySwitch) el.emuDisplaySwitch.value = mode;
-    el.emuGameTitle.textContent = name;
-    el.emuStage.innerHTML = '';
-
-    const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=24';
-    iframe.allow = 'fullscreen; gamepad; autoplay';
-    iframe.title = `${name} — ${c.name}`;
-    iframe.addEventListener('load', () => {
-      try {
-        iframe.focus();
-        if (iframe.contentWindow) iframe.contentWindow.focus();
-      } catch (_) {}
-    });
-    el.emuStage.appendChild(iframe);
-    el.emulatorOverlay.classList.remove('hidden');
-  }
-
-  window.__PS_OMNI_SWITCH_CORE__ = function (newCore) {
-    if (!activeSession) return;
-    showToast(`Switching to ${getConsoleById(newCore).name}…`);
-    launchEmulatorSession({ ...activeSession, core: newCore });
-  };
-
-  if (el.emuDisplaySwitch) {
-    const savedSmooth = localStorage.getItem('my_arcade_smooth');
-    if (savedSmooth) el.emuDisplaySwitch.value = savedSmooth;
-    el.emuDisplaySwitch.addEventListener('change', () => {
-      const mode = el.emuDisplaySwitch.value;
-      localStorage.setItem('my_arcade_smooth', mode);
-      if (!activeSession) return;
-      showToast(`Applying ${el.emuDisplaySwitch.options[el.emuDisplaySwitch.selectedIndex].text}…`);
-      launchEmulatorSession({ ...activeSession, smoothMode: mode });
-    });
-  }
-
-  if (el.emuCoreSwitch) {
-    el.emuCoreSwitch.addEventListener('change', () => {
-      if (!activeSession) return;
-      const newCore = el.emuCoreSwitch.value;
-      window.__PS_OMNI_SWITCH_CORE__(newCore);
-    });
-  }
-
-  // Live indicator when DirectGamepad inside player.html detects your Xbox/PS4/PS3/Steam Deck pad
-  window.__PS_OMNI_PAD_STATUS__ = function (label, activeNow) {
-    if (!el.emuWakePadBtn) return;
-    if (label) {
-      el.emuWakePadBtn.textContent = `🎮 ${label} ON`;
-      el.emuWakePadBtn.style.borderColor = activeNow ? '#38e59c' : 'rgba(56, 229, 156, 0.55)';
-      el.emuWakePadBtn.style.color = '#d8ffec';
-    } else {
-      el.emuWakePadBtn.textContent = '🎮 Wake Pad';
-      el.emuWakePadBtn.style.borderColor = '';
-      el.emuWakePadBtn.style.color = '';
-    }
-  };
-
-  if (el.emuWakePadBtn) {
-    el.emuWakePadBtn.addEventListener('click', () => {
-      const iframe = el.emuStage.querySelector('iframe');
-      let found = '';
-      if (iframe) {
-        iframe.focus();
-        try {
-          if (iframe.contentWindow && iframe.contentWindow.__WAKE_GAMEPADS__) {
-            found = iframe.contentWindow.__WAKE_GAMEPADS__() || '';
-          }
-        } catch (_) {}
-      }
-      showToast(
-        found
-          ? `${found} controller active and driving Player 1!`
-          : 'Press any button on your Xbox / PS4 / PS3 controller to activate!'
-      );
-    });
-  }
-
-  if (el.emuSaveStateBtn) {
-    el.emuSaveStateBtn.addEventListener('click', async () => {
-      const iframe = el.emuStage.querySelector('iframe');
-      if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_SAVE_STATE__) {
-        showToast('Game is still booting — try saving in a moment!');
-        return;
-      }
-      try {
-        const res = await iframe.contentWindow.__QUICK_SAVE_STATE__();
-        showToast(`Saved state (${formatBytes(res.bytesLength)}) to browser storage!`);
-      } catch (err) {
-        showToast(err.message || 'Could not save state yet');
-      }
-    });
-  }
-
-  if (el.emuLoadStateBtn) {
-    el.emuLoadStateBtn.addEventListener('click', async () => {
-      const iframe = el.emuStage.querySelector('iframe');
-      if (!iframe || !iframe.contentWindow || !iframe.contentWindow.__QUICK_LOAD_STATE__) {
-        showToast('Game is still booting — try loading in a moment!');
-        return;
-      }
-      try {
-        const res = await iframe.contentWindow.__QUICK_LOAD_STATE__();
-        showToast(`Loaded saved state (${formatBytes(res.bytesLength)})!`);
-        if (iframe.contentWindow.__WAKE_GAMEPADS__) iframe.contentWindow.__WAKE_GAMEPADS__();
-      } catch (err) {
-        showToast(err.message || 'No saved state found for this game yet');
-      }
-    });
-  }
-
-  if (el.emuSaveLibBtn) {
-    el.emuSaveLibBtn.addEventListener('click', async () => {
-      if (!activeSession || !activeSession.romBlob) return;
-      try {
-        await dbPut({
-          id: `${activeSession.core}_${activeSession.fileName}`,
-          name: activeSession.name,
-          fileName: activeSession.fileName,
-          core: activeSession.core,
-          size: activeSession.romBlob.size || 0,
-          romBlob: activeSession.romBlob,
-          biosBlob: activeSession.biosBlob || null,
-          biosName: activeSession.biosName || null,
-          addedAt: Date.now(),
-        });
-        renderLibrary();
-        showToast(`Pinned "${activeSession.name}" to Saved Games!`);
-      } catch (_) {
-        showToast('Game is too large for browser local storage — still playable directly!');
-      }
-    });
-  }
-
-  if (el.emuBiosBtn && el.emuBiosInput) {
-    el.emuBiosBtn.addEventListener('click', () => {
-      el.emuBiosInput.value = '';
-      el.emuBiosInput.click();
-    });
-    el.emuBiosInput.addEventListener('change', (e) => {
-      const biosFile = e.target.files && e.target.files[0];
-      if (!biosFile || !activeSession) return;
-      showToast(`Loaded BIOS "${biosFile.name}" — rebooting game…`);
-      launchEmulatorSession({ ...activeSession, biosBlob: biosFile, biosName: biosFile.name });
-    });
-  }
-
-  if (el.emuKeysBtn && el.emuKeysDrawer) {
-    el.emuKeysBtn.addEventListener('click', () => {
-      el.emuKeysDrawer.classList.toggle('hidden');
-    });
-  }
-
-  if (el.emuRestartBtn) {
-    el.emuRestartBtn.addEventListener('click', () => {
-      if (!activeSession) return;
-      showToast(`Restarting ${activeSession.name}…`);
-      launchEmulatorSession({ ...activeSession });
-    });
-  }
-
-  el.emuExitBtn.addEventListener('click', async () => {
-    // Flush in-game SRAM / Memory Card saves to IndexedDB BEFORE unmounting the iframe!
-    const iframe = el.emuStage.querySelector('iframe');
-    if (iframe && iframe.contentWindow && iframe.contentWindow.__FLUSH_SAVES__) {
-      iframe.contentWindow.__FLUSH_SAVES__();
-      await new Promise((r) => setTimeout(r, 180));
-    }
-    el.emuStage.innerHTML = '';
-    el.emulatorOverlay.classList.add('hidden');
-    window.__PS_OMNI_LAUNCH__ = null;
-    activeSession = null;
-    revokeActiveUrls();
-  });
-
-  el.emuFullscreenBtn.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else if (el.emuStage.requestFullscreen) el.emuStage.requestFullscreen().catch(() => {});
-  });
-
-  /* Arcade Overlay */
+  /* Built-In Arcade Overlay */
   function launchArcadeGame(id) {
     const meta = window.PSOmniArcade.GAMES.find((g) => g.id === id);
     if (!meta) return;
@@ -851,11 +1178,10 @@
   el.arcadeExitBtn.addEventListener('click', exitArcade);
   el.arcadeRestartBtn.addEventListener('click', () => activeArcadeId && launchArcadeGame(activeArcadeId));
 
-  /* Instant 1-Step Launch (Pick or Drop -> Binary Header Auto-Detect -> Runs Immediately!) */
+  /* Instant 1-Step Launch */
   async function instantBootFile(file, forcedCore = null) {
     if (!file) return;
     const lower = (file.name || '').toLowerCase();
-    // Catch tiny .cue track sheets selected without their .bin data
     if (lower.endsWith('.cue') && file.size < 65536) {
       showToast('A .cue file is only a tiny track sheet — choose the .chd, .pbp, .iso, or a .zip containing both .bin + .cue!');
       return;
@@ -863,12 +1189,12 @@
     const detected = forcedCore || (await detectCoreAsync(file));
     if (detected === 'wii_gc') {
       switchTab('controllers');
-      showToast('Wii / GameCube discs require WebGPU — see Controllers & Help');
+      showToast('GameCube / Wii discs run on GameCube Online (WebGPU) — click Open GameCube Online!');
       return;
     }
     const core = detected || 'psx';
     if (file.size > 850 * 1024 * 1024) {
-      showToast(`Large disc (${formatBytes(file.size)}) — if browser RAM fills up, a compressed .cso/.chd works best!`);
+      showToast(`Large disc (${formatBytes(file.size)}) — compressed .cso/.chd works best for browser RAM!`);
     }
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
     launchEmulatorSession({
@@ -893,15 +1219,9 @@
     if (file) instantBootFile(file, forced);
   });
 
-  /* Global Drag & Drop + Quick Buttons */
-  el.heroOpenLauncher.addEventListener('click', () => triggerInstantPicker(null));
   if (el.heroAdvancedLauncher) {
     el.heroAdvancedLauncher.addEventListener('click', () => openLauncherModal('psx'));
   }
-  el.heroDropzone.addEventListener('click', () => triggerInstantPicker(null));
-  el.heroDropzone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerInstantPicker(null); }
-  });
   el.libraryAddBtn.addEventListener('click', () => openLauncherModal('psx', true));
   el.libraryClearBtn.addEventListener('click', async () => {
     const items = await dbGetAll();
@@ -912,18 +1232,28 @@
     }
   });
 
+  /* Drag & Drop — Global + Player Stage Highlight */
   let dragDepth = 0;
-  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; el.dropOverlay.classList.remove('hidden'); });
+  window.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    dragDepth++;
+    el.dropOverlay.classList.remove('hidden');
+    el.playerStage.classList.add('dragging');
+  });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('dragleave', (e) => {
     e.preventDefault();
     dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) el.dropOverlay.classList.add('hidden');
+    if (dragDepth === 0) {
+      el.dropOverlay.classList.add('hidden');
+      el.playerStage.classList.remove('dragging');
+    }
   });
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     dragDepth = 0;
     el.dropOverlay.classList.add('hidden');
+    el.playerStage.classList.remove('dragging');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (file) instantBootFile(file, null);
   });
@@ -937,10 +1267,22 @@
     });
   });
 
+  /* Global Keyboard Shortcuts (F5 Save, F7 Load, Esc Collapse Fullscreen) */
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (!el.launcherModal.classList.contains('hidden')) closeModal('launcher-modal');
-      else if (!el.arcadeOverlay.classList.contains('hidden')) exitArcade();
+    if (e.key === 'F5' && activeSession) {
+      e.preventDefault();
+      quickSaveActiveSlot();
+    } else if (e.key === 'F7' && activeSession) {
+      e.preventDefault();
+      quickLoadActiveSlot();
+    } else if (e.key === 'Escape') {
+      if (!el.launcherModal.classList.contains('hidden')) {
+        closeModal('launcher-modal');
+      } else if (!el.arcadeOverlay.classList.contains('hidden')) {
+        exitArcade();
+      } else if (isStageFullscreen) {
+        exitStageFullscreen();
+      }
     }
   });
 
@@ -1015,8 +1357,8 @@
   }
 
   function pollGamepad() {
-    // Pause parent polling while EmulatorJS iframe is active so iframe gets uninterrupted gamepad focus
-    if (el.emulatorOverlay && !el.emulatorOverlay.classList.contains('hidden')) {
+    // Pause parent polling while EmulatorJS iframe is live so DirectGamepad has uninterrupted access
+    if (activeSession) {
       requestAnimationFrame(pollGamepad);
       return;
     }
@@ -1044,10 +1386,24 @@
       if (document.getElementById('view-controllers').classList.contains('active')) updateTester(st);
     } else {
       el.gamepadPill.classList.remove('ready');
-      el.gamepadText.textContent = 'No Controller';
+      el.gamepadText.textContent = 'No Pad';
       if (lastDetectedId) { lastDetectedId = ''; updateTester(null); }
     }
     requestAnimationFrame(pollGamepad);
+  }
+
+  function updateSidebarStatusNote(webgpuReady = null) {
+    if (!el.sidebarStatusNote) return;
+    const sabMsg = window.crossOriginIsolated
+      ? '<strong>PSP Multi-Thread Active</strong> (SharedArrayBuffer OK).'
+      : '<strong>Standard Mode</strong> — refresh once if PSP requests SharedArrayBuffer.';
+    const gpuMsg =
+      webgpuReady === true
+        ? ' WebGPU hardware acceleration is ready for GameCube Online.'
+        : webgpuReady === false
+          ? ' For 60 FPS GameCube/Wii on Linux Chrome, enable <code>#enable-unsafe-webgpu</code> &amp; <code>#enable-vulkan</code> in <code>chrome://flags</code>.'
+          : '';
+    el.sidebarStatusNote.innerHTML = `${sabMsg}${gpuMsg}`;
   }
 
   async function checkWebGPU() {
@@ -1059,13 +1415,15 @@
       if (!adapter) throw new Error('No WebGPU adapter found (disabled on Linux by default)');
       el.webgpuStatusBadge.classList.add('ok');
       el.webgpuStatusBadge.textContent = 'WEBGPU READY';
-      el.webgpuStatusDesc.textContent = 'WebGPU hardware acceleration is active — experimental browser Wii/GC can run.';
+      el.webgpuStatusDesc.textContent = 'WebGPU hardware acceleration is active — GameCube Online can run at full speed.';
       el.linuxWebgpuFix.classList.add('hidden');
+      updateSidebarStatusNote(true);
     } catch (err) {
       el.webgpuStatusBadge.classList.add('warn');
       el.webgpuStatusBadge.textContent = 'WEBGPU OFF';
-      el.webgpuStatusDesc.textContent = `Wii/GameCube browser play requires WebGPU (${err.message}).`;
+      el.webgpuStatusDesc.textContent = `GameCube / Wii browser play needs WebGPU (${err.message}).`;
       el.linuxWebgpuFix.classList.remove('hidden');
+      updateSidebarStatusNote(false);
     }
   }
 
@@ -1078,12 +1436,17 @@
   renderConsoles();
   renderArcadeCards();
   renderLibrary();
+  updateSidebarAndStageUI();
+  syncAspectUI();
+  requestPersistentStorage();
+
   if (window.crossOriginIsolated) {
     el.sabPill.classList.add('ready');
     el.sabText.textContent = 'PSP Multi-Thread OK';
   } else {
     el.sabText.textContent = 'Standard Mode';
   }
+  updateSidebarStatusNote(null);
   checkWebGPU();
   pollGamepad();
 })();
