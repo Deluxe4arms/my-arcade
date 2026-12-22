@@ -354,10 +354,8 @@
           return;
         }
 
-        const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        const isSmallMobile = isIOSDevice || /Android|Mobile/i.test(navigator.userAgent);
-        const maxDpr = isSmallMobile ? (Math.min(screen.width, screen.height) <= 500 ? 1.25 : 1.5) : 2;
+        const isSmallMobile = IS_MOBILE_GPU;
+        const maxDpr = isSmallMobile ? 1.0 : 1.5;
         const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
         const targetW = Math.round(rect.width * dpr);
         const targetH = Math.round(rect.height * dpr);
@@ -766,23 +764,29 @@
       const want3x = mode === 'dolphin3x';
 
       if (core === 'psp') {
-        if (tier === 0) {
+        if (tier === 0 && want3x) {
           return {
-            ppsspp_internal_resolution: want3x ? '1440x816' : '960x544',
+            ppsspp_internal_resolution: '1440x816',
             ppsspp_texture_scaling_type: 'xbrz',
-            ppsspp_texture_scaling_level: want3x ? '3x' : '2x',
+            ppsspp_texture_scaling_level: '2x',
             ppsspp_texture_deposterize: 'enabled',
             ppsspp_texture_filtering: 'Linear',
             ppsspp_texture_anisotropic_filtering: '16x',
             ppsspp_spline_quality: 'High',
+            ppsspp_fast_memory: 'enabled',
+            ppsspp_vertex_cache: 'enabled',
+            ppsspp_lazy_texture_caching: 'enabled',
           };
         }
-        // Tier 1: Keep 2x resolution & Linear filtering without xBRZ CPU texture cache
+        // Smooth 60 FPS GPU-accelerated 2x HD (no CPU xBRZ micro-stutters!)
         return {
           ppsspp_internal_resolution: '960x544',
           ppsspp_texture_filtering: 'Linear',
           ppsspp_texture_anisotropic_filtering: IS_MOBILE_GPU ? '4x' : '16x',
           ppsspp_spline_quality: IS_MOBILE_GPU ? 'Medium' : 'High',
+          ppsspp_fast_memory: 'enabled',
+          ppsspp_vertex_cache: 'enabled',
+          ppsspp_lazy_texture_caching: 'enabled',
         };
       }
       if (core === 'psx') {
