@@ -139,14 +139,17 @@
   <script>
     /* =====================================================================
        0. PLATFORM DETECTION + PRESERVE DRAWING BUFFER SHIM
-       - On iOS/iPadOS Safari, skip the double-canvas HD overlay & preserveDrawingBuffer
-         to cut WebKit GPU VRAM in half and prevent Jetsam crashes on 3D games!
+       - On iOS, iPadOS & Android mobile GPUs (Apple Metal / Adreno / Mali),
+         skip the double-canvas HD overlay & preserveDrawingBuffer tile-flush
+         to cut GPU VRAM in half and prevent OOM crashes on heavy 3D games!
        ===================================================================== */
     const IS_IOS_OR_IPAD = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const IS_ANDROID_MOBILE = /Android/i.test(navigator.userAgent);
+    const IS_MOBILE_GPU = IS_IOS_OR_IPAD || IS_ANDROID_MOBILE;
 
     (function installPreserveBufferShim() {
-      if (IS_IOS_OR_IPAD) return;
+      if (IS_MOBILE_GPU) return;
       const origGetContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, attrs) {
         if (
@@ -384,7 +387,7 @@
 
       function start(mode) {
         setMode(mode || 'dolphin');
-        if (IS_IOS_OR_IPAD) return; // Single-canvas native WebGL on iPhone/iPad saves ~50% GPU VRAM
+        if (IS_MOBILE_GPU) return; // Single-canvas native WebGL on iOS/iPadOS/Android saves ~50% GPU VRAM
         if (!started) {
           started = true;
           requestAnimationFrame(renderLoop);
@@ -778,8 +781,8 @@
         return {
           ppsspp_internal_resolution: '960x544',
           ppsspp_texture_filtering: 'Linear',
-          ppsspp_texture_anisotropic_filtering: IS_IOS_OR_IPAD ? '4x' : '16x',
-          ppsspp_spline_quality: IS_IOS_OR_IPAD ? 'Medium' : 'High',
+          ppsspp_texture_anisotropic_filtering: IS_MOBILE_GPU ? '4x' : '16x',
+          ppsspp_spline_quality: IS_MOBILE_GPU ? 'Medium' : 'High',
         };
       }
       if (core === 'psx') {
@@ -973,13 +976,9 @@
       window.EJS_AdUrl = '';
 
       // Apply tiered True HD + xBRZ texture scaling (auto-heals Tier 0 -> Tier 1 -> Tier 2 on huge ISOs!)
-      // On iOS (iPhone/iPad) & low-RAM mobile devices, start at Tier 1 (2x HD + Linear, skipping heavy CPU xBRZ cache)
-      // to stay safely under Safari's per-tab RAM limit while keeping crisp HD visuals.
-      const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const isLowRamMobile = isIOSDevice ||
-        (/Android|Mobile/i.test(navigator.userAgent) && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || Math.min(screen.width, screen.height) <= 430));
-      const baseTier = (isLowRamMobile && (config.core === 'psp' || config.core === 'n64')) ? 1 : 0;
+      // On iOS/iPadOS & Android mobile devices, start at Tier 1 (2x HD + Linear, skipping heavy CPU xBRZ cache)
+      // to stay safely under mobile RAM limits while keeping crisp 2x HD visuals.
+      const baseTier = (IS_MOBILE_GPU && (config.core === 'psp' || config.core === 'n64')) ? 1 : 0;
       try {
         const savedTier = Number(sessionStorage.getItem(fallbackKey) || String(baseTier));
         currentTier = Number.isFinite(savedTier) ? Math.max(baseTier, Math.min(2, savedTier)) : baseTier;
