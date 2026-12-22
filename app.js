@@ -465,22 +465,60 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
   });
 
-  /* Rendering */
+  /* Apple tvOS Vibrant Tile Palettes for Consoles */
+  const TILE_GRADIENTS = [
+    'linear-gradient(145deg, #1f2937 0%, #0b0f17 100%)',
+    'linear-gradient(135deg, #38bdf8 0%, #0284c7 62%, #0369a1 100%)',
+    'linear-gradient(135deg, #fbbf24 0%, #f97316 55%, #ea580c 100%)',
+    'linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%)',
+    'linear-gradient(135deg, #22d3ee 0%, #0ea5e9 60%, #0284c7 100%)',
+    'linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #3730a3 100%)',
+    'linear-gradient(135deg, #f43f5e 0%, #e11d48 60%, #be123c 100%)',
+    'linear-gradient(135deg, #a855f7 0%, #7c3aed 60%, #5b21b6 100%)',
+    'linear-gradient(135deg, #14b8a6 0%, #0d9488 60%, #0f766e 100%)',
+    'linear-gradient(180deg, #ffffff 0%, #eef2f7 100%)',
+  ];
+
+  function tileBgFor(c, idx) {
+    return TILE_GRADIENTS[idx % TILE_GRADIENTS.length];
+  }
+
+  /* Rendering — Apple tvOS 5-Column Glossy Widescreen Tiles with Centered Numbered Captions */
   function renderPopular() {
     el.popularGrid.innerHTML = '';
-    CONSOLES.filter((c) => c.popular).forEach((c) => {
+    const popular = CONSOLES.filter((c) => c.popular);
+    popular.forEach((c, idx) => {
+      const bg = tileBgFor(c, idx);
+      const isLight = bg.includes('#ffffff');
       const btn = document.createElement('button');
-      btn.className = 'pop-card';
+      btn.className = 'pop-card tvos-tile-btn';
+      btn.type = 'button';
       btn.innerHTML = `
-        <div class="pop-icon" style="background:${c.color}">${c.icon}</div>
-        <div>
-          <div class="pop-name">${c.name}</div>
-          <div class="pop-ext">${c.exts.slice(0, 3).join(' ')}</div>
-        </div>
+        <span class="tvos-tile${isLight ? ' tvos-tile-light' : ''}" style="background:${bg}">
+          <span class="tvos-tile-icon">${c.icon}</span>
+          <span class="tvos-tile-wordmark">${c.short}</span>
+          <span class="tvos-tile-exts">${c.exts.slice(0, 3).join(' ')}</span>
+        </span>
+        <span class="tvos-tile-caption">${idx + 1}. ${c.name}</span>
       `;
       btn.addEventListener('click', () => triggerInstantPicker(c.id));
       el.popularGrid.appendChild(btn);
     });
+    // Add 10th featured tile linking straight to GameCube Online (completes clean 5×2 grid!)
+    const gcLink = document.createElement('a');
+    gcLink.className = 'pop-card tvos-tile-btn';
+    gcLink.href = 'https://gamecubeonline.vercel.app/#play';
+    gcLink.target = '_blank';
+    gcLink.rel = 'noopener noreferrer';
+    gcLink.innerHTML = `
+      <span class="tvos-tile tvos-tile-light" style="background:linear-gradient(180deg, #ffffff 0%, #eef2f7 100%)">
+        <span class="tvos-tile-pill">DOLPHIN GPU</span>
+        <span class="tvos-tile-wordmark">GameCube</span>
+        <span class="tvos-tile-exts">.iso .rvz .gcm</span>
+      </span>
+      <span class="tvos-tile-caption">${popular.length + 1}. GameCube Online</span>
+    `;
+    el.popularGrid.appendChild(gcLink);
   }
 
   function renderConsoles() {
@@ -504,17 +542,20 @@
       return;
     }
 
-    list.forEach((c) => {
+    list.forEach((c, idx) => {
+      const bg = tileBgFor(c, idx);
+      const isLight = bg.includes('#ffffff');
       const card = document.createElement('div');
-      card.className = 'console-card';
+      card.className = 'console-card tvos-tile-btn';
       card.tabIndex = 0;
+      card.setAttribute('role', 'button');
       card.innerHTML = `
-        <div class="console-card-top">
-          <div class="console-icon" style="background:${c.color}">${c.icon}</div>
-          <span class="badge badge-gold">${c.short}</span>
-        </div>
-        <h3>${c.name}</h3>
-        <div class="console-exts">${c.exts.join(' · ')}</div>
+        <span class="tvos-tile${isLight ? ' tvos-tile-light' : ''}" style="background:${bg}">
+          <span class="tvos-tile-icon">${c.icon}</span>
+          <span class="tvos-tile-wordmark">${c.short}</span>
+          <span class="tvos-tile-exts">${c.exts.slice(0, 3).join(' · ')}</span>
+        </span>
+        <span class="tvos-tile-caption">${idx + 1}. ${c.name}</span>
       `;
       card.addEventListener('click', () => triggerInstantPicker(c.id));
       card.addEventListener('keydown', (e) => {
@@ -524,21 +565,20 @@
     });
   }
 
-  function buildArcadeCard(g) {
+  function buildArcadeCard(g, idx = 0) {
     const best = window.PSOmniArcade.getBest(g.id);
     const card = document.createElement('article');
-    card.className = 'arcade-card';
+    card.className = 'arcade-card tvos-arcade-wrap';
     card.innerHTML = `
-      <div class="arcade-banner" style="background:${g.gradient}">${g.icon}</div>
-      <div class="arcade-body">
-        <div class="arcade-meta-row">
-          <span>${g.tag}</span>
-          <span>Best: ${best}</span>
-        </div>
-        <h3>${g.title}</h3>
-        <p>${g.desc}</p>
-        <button class="btn btn-primary btn-sm" data-play-arcade="${g.id}">▶ Play Now</button>
-      </div>
+      <button type="button" class="tvos-tile-btn" data-play-arcade="${g.id}">
+        <span class="tvos-tile" style="background:${g.gradient}">
+          <span class="tvos-tile-pill">${g.tag}</span>
+          <span class="tvos-tile-icon">${g.icon}</span>
+          <span class="tvos-tile-wordmark">${g.title}</span>
+          <span class="tvos-tile-exts">Best: ${best} · Tap to Play</span>
+        </span>
+        <span class="tvos-tile-caption">${idx + 1}. ${g.title}</span>
+      </button>
     `;
     card.querySelector('[data-play-arcade]').addEventListener('click', () => launchArcadeGame(g.id));
     return card;
@@ -547,9 +587,9 @@
   function renderArcadeCards() {
     el.arcadeGrid.innerHTML = '';
     el.homeArcadeGrid.innerHTML = '';
-    window.PSOmniArcade.GAMES.forEach((g) => {
-      el.arcadeGrid.appendChild(buildArcadeCard(g));
-      el.homeArcadeGrid.appendChild(buildArcadeCard(g));
+    window.PSOmniArcade.GAMES.forEach((g, idx) => {
+      el.arcadeGrid.appendChild(buildArcadeCard(g, idx));
+      el.homeArcadeGrid.appendChild(buildArcadeCard(g, idx));
     });
   }
 

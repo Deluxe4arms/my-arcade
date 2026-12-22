@@ -1712,3 +1712,453 @@ html.has-touch .arcade-touch-pad {
   font-size: 13px;
   letter-spacing: 0.1em;
 }
+
+
+/* ============================================================================
+   APPLE tvOS FROSTED-GLASS LIGHT APP STORE THEME OVERRIDE (Unified w/ GameCube)
+   ============================================================================ */
+:root {
+  --bg: #d7e5ee;
+  --bg-deep: #c5e1f2;
+  --panel: rgba(255, 255, 255, 0.64);
+  --panel2: rgba(255, 255, 255, 0.84);
+  --panel-hover: rgba(255, 255, 255, 0.94);
+  --gold: #0071e3;
+  --gold2: #0077ed;
+  --gold-shadow: #0058b0;
+  --text: #1b222c;
+  --muted: #526072;
+  --line: rgba(25, 38, 56, 0.11);
+  --line-strong: rgba(0, 113, 227, 0.42);
+  --ok: #1b8a4b;
+  --warn: #b4690e;
+  --danger: #d92d4b;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+}
+
+html, body {
+  background-color: #d7e5ee;
+  background-image:
+    radial-gradient(ellipse 72% 62% at 88% 30%, rgba(148, 210, 246, 0.74), transparent 68%),
+    radial-gradient(ellipse 68% 60% at 14% 78%, rgba(212, 218, 220, 0.78), transparent 66%),
+    linear-gradient(150deg, #d7e5ee 0%, #dce1e3 48%, #c3e0f2 100%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+.space-noise { display: none !important; }
+
+/* Frosted tvOS Top Navigation Bar */
+.top-bar {
+  background: rgba(154, 165, 176, 0.62);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 2px 14px rgba(18, 30, 46, 0.08);
+}
+
+.brand-mark {
+  background: linear-gradient(145deg, #1e2736, #0f141d);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(15, 24, 38, 0.24);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.brand-kicker { color: #161c24; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; text-transform: none; }
+.brand-accent { color: rgba(22, 28, 36, 0.68); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: none; }
+
+.tab-btn {
+  color: rgba(22, 28, 36, 0.78);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+.tab-btn:hover {
+  color: #161c24;
+  background: rgba(255, 255, 255, 0.52);
+}
+.tab-btn.active {
+  color: #161c24;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 10px rgba(15, 24, 38, 0.14);
+  text-shadow: none;
+}
+.tab-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.tab-btn .badge {
+  background: rgba(25, 38, 56, 0.14);
+  color: inherit;
+}
+.tab-btn.active .badge {
+  background: rgba(0, 113, 227, 0.14);
+  color: #005bb5;
+}
+
+.status-pill {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.8);
+  color: var(--text);
+  border-radius: 999px;
+  text-transform: none;
+  font-weight: 600;
+}
+.status-pill.ready {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(27, 138, 75, 0.35);
+  color: #146c3a;
+}
+.status-pill .dot { background: #94a3b8; }
+.status-pill.ready .dot { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.55); }
+
+.nav-cta {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: #161c24;
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.nav-cta:hover {
+  background: #fff;
+  color: var(--gold);
+}
+
+/* Headings & Badges */
+.display-heading, .view-toolbar h2, .section-header h3 {
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: -0.025em;
+}
+.display-heading .gold { color: var(--gold); }
+.hero-sub, .muted { color: var(--muted); }
+.badge { background: rgba(255, 255, 255, 0.72); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.85); }
+.badge-gold { background: rgba(0, 113, 227, 0.12); border-color: rgba(0, 113, 227, 0.3); color: #005bb5; }
+.badge.ok { background: rgba(27, 138, 75, 0.14); border-color: rgba(27, 138, 75, 0.32); color: #146c3a; }
+.badge.warn { background: rgba(180, 105, 14, 0.14); border-color: rgba(180, 105, 14, 0.32); color: #9a5508; }
+
+/* Frosted Glass Player Card & Sidebar */
+.player-card {
+  background: rgba(255, 255, 255, 0.64);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(18, 34, 56, 0.12), 0 2px 6px rgba(18, 34, 56, 0.06);
+}
+.player-stage-wrap {
+  background: transparent;
+  border-right: 1px solid var(--line);
+}
+.stage-bar {
+  background: rgba(255, 255, 255, 0.58);
+  border-bottom: 1px solid var(--line);
+}
+.stage-title { color: var(--text); letter-spacing: 0.03em; }
+.stage-btn, .stage-select {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(25, 38, 56, 0.14);
+  color: var(--text);
+  border-radius: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.stage-btn:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.stage-btn-gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+}
+.stage-btn-gold:hover:not(:disabled) {
+  background: var(--gold2);
+  color: #fff;
+}
+.stage-btn-danger {
+  background: rgba(217, 45, 75, 0.12);
+  border-color: rgba(217, 45, 75, 0.32);
+  color: #b4233c;
+}
+.stage-btn-danger:hover:not(:disabled) {
+  background: #d92d4b;
+  color: #fff;
+}
+
+/* Keep Floating Fullscreen HUD dark-translucent over cinema-black gameplay */
+.player-screen.is-fullscreen .fs-hud {
+  background: rgba(16, 22, 34, 0.84);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.player-screen.is-fullscreen .fs-hud .stage-btn,
+.player-screen.is-fullscreen .fs-hud .stage-select {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f3f6fc;
+}
+.player-screen.is-fullscreen .fs-hud .stage-select option {
+  background: #141c2c;
+  color: #fff;
+}
+.player-screen.is-fullscreen .fs-hud .stage-btn-gold {
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #fff;
+}
+.player-screen.is-fullscreen .fs-hud .stage-btn-danger {
+  background: rgba(255, 92, 117, 0.25);
+  border-color: rgba(255, 92, 117, 0.5);
+  color: #ffd6de;
+}
+.player-screen.is-fullscreen .fs-hud-title { color: #e2e8f0; }
+
+.player-screen {
+  background: linear-gradient(155deg, #1b2433 0%, #0f1622 100%);
+  color: #fff;
+}
+.bay-emblem {
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #38bdf8, #0071e3);
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(0, 113, 227, 0.36);
+}
+.bay-title { color: #fff; text-transform: none; letter-spacing: -0.025em; }
+.bay-title .gold { color: #7dd3fc; }
+.bay-sub { color: rgba(255, 255, 255, 0.76); }
+.bay-exts span { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); color: #e2e8f0; }
+.bay-status-line { color: rgba(255, 255, 255, 0.65); }
+
+.player-info { background: rgba(255, 255, 255, 0.36); }
+.info-game-title { color: var(--text); text-transform: none; letter-spacing: -0.025em; }
+.spec-value { color: var(--text); }
+.select-input, .search-input {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(25, 38, 56, 0.16);
+  color: var(--text);
+  border-radius: 8px;
+}
+.info-status-note strong { color: var(--gold); }
+.privacy-line { color: var(--muted); }
+.privacy-line strong { color: var(--text); }
+
+/* Apple-Style Buttons */
+.btn {
+  border-radius: 10px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-size: 13px;
+}
+.btn-primary {
+  background: var(--gold);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.28);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--gold2);
+  box-shadow: 0 8px 20px rgba(0, 113, 227, 0.34);
+}
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+.btn-gold-outline {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(25, 38, 56, 0.14);
+  color: var(--text);
+}
+.btn-gold-outline:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.btn-ghost { color: var(--text); background: rgba(255, 255, 255, 0.65); border-color: var(--line); }
+.btn-ghost:hover:not(:disabled) { background: #fff; color: var(--gold); }
+.link-btn { color: var(--gold); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.link-btn:hover { color: var(--gold2); }
+
+/* ============================================================================
+   SIGNATURE 5-COLUMN APPLE tvOS APP STORE TILE GRIDS
+   ============================================================================ */
+.popular-grid,
+.console-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px 20px;
+}
+
+.arcade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 20px;
+}
+
+.pop-card.tvos-tile-btn,
+.console-card.tvos-tile-btn,
+.tvos-arcade-wrap {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.tvos-tile-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tvos-tile-btn:hover { transform: none; }
+
+.tvos-tile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px;
+  text-align: center;
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(16, 28, 44, 0.22), 0 3px 8px rgba(16, 28, 44, 0.12);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease;
+}
+.tvos-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.04) 44%, rgba(0, 0, 0, 0.08) 100%);
+  pointer-events: none;
+}
+.tvos-tile-btn:hover .tvos-tile,
+.tvos-tile-btn:focus-visible .tvos-tile {
+  transform: scale(1.06) translateY(-4px);
+  box-shadow: 0 22px 42px rgba(16, 28, 44, 0.32), 0 0 0 2.5px rgba(255, 255, 255, 0.9);
+}
+.tvos-tile-btn:focus-visible { outline: none; }
+
+.tvos-tile-light { color: #161c24; }
+.tvos-tile-light .tvos-tile-wordmark { color: #161c24; text-shadow: none; }
+.tvos-tile-light .tvos-tile-exts { color: #526072; }
+
+.tvos-tile-icon {
+  position: relative; z-index: 1;
+  font-size: 24px; line-height: 1;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
+}
+.tvos-tile-pill {
+  position: relative; z-index: 1;
+  font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
+  padding: 2px 8px; border-radius: 999px;
+  background: #e11d48; color: #fff;
+  margin-bottom: 2px;
+}
+.tvos-tile-wordmark {
+  position: relative; z-index: 1;
+  font-size: clamp(15px, 1.55vw, 19px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+.tvos-tile-exts {
+  position: relative; z-index: 1;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.88;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.tvos-tile-caption {
+  font-size: 13px;
+  font-weight: 600;
+  color: #202833;
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* Frosted Panels, Category Pills, Library, Modals & Footer */
+.pill {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: var(--text);
+  border-radius: 999px;
+  text-transform: none;
+  font-weight: 600;
+  font-size: 12px;
+}
+.pill.active, .pill:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+}
+
+.panel-card, .lib-card, .empty-state, .storage-summary-bar, .modal-panel, .drop-card {
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(18, 34, 56, 0.1);
+}
+.sub-card {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+}
+.map-row { background: rgba(25, 38, 56, 0.05); color: var(--text); }
+.map-row strong { color: var(--gold); }
+.wii-btn-pill { background: rgba(25, 38, 56, 0.06); color: var(--text); }
+.wii-btn-pill.lit { background: var(--gold); color: #fff; }
+.field-hint code { background: rgba(25, 38, 56, 0.08); color: var(--gold); }
+.checkbox-label { color: var(--text); }
+.close-btn { background: rgba(25, 38, 56, 0.08); color: var(--text); }
+.file-picker { background: rgba(0, 113, 227, 0.05); border-color: rgba(0, 113, 227, 0.35); }
+.toast {
+  background: rgba(22, 28, 36, 0.92);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.bottom-bar {
+  background: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.48);
+  color: var(--muted);
+}
+.bottom-bar a { color: var(--gold); }
+
+/* Responsive tvOS Grids */
+@media (max-width: 1080px) {
+  .popular-grid, .console-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; }
+}
+@media (max-width: 680px) {
+  .popular-grid, .console-grid, .arcade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+}
