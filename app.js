@@ -96,6 +96,59 @@
     });
   }
 
+  /* IndexedDB Save States & SRAM Backup Store (PS4ArcadeSavesDB) */
+  const SAVE_DB_NAME = 'PS4ArcadeSavesDB';
+  const SAVE_STORE = 'states';
+
+  function openSaveDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(SAVE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(SAVE_STORE)) {
+          req.result.createObjectStore(SAVE_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveDbGetAll() {
+    const db = await openSaveDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(SAVE_STORE, 'readonly').objectStore(SAVE_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveDbPut(record) {
+    const db = await openSaveDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(SAVE_STORE, 'readwrite');
+      tx.objectStore(SAVE_STORE).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function bytesToBase64(bytes) {
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < arr.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, arr.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
   /* DOM References */
   const el = {
     brandHomeLink: document.getElementById('brand-home-link'),
@@ -117,6 +170,12 @@
     emuBiosInput: document.getElementById('emu-bios-input'),
     libraryAddBtn: document.getElementById('library-add-btn'),
     libraryClearBtn: document.getElementById('library-clear-btn'),
+    exportSavesBtn: document.getElementById('export-saves-btn'),
+    importSavesBtn: document.getElementById('import-saves-btn'),
+    importSavesInput: document.getElementById('import-saves-input'),
+    storageQuotaText: document.getElementById('storage-quota-text'),
+    storageSavesCount: document.getElementById('storage-saves-count'),
+    storagePersistStatus: document.getElementById('storage-persist-status'),
     sabPill: document.getElementById('sab-pill'),
     sabText: document.getElementById('sab-text'),
     gamepadPill: document.getElementById('gamepad-pill'),
@@ -139,6 +198,8 @@
     bayDemoBtn: document.getElementById('bay-demo-btn'),
     bayStatusLine: document.getElementById('bay-status-line'),
 
+    fsHud: document.getElementById('fs-hud'),
+    fsMenuToggle: document.getElementById('fs-menu-toggle'),
     fsCoreBadge: document.getElementById('fs-core-badge'),
     fsGameTitle: document.getElementById('fs-game-title'),
     fsVideoSelect: document.getElementById('fs-video-select'),
@@ -207,8 +268,22 @@
     arcadeControlsHint: document.getElementById('arcade-controls-hint'),
     arcadeRestartBtn: document.getElementById('arcade-restart-btn'),
     arcadeExitBtn: document.getElementById('arcade-exit-btn'),
+    arcadeTouchPad: document.getElementById('arcade-touch-pad'),
     toast: document.getElementById('toast'),
   };
+
+  const IS_IOS_DEVICE = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IS_ANDROID_DEVICE = /Android/i.test(navigator.userAgent);
+  const IS_TOUCH_DEVICE = IS_IOS_DEVICE || IS_ANDROID_DEVICE ||
+    navigator.maxTouchPoints > 0 ||
+    (typeof matchMedia === 'function' && matchMedia('(any-pointer:coarse)').matches);
+  if (IS_TOUCH_DEVICE) {
+    document.documentElement.classList.add('has-touch');
+  }
+  if (IS_IOS_DEVICE && el.fsNativeBtn && !document.fullscreenEnabled) {
+    el.fsNativeBtn.classList.add('hidden');
+  }
 
   let activeCategory = 'all';
   let pendingInstantCore = null;
@@ -319,13 +394,32 @@
     return detectCoreFromFilename(file.name) || 'psx';
   }
 
-  /* Keep-Awake & Storage Persistence */
+  /* Keep-Awake & Storage Persistence + Quota Meter */
+  async function refreshStorageSummary() {
+    try {
+      const saves = await saveDbGetAll();
+      if (el.storageSavesCount) {
+        const totalSaveBytes = saves.reduce((sum, r) => sum + (r.bytes ? r.bytes.byteLength : 0), 0);
+        el.storageSavesCount.textContent = `${saves.length} record${saves.length === 1 ? '' : 's'} (${formatBytes(totalSaveBytes)})`;
+      }
+      if (el.storageQuotaText && navigator.storage && navigator.storage.estimate) {
+        const est = await navigator.storage.estimate();
+        el.storageQuotaText.textContent = `${formatBytes(est.usage || 0)} used of ${formatBytes(est.quota || 0)}`;
+      }
+      if (el.storagePersistStatus && navigator.storage && navigator.storage.persisted) {
+        const persisted = await navigator.storage.persisted();
+        el.storagePersistStatus.textContent = persisted ? 'Protected (Persistent)' : 'Standard Browser Cache';
+      }
+    } catch (_) {}
+  }
+
   async function requestPersistentStorage() {
     try {
       if (navigator.storage && navigator.storage.persist) {
         await navigator.storage.persist();
       }
     } catch (_) {}
+    refreshStorageSummary();
   }
 
   async function acquireWakeLock() {
@@ -460,6 +554,7 @@
   }
 
   async function renderLibrary() {
+    refreshStorageSummary();
     try {
       const games = await dbGetAll();
       games.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
@@ -775,8 +870,8 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=34';
-    iframe.allow = 'fullscreen; gamepad; autoplay';
+    iframe.src = './player.html?v=36';
+    iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
       try {
@@ -914,9 +1009,46 @@
   if (el.fsLoadBtn) el.fsLoadBtn.addEventListener('click', quickLoadActiveSlot);
 
   if (el.stageResumeFsBtn) el.stageResumeFsBtn.addEventListener('click', enterStageFullscreen);
-  if (el.fsExitBtn) el.fsExitBtn.addEventListener('click', exitStageFullscreen);
+  if (el.fsMenuToggle && el.fsHud) {
+    el.fsMenuToggle.addEventListener('click', () => {
+      const open = el.fsHud.classList.toggle('menu-open');
+      el.fsMenuToggle.setAttribute('aria-expanded', String(open));
+      el.fsMenuToggle.textContent = open ? '✕ Close' : '☰ Menu';
+    });
+  }
+  if (el.fsExitBtn) {
+    el.fsExitBtn.addEventListener('click', () => {
+      if (el.fsHud) el.fsHud.classList.remove('menu-open');
+      if (el.fsMenuToggle) { el.fsMenuToggle.setAttribute('aria-expanded', 'false'); el.fsMenuToggle.textContent = '☰ Menu'; }
+      exitStageFullscreen();
+    });
+  }
   if (el.stageStopBtn) el.stageStopBtn.addEventListener('click', stopEmulatorSession);
   if (el.fsAspectBtn) el.fsAspectBtn.addEventListener('click', cycleAspectRatio);
+
+  // Built-In Instant Arcade Touch Controls (iPhone, iPad & Android)
+  if (el.arcadeTouchPad) {
+    el.arcadeTouchPad.querySelectorAll('.touch-key[data-key]').forEach((btn) => {
+      const code = btn.dataset.key;
+      const key = code === 'Space' ? ' ' : code;
+      const press = (e) => {
+        e.preventDefault();
+        btn.classList.add('active');
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
+      };
+      const release = (e) => {
+        if (e) e.preventDefault();
+        if (!btn.classList.contains('active')) return;
+        btn.classList.remove('active');
+        window.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true }));
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
+    });
+  }
 
   if (el.sidebarAspectSelect) {
     el.sidebarAspectSelect.value = selectedAspect;
@@ -1270,12 +1402,91 @@
   el.libraryAddBtn.addEventListener('click', () => openLauncherModal('psx', true));
   el.libraryClearBtn.addEventListener('click', async () => {
     const items = await dbGetAll();
-    if (items.length && confirm(`Clear all ${items.length} saved game(s)?`)) {
+    if (items.length && confirm(`Clear all ${items.length} pinned ROM(s)? Your save states and SRAM saves are kept safe.`)) {
       await dbClear();
-      showToast('Saved games cleared');
+      showToast('Pinned ROMs cleared (save states preserved)');
       renderLibrary();
     }
   });
+
+  if (el.exportSavesBtn) {
+    el.exportSavesBtn.addEventListener('click', async () => {
+      try {
+        const saves = await saveDbGetAll();
+        if (!saves.length) {
+          showToast('No save states or SRAM saves found yet — save a game first!');
+          return;
+        }
+        const payload = {
+          app: 'My Arcade',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: {
+            smoothMode: localStorage.getItem('my_arcade_smooth') || 'dolphin',
+            aspectRatio: localStorage.getItem('my_arcade_aspect') || 'auto',
+          },
+          saves: saves.map((r) => ({
+            key: r.key,
+            core: r.core || '',
+            fileName: r.fileName || '',
+            slot: r.slot || null,
+            updatedAt: r.updatedAt || Date.now(),
+            bytesBase64: r.bytes ? bytesToBase64(r.bytes) : '',
+          })),
+        };
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `my-arcade-saves-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast(`Exported ${saves.length} save record(s) to backup file!`);
+      } catch (err) {
+        showToast(`Export failed: ${err.message || err}`);
+      }
+    });
+  }
+
+  if (el.importSavesBtn && el.importSavesInput) {
+    el.importSavesBtn.addEventListener('click', () => {
+      el.importSavesInput.value = '';
+      el.importSavesInput.click();
+    });
+    el.importSavesInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || !Array.isArray(parsed.saves)) {
+          throw new Error('Invalid My Arcade save backup file');
+        }
+        let restored = 0;
+        for (const item of parsed.saves) {
+          if (!item.key || !item.bytesBase64) continue;
+          await saveDbPut({
+            key: item.key,
+            core: item.core || '',
+            fileName: item.fileName || '',
+            slot: item.slot || null,
+            updatedAt: item.updatedAt || Date.now(),
+            bytes: base64ToBytes(item.bytesBase64),
+          });
+          restored++;
+        }
+        if (parsed.settings) {
+          if (parsed.settings.smoothMode) localStorage.setItem('my_arcade_smooth', parsed.settings.smoothMode);
+          if (parsed.settings.aspectRatio) setAspectRatio(parsed.settings.aspectRatio, false);
+        }
+        refreshStorageSummary();
+        showToast(`Restored ${restored} save record(s) from backup!`);
+      } catch (err) {
+        showToast(`Import failed: ${err.message || err}`);
+      }
+    });
+  }
 
   /* Drag & Drop — Global + Player Stage Highlight */
   let dragDepth = 0;
@@ -1444,30 +1655,58 @@
       : '<strong>Standard Mode</strong> — refresh once if PSP requests SharedArrayBuffer.';
     const gpuMsg =
       webgpuReady === true
-        ? ' WebGPU hardware acceleration is ready for GameCube Online.'
+        ? ' Hardware GPU (WebGPU / WebGL2) is ready for GameCube Online.'
         : webgpuReady === false
-          ? ' For 60 FPS GameCube/Wii on Linux Chrome, enable <code>#enable-unsafe-webgpu</code> &amp; <code>#enable-vulkan</code> in <code>chrome://flags</code>.'
+          ? ' Touch & controller play ready; GameCube Online auto-selects the best renderer for this device.'
           : '';
     el.sidebarStatusNote.innerHTML = `${sabMsg}${gpuMsg}`;
+  }
+
+  function hasHardwareWebGL2() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2', { powerPreference: 'high-performance' });
+      if (!gl) return false;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const raw = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext?.();
+      return !/swiftshader|llvmpipe|softpipe|microsoft basic render/i.test(raw);
+    } catch (_) {
+      return false;
+    }
   }
 
   async function checkWebGPU() {
     el.webgpuStatusBadge.classList.remove('ok', 'warn');
     el.webgpuStatusBadge.textContent = 'CHECKING…';
     try {
-      if (!navigator.gpu) throw new Error('WebGPU API unavailable');
-      const adapter = await navigator.gpu.requestAdapter();
-      if (!adapter) throw new Error('No WebGPU adapter found (disabled on Linux by default)');
-      el.webgpuStatusBadge.classList.add('ok');
-      el.webgpuStatusBadge.textContent = 'WEBGPU READY';
-      el.webgpuStatusDesc.textContent = 'WebGPU hardware acceleration is active — GameCube Online can run at full speed.';
-      el.linuxWebgpuFix.classList.add('hidden');
-      updateSidebarStatusNote(true);
+      let adapter = null;
+      if (navigator.gpu) {
+        adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        if (!adapter) adapter = await navigator.gpu.requestAdapter();
+      }
+      if (adapter) {
+        el.webgpuStatusBadge.classList.add('ok');
+        el.webgpuStatusBadge.textContent = 'WEBGPU READY';
+        el.webgpuStatusDesc.textContent = 'WebGPU hardware acceleration is active — GameCube Online runs at full HD speed.';
+        el.linuxWebgpuFix.classList.add('hidden');
+        updateSidebarStatusNote(true);
+        return;
+      }
+      if (hasHardwareWebGL2()) {
+        el.webgpuStatusBadge.classList.add('ok');
+        el.webgpuStatusBadge.textContent = 'WEBGL2 GPU READY';
+        el.webgpuStatusDesc.textContent = 'Hardware WebGL2 GPU acceleration is active — GameCube Online & My Arcade run at full speed on Linux, iOS, iPadOS & Android automatically.';
+        el.linuxWebgpuFix.classList.add('hidden');
+        updateSidebarStatusNote(true);
+        return;
+      }
+      throw new Error('No hardware WebGPU or WebGL2 adapter detected');
     } catch (err) {
       el.webgpuStatusBadge.classList.add('warn');
-      el.webgpuStatusBadge.textContent = 'WEBGPU OFF';
-      el.webgpuStatusDesc.textContent = `GameCube / Wii browser play needs WebGPU (${err.message}).`;
-      el.linuxWebgpuFix.classList.remove('hidden');
+      el.webgpuStatusBadge.textContent = 'SOFTWARE MODE';
+      el.webgpuStatusDesc.textContent = `Hardware GPU unavailable (${err.message}); software fallback will still run automatically.`;
+      el.linuxWebgpuFix.classList.add('hidden');
       updateSidebarStatusNote(false);
     }
   }

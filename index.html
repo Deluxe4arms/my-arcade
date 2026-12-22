@@ -2,14 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090d18" />
   <title>My Arcade — Multi-Console Web Emulator &amp; Arcade</title>
-  <meta name="description" content="My Arcade — Instant fullscreen browser emulator supporting 26 retro &amp; 3D consoles (PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade), 3 timestamped save slots, HD shaders, and Xbox/PS4/PS3 controllers." />
+  <meta name="description" content="My Arcade — Instant fullscreen browser emulator supporting 26 retro &amp; 3D consoles (PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade), 3 timestamped save slots, HD shaders, and Xbox/PS4/PS3/touch controllers." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=34" />
+  <link rel="stylesheet" href="./styles.css?v=36" />
 </head>
 <body>
   <div class="space-noise" aria-hidden="true"></div>
@@ -106,24 +110,27 @@
             <div class="player-screen" id="player-stage">
               <!-- Floating HUD visible ONLY while .is-fullscreen -->
               <div class="fs-hud" id="fs-hud" role="toolbar" aria-label="Fullscreen controls">
-                <span class="player-badge" id="fs-core-badge">PS1</span>
-                <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
-                <select id="fs-video-select" class="stage-select" title="Switch True HD + xBRZ Texture Upscaling Mode" aria-label="Fullscreen Video Mode">
-                  <option value="dolphin">🐬 Dolphin HD (2x + xBRZ)</option>
-                  <option value="dolphin3x">💎 Dolphin 3x Ultra (3x + xBRZ)</option>
-                  <option value="realism">🎬 Realism HD (2x + xBRZ Tone)</option>
-                </select>
-                <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
-                  <option value="1">Slot 1</option>
-                  <option value="2">Slot 2</option>
-                  <option value="3">Slot 3</option>
-                </select>
-                <button class="stage-btn stage-btn-gold" id="fs-save-btn" title="Save State (F5)">💾 Save</button>
-                <button class="stage-btn" id="fs-load-btn" title="Load State (F7)">📂 Load</button>
-                <button class="stage-btn" id="fs-aspect-btn" title="Cycle Aspect Ratio (4:3 / 16:9 / Fill)">4:3</button>
-                <button class="stage-btn" id="fs-pad-btn" title="Focus game &amp; wake Xbox / PS4 / PS3 controller">🎮 Pad</button>
-                <button class="stage-btn" id="fs-keys-btn" title="Toggle controls guide">⌨ Keys</button>
-                <button class="stage-btn" id="fs-native-btn" title="Toggle OS full-monitor mode">⛶</button>
+                <button class="stage-btn fs-menu-toggle" id="fs-menu-toggle" type="button" aria-expanded="false" title="Show/hide fullscreen controls">☰ Menu</button>
+                <div class="fs-hud-drawer" id="fs-hud-drawer">
+                  <span class="player-badge" id="fs-core-badge">PS1</span>
+                  <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
+                  <select id="fs-video-select" class="stage-select" title="Switch True HD + xBRZ Texture Upscaling Mode" aria-label="Fullscreen Video Mode">
+                    <option value="dolphin">🐬 Dolphin HD (2x + xBRZ)</option>
+                    <option value="dolphin3x">💎 Dolphin 3x Ultra (3x + xBRZ)</option>
+                    <option value="realism">🎬 Realism HD (2x + xBRZ Tone)</option>
+                  </select>
+                  <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
+                    <option value="1">Slot 1</option>
+                    <option value="2">Slot 2</option>
+                    <option value="3">Slot 3</option>
+                  </select>
+                  <button class="stage-btn stage-btn-gold" id="fs-save-btn" title="Save State (F5)">💾 Save</button>
+                  <button class="stage-btn" id="fs-load-btn" title="Load State (F7)">📂 Load</button>
+                  <button class="stage-btn" id="fs-aspect-btn" title="Cycle Aspect Ratio (4:3 / 16:9 / Fill)">4:3</button>
+                  <button class="stage-btn" id="fs-pad-btn" title="Focus game &amp; wake Xbox / PS4 / PS3 controller">🎮 Pad</button>
+                  <button class="stage-btn" id="fs-keys-btn" title="Toggle controls guide">⌨ Keys</button>
+                  <button class="stage-btn" id="fs-native-btn" title="Toggle OS full-monitor mode">⛶</button>
+                </div>
                 <button class="stage-btn stage-btn-danger" id="fs-exit-btn" title="Collapse back to Player Bay without stopping game (Esc)">✕ Exit</button>
               </div>
 
@@ -192,7 +199,7 @@
               </div>
               <div class="spec-row">
                 <span class="spec-label">Input</span>
-                <span class="spec-value" id="spec-input">KEYBOARD / GAMEPAD</span>
+                <span class="spec-value" id="spec-input">TOUCH / GAMEPAD / KEYBOARD</span>
               </div>
             </div>
 
@@ -318,12 +325,29 @@
       <section id="view-library" class="view">
         <div class="view-toolbar">
           <div>
-            <h2>Saved Games</h2>
-            <p class="muted">Stored privately in your browser (IndexedDB) for 1-click launching. Never uploaded online.</p>
+            <h2>Saved Games &amp; Local Storage</h2>
+            <p class="muted">Stored privately in your browser (IndexedDB) for 1-click launching and save-state backups. Never uploaded online.</p>
           </div>
           <div class="toolbar-actions">
             <button class="btn btn-primary btn-sm" id="library-add-btn">＋ Add Game</button>
-            <button class="btn btn-danger-ghost btn-sm" id="library-clear-btn">Clear All</button>
+            <button class="btn btn-secondary btn-sm" id="export-saves-btn" title="Download all save slots &amp; in-game saves as a backup file">⬇ Export Saves</button>
+            <button class="btn btn-secondary btn-sm" id="import-saves-btn" title="Restore save slots &amp; in-game saves from a backup file">⬆ Import Saves</button>
+            <input type="file" id="import-saves-input" class="hidden" accept=".json,application/json" aria-hidden="true" />
+            <button class="btn btn-danger-ghost btn-sm" id="library-clear-btn">Clear ROMs</button>
+          </div>
+        </div>
+        <div class="storage-summary-bar" id="storage-summary-bar">
+          <div class="storage-stat">
+            <span class="spec-label">BROWSER STORAGE</span>
+            <strong id="storage-quota-text">Calculating…</strong>
+          </div>
+          <div class="storage-stat">
+            <span class="spec-label">SAVED STATES &amp; SRAM</span>
+            <strong id="storage-saves-count">0 files</strong>
+          </div>
+          <div class="storage-stat">
+            <span class="spec-label">PERSISTENCE</span>
+            <strong id="storage-persist-status">Checking…</strong>
           </div>
         </div>
         <div id="library-grid" class="library-grid"></div>
@@ -518,13 +542,24 @@
     <div class="arcade-stage">
       <canvas id="arcade-canvas" width="900" height="580"></canvas>
       <div class="arcade-controls-bar" id="arcade-controls-hint"></div>
+      <div class="arcade-touch-pad" id="arcade-touch-pad" aria-label="On-screen touch controls">
+        <div class="arcade-touch-dpad">
+          <button type="button" class="touch-key" data-key="ArrowLeft" aria-label="Left">◀</button>
+          <div class="arcade-touch-ud">
+            <button type="button" class="touch-key" data-key="ArrowUp" aria-label="Up / Rotate">▲</button>
+            <button type="button" class="touch-key" data-key="ArrowDown" aria-label="Down">▼</button>
+          </div>
+          <button type="button" class="touch-key" data-key="ArrowRight" aria-label="Right">▶</button>
+        </div>
+        <button type="button" class="touch-key touch-action" data-key="Space" aria-label="Fire / Action">ACTION</button>
+      </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=34"></script>
-  <script src="./arcade.js?v=34"></script>
-  <script src="./app.js?v=34"></script>
+  <script src="./controllers.js?v=36"></script>
+  <script src="./arcade.js?v=36"></script>
+  <script src="./app.js?v=36"></script>
 </body>
 </html>
