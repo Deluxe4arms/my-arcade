@@ -138,9 +138,15 @@
 
   <script>
     /* =====================================================================
-       0. PRESERVE DRAWING BUFFER SHIM (Runs BEFORE EmulatorJS loader.js!)
+       0. PLATFORM DETECTION + PRESERVE DRAWING BUFFER SHIM
+       - On iOS/iPadOS Safari, skip the double-canvas HD overlay & preserveDrawingBuffer
+         to cut WebKit GPU VRAM in half and prevent Jetsam crashes on 3D games!
        ===================================================================== */
+    const IS_IOS_OR_IPAD = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
     (function installPreserveBufferShim() {
+      if (IS_IOS_OR_IPAD) return;
       const origGetContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, attrs) {
         if (
@@ -378,6 +384,7 @@
 
       function start(mode) {
         setMode(mode || 'dolphin');
+        if (IS_IOS_OR_IPAD) return; // Single-canvas native WebGL on iPhone/iPad saves ~50% GPU VRAM
         if (!started) {
           started = true;
           requestAnimationFrame(renderLoop);
@@ -771,8 +778,8 @@
         return {
           ppsspp_internal_resolution: '960x544',
           ppsspp_texture_filtering: 'Linear',
-          ppsspp_texture_anisotropic_filtering: '16x',
-          ppsspp_spline_quality: 'High',
+          ppsspp_texture_anisotropic_filtering: IS_IOS_OR_IPAD ? '4x' : '16x',
+          ppsspp_spline_quality: IS_IOS_OR_IPAD ? 'Medium' : 'High',
         };
       }
       if (core === 'psx') {
@@ -901,11 +908,15 @@
       const createdUrls = [];
       let gameUrl = config.gameUrl || '';
       if (config.romBlob) {
-        try {
-          gameUrl = new File([config.romBlob], fileName, { type: config.romBlob.type || 'application/octet-stream' });
-        } catch (_) {
-          gameUrl = URL.createObjectURL(config.romBlob);
-          createdUrls.push(gameUrl);
+        if (typeof File !== 'undefined' && config.romBlob instanceof File && config.romBlob.name === fileName) {
+          gameUrl = config.romBlob;
+        } else {
+          try {
+            gameUrl = new File([config.romBlob], fileName, { type: config.romBlob.type || 'application/octet-stream' });
+          } catch (_) {
+            gameUrl = URL.createObjectURL(config.romBlob);
+            createdUrls.push(gameUrl);
+          }
         }
       }
 

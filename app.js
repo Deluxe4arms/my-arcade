@@ -910,7 +910,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=36';
+    iframe.src = './player.html?v=39';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
