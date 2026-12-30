@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>My Arcade Player</title>
-  <script src="./coi-serviceworker.js"></script>
+  <script src="./coi-serviceworker.js?v=52"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -144,7 +144,8 @@
          to cut GPU VRAM in half and prevent OOM crashes on heavy 3D games!
        ===================================================================== */
     const IS_IOS_OR_IPAD = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+      (typeof navigator.standalone === 'boolean' && navigator.maxTouchPoints > 1);
     const IS_ANDROID_MOBILE = /Android/i.test(navigator.userAgent);
     const IS_MOBILE_GPU = IS_IOS_OR_IPAD || IS_ANDROID_MOBILE;
 
@@ -802,6 +803,14 @@
         };
       }
       if (core === 'n64') {
+        if (IS_IOS_OR_IPAD) {
+          // Safe Metal/WebGL2 settings for iOS 26/27 & iPadOS 26/27 (prevents WebKit WASM OOM)
+          return {
+            'mupen64plus-43screensize': '640x480',
+            'mupen64plus-169screensize': '960x540',
+            'mupen64plus-BilinearMode': 'standard',
+          };
+        }
         if (tier === 0) {
           return {
             'mupen64plus-43screensize': want3x ? '1280x960' : '960x720',
@@ -944,7 +953,15 @@
 
       titleEl.textContent = `Loading ${displayName} (${config.coreLabel || config.core})…`;
 
-      const needsThreads = config.core === 'psp';
+      // On iOS/iPadOS 26 & 27 Safari, automatically route heavy desktop-only cores
+      // (Beetle PSX HW / ParaLLEl N64) to WebKit-proven 60 FPS cores so every console boots reliably!
+      let effectiveCore = config.core;
+      if (IS_IOS_OR_IPAD) {
+        if (effectiveCore === 'mednafen_psx_hw') effectiveCore = 'psx';
+        else if (effectiveCore === 'parallel-n64') effectiveCore = 'n64';
+      }
+
+      const needsThreads = effectiveCore === 'psp';
       if (needsThreads && !window.crossOriginIsolated) {
         descEl.textContent = 'PSP requires SharedArrayBuffer (HTTPS + Cross-Origin Isolation). Refresh once if PSP stalls.';
       }
@@ -969,7 +986,7 @@
       navigator.storage?.persist?.().catch(() => {});
 
       window.EJS_player = '#game';
-      window.EJS_core = config.core;
+      window.EJS_core = effectiveCore;
       window.EJS_gameID = gameId;
       window.EJS_gameId = gameId;
       window.EJS_gameName = fileName;
@@ -977,14 +994,14 @@
       window.EJS_color = '#f4c84a';
       window.EJS_startOnLoaded = true;
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-      window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
+      window.EJS_threads = !IS_IOS_OR_IPAD && needsThreads && Boolean(window.crossOriginIsolated);
       window.EJS_saveInterval = 1500;
       window.EJS_AdUrl = '';
 
       // Apply tiered True HD + xBRZ texture scaling (auto-heals Tier 0 -> Tier 1 -> Tier 2 on huge ISOs!)
       // On iOS/iPadOS & Android mobile devices, start at Tier 1 (2x HD + Linear, skipping heavy CPU xBRZ cache)
       // to stay safely under mobile RAM limits while keeping crisp 2x HD visuals.
-      const baseTier = (IS_MOBILE_GPU && (config.core === 'psp' || config.core === 'n64')) ? 1 : 0;
+      const baseTier = (IS_MOBILE_GPU && (effectiveCore === 'psp' || effectiveCore === 'n64')) ? 1 : 0;
       try {
         const savedTier = Number(sessionStorage.getItem(fallbackKey) || String(baseTier));
         currentTier = Number.isFinite(savedTier) ? Math.max(baseTier, Math.min(2, savedTier)) : baseTier;
@@ -992,7 +1009,7 @@
         currentTier = baseTier;
       }
 
-      const hdCoreOpts = buildSafeHDCoreOptions(config.core, smoothMode, currentTier);
+      const hdCoreOpts = buildSafeHDCoreOptions(effectiveCore, smoothMode, currentTier);
       if (hdCoreOpts) {
         window.EJS_defaultOptions = hdCoreOpts;
       }
@@ -1286,14 +1303,21 @@
         }
       }, 250);
 
-      document.addEventListener('pointerdown', () => {
+      function unlockEjsAudio() {
         if (window.__WAKE_GAMEPADS__) window.__WAKE_GAMEPADS__();
         try {
           const emu = window.EJS_emulator;
           const ctx = emu && (emu.audioContext || (emu.Module && emu.Module.AL && emu.Module.AL.currentCtx && emu.Module.AL.currentCtx.audioCtx));
-          if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+          // iOS/iPadOS 26 & 27 Safari can put AudioContext in 'interrupted' state after app-switch or lock
+          if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
         } catch (_) {}
-      }, { passive: true });
+      }
+      document.addEventListener('pointerdown', unlockEjsAudio, { passive: true });
+      document.addEventListener('touchstart', unlockEjsAudio, { passive: true });
+      document.addEventListener('touchend', unlockEjsAudio, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') unlockEjsAudio();
+      });
 
       // Block Safari pinch-zoom and double-tap zoom during touch gameplay
       for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
@@ -1310,6 +1334,7 @@
 
       const script = document.createElement('script');
       script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+      script.crossOrigin = 'anonymous';
       script.async = true;
       script.onerror = function () {
         clearInterval(mountWatcher);

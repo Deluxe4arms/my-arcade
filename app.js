@@ -1924,7 +1924,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = core === 'psp' ? './psp-player/index.html?v=51' : './player.html?v=51';
+    iframe.src = core === 'psp' ? './psp-player/index.html?v=52' : './player.html?v=52';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -2139,8 +2139,15 @@
 
   if (el.fsNativeBtn) {
     el.fsNativeBtn.addEventListener('click', () => {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else if (el.playerStage.requestFullscreen) el.playerStage.requestFullscreen().catch(() => {});
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (el.playerStage.requestFullscreen) {
+          el.playerStage.requestFullscreen().catch(() => {});
+        } else if (el.playerStage.webkitRequestFullscreen) {
+          el.playerStage.webkitRequestFullscreen();
+        }
+      } catch (_) {}
     });
   }
 

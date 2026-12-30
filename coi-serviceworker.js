@@ -27,7 +27,9 @@ if (typeof window === 'undefined') {
             return response;
           }
           const newHeaders = new Headers(response.headers);
-          newHeaders.set('Cross-Origin-Embedder-Policy', 'credentialless');
+          // require-corp is required by WebKit (iOS 26/27, iPadOS 26/27, macOS Safari) to enable
+          // crossOriginIsolated + SharedArrayBuffer for Standalone PPSSPP & threaded cores!
+          newHeaders.set('Cross-Origin-Embedder-Policy', 'require-corp');
           newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
           newHeaders.set('Cross-Origin-Resource-Policy', 'same-origin');
 
@@ -104,6 +106,7 @@ if (typeof window === 'undefined') {
     navigator.serviceWorker
       .register(swUrl, { scope: swScope, updateViaCache: 'none' })
       .then((registration) => {
+        registration.update().catch(() => {});
         const triggerReload = () => {
           if (window.crossOriginIsolated) return;
           waitForServiceWorkerControl(4000).then(() => {

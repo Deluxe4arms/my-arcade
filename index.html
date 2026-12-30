@@ -4,16 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="My Arcade" />
+  <meta name="application-name" content="My Arcade" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0f1a" />
+  <link rel="manifest" href="./manifest.webmanifest?v=52" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png?v=52" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png?v=52" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=52" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png?v=52" />
   <title>My Arcade — Apple TV Style Multi-Console Arcade</title>
   <meta name="description" content="My Arcade — Apple TV (tvOS) style browser arcade supporting standalone PPSSPP 1.20.4 WebAssembly for PSP plus 25 retro &amp; 3D consoles, instant fullscreen, 3 save slots, and Xbox/PS4/PS5/touch controllers." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="./coi-serviceworker.js?v=43"></script>
-  <link rel="stylesheet" href="./styles.css?v=49" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin />
+  <script src="./coi-serviceworker.js?v=52"></script>
+  <link rel="stylesheet" href="./styles.css?v=52" />
 </head>
 <body>
   <!-- Dynamic Apple TV Ambient Wallpaper Glow (shifts softly with focused Apple TV box) -->
@@ -33,7 +40,7 @@
     <header class="top-bar tv-topbar">
       <a class="brand-cluster" href="#play" id="brand-home-link">
         <div class="brand-mark tv-brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M8 21h8"/></svg>
+          <img src="./assets/icons/apple-touch-icon.png" alt="My Arcade" class="tv-brand-logo-img" />
         </div>
         <div class="brand-text">
           <span class="brand-kicker">My Arcade</span>
@@ -558,6 +565,6 @@
 
   <script src="./controllers.js?v=49"></script>
   <script src="./arcade.js?v=49"></script>
-  <script src="./app.js?v=51"></script>
+  <script src="./app.js?v=52"></script>
 </body>
 </html>

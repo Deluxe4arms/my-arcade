@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>My Arcade — Standalone PPSSPP Player</title>
-  <script src="../coi-serviceworker.js"></script>
+  <script src="../coi-serviceworker.js?v=52"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -163,8 +163,11 @@
       const actionsEl = document.getElementById('status-actions');
       const toastEl = document.getElementById('toast');
 
-      const IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+      const IS_IPHONE = /iPhone|iPod/i.test(navigator.userAgent);
+      const IS_IPAD = /iPad/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const IS_IOS_OR_IPAD = IS_IPHONE || IS_IPAD;
+      const IS_TOUCH = IS_IOS_OR_IPAD || /Android/i.test(navigator.userAgent) ||
         !!window.matchMedia?.('(pointer: coarse)')?.matches;
 
       let runtimeReady = false;
@@ -492,7 +495,9 @@
         let text = '';
         try { text = new TextDecoder().decode(FS.readFile(iniPath)); } catch (_) {}
 
-        const resScale = IS_TOUCH ? '2' : (smoothMode === 'dolphin3x' ? '3' : '2');
+        // iPhone uses 1x internal resolution to stay well inside iOS Jetsam RAM budget;
+        // iPadOS 26/27 & desktop use crisp 2x/3x HD!
+        const resScale = IS_IPHONE ? '1' : (IS_TOUCH ? '2' : (smoothMode === 'dolphin3x' ? '3' : '2'));
         const settings = [
           ['General', 'CurrentDirectory', VIRTUAL_GAME_DIR],
           ['General', 'ForceLagSync2', 'True'],
@@ -510,8 +515,8 @@
           ['Graphics', 'AnisotropyLevel', IS_TOUCH ? '2' : '4'],
           ['Graphics', 'TextureFiltering', '4'],
           ['Sound', 'Enable', 'True'],
-          ['Sound', 'ExtraAudioBuffering', 'False'],
-          ['Sound', 'AudioBufferSize', '1024'],
+          ['Sound', 'ExtraAudioBuffering', IS_IOS_OR_IPAD ? 'True' : 'False'],
+          ['Sound', 'AudioBufferSize', IS_IOS_OR_IPAD ? '2048' : '1024'],
           ['Sound', 'FillAudioGaps', 'True'],
           ['Sound', 'AudioSyncMode', '0'],
         ];
@@ -688,13 +693,18 @@
         return { slot: target, bytesLength: match.size || 0, updatedAt: match.mtime || null };
       };
 
-      // Resume WebAudio & focus canvas on any pointer/key interaction
+      // Resume WebAudio & focus canvas on any pointer/touch interaction or returning from iOS background
       const unlockAudioAndFocus = () => {
         const ctx = window.Module?.SDL2?.audioContext;
-        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
         canvas.focus();
       };
       window.addEventListener('pointerdown', unlockAudioAndFocus, { passive: true });
+      window.addEventListener('touchstart', unlockAudioAndFocus, { passive: true });
+      window.addEventListener('touchend', unlockAudioAndFocus, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') unlockAudioAndFocus();
+      });
       window.addEventListener('keydown', (e) => {
         if (e.code === 'F5') {
           e.preventDefault();
