@@ -165,6 +165,11 @@
     tvSettingsDrawer: document.getElementById('tv-settings-drawer'),
     tvThemeToggle: document.getElementById('tv-theme-toggle'),
     tvClock: document.getElementById('tv-clock'),
+    tvFolderOverlay: document.getElementById('tv-folder-overlay'),
+    tvFolderTitle: document.getElementById('tv-folder-title'),
+    tvFolderGrid: document.getElementById('tv-folder-grid'),
+    tvFolderCloseBtn: document.getElementById('tv-folder-close-btn'),
+    tvFolderAddBtn: document.getElementById('tv-folder-add-btn'),
     popularGrid: document.getElementById('popular-grid'),
     homeArcadeGrid: document.getElementById('home-arcade-grid'),
     homeSavedWrap: document.getElementById('home-saved-wrap'),
@@ -476,72 +481,189 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
   });
 
-  /* Authentic Apple TV (tvOS) App Box Gradients, Vector Icons & Ambient Glows */
+  /* Authentic Apple TV (tvOS) App Box Gradients + Distinct Console Logo SVGs for EVERY System */
   const CONSOLE_ART = {
     psp: {
-      bg: 'linear-gradient(145deg, #2563eb 0%, #1d4ed8 48%, #0f172a 100%)',
-      glow: ['rgba(37, 99, 235, 0.52)', 'rgba(14, 165, 233, 0.28)'],
+      bg: 'linear-gradient(145deg, #2563eb 0%, #1d4ed8 48%, #0b1433 100%)',
+      glow: ['rgba(37, 99, 235, 0.54)', 'rgba(14, 165, 233, 0.3)'],
       pill: 'PPSSPP 1.20',
       label: 'PSP',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="4" y="13" width="40" height="22" rx="11" stroke="currentColor" stroke-width="3"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="24" r="2.2" fill="currentColor"/><circle cx="38.5" cy="24" r="2.2" fill="currentColor"/></svg>',
+      svg: '<svg viewBox="0 0 64 40" fill="none"><rect x="3" y="7" width="58" height="26" rx="13" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.6"/><rect x="17" y="11" width="30" height="18" rx="3" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2"/><path d="M10 17v6M7 20h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="54" cy="17" r="1.6" fill="#34d399"/><circle cx="54" cy="23" r="1.6" fill="#60a5fa"/><circle cx="51" cy="20" r="1.6" fill="#f472b6"/><circle cx="57" cy="20" r="1.6" fill="#f87171"/></svg>',
     },
     psx: {
       bg: 'linear-gradient(145deg, #334155 0%, #1e293b 52%, #090d16 100%)',
-      glow: ['rgba(59, 130, 246, 0.42)', 'rgba(100, 116, 139, 0.34)'],
+      glow: ['rgba(59, 130, 246, 0.44)', 'rgba(239, 68, 68, 0.24)'],
       pill: 'SONY',
-      label: 'PS1',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="2.5"/></svg>',
+      label: 'PlayStation',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M25 6v28" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/><path d="M25 9c8 0 11 4 11 9s-3 8-11 8" stroke="#facc15" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M8 31c6-4 17-5 24-2 6 2 14 1 16-2" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/><path d="M10 36c7-3 18-3 26 0" stroke="#34d399" stroke-width="2.8" stroke-linecap="round"/></svg>',
     },
     mednafen_psx_hw: {
-      bg: 'linear-gradient(145deg, #1e40af 0%, #1e3a8a 55%, #0b132b 100%)',
-      glow: ['rgba(30, 64, 175, 0.5)', 'rgba(56, 189, 248, 0.28)'],
+      bg: 'linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 55%, #09122c 100%)',
+      glow: ['rgba(30, 64, 175, 0.52)', 'rgba(56, 189, 248, 0.3)'],
       pill: '4× HD',
       label: 'PS1 HD',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><circle cx="28" cy="22" r="16" stroke="currentColor" stroke-width="2.8" fill="currentColor" fill-opacity="0.14"/><circle cx="28" cy="22" r="5" fill="#38bdf8"/><path d="M19 13l18 18" stroke="#facc15" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/></svg>',
     },
     n64: {
       bg: 'linear-gradient(145deg, #10b981 0%, #059669 52%, #064e3b 100%)',
-      glow: ['rgba(16, 185, 129, 0.48)', 'rgba(250, 204, 21, 0.26)'],
-      pill: 'NINTENDO',
+      glow: ['rgba(16, 185, 129, 0.5)', 'rgba(250, 204, 21, 0.28)'],
+      pill: '64-BIT',
       label: 'N64',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><path d="M12 36V12l12 15 12-15v24" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><path d="M10 38V12l7-4v30l-7 0z" fill="#22c55e"/><path d="M31 38V8l7 4v26h-7z" fill="#ef4444"/><path d="M17 8l14 18v12L17 20V8z" fill="#facc15"/><path d="M10 12l7-4 14 18 7-14" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+    },
+    'parallel-n64': {
+      bg: 'linear-gradient(145deg, #047857 0%, #065f46 55%, #022c22 100%)',
+      glow: ['rgba(5, 150, 105, 0.48)', 'rgba(56, 189, 248, 0.26)'],
+      pill: 'ALT CORE',
+      label: 'N64 Alt',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><polygon points="24,6 42,16 42,32 24,42 6,32 6,16" fill="currentColor" fill-opacity="0.16" stroke="#facc15" stroke-width="2.8"/><path d="M16 31V17l16 14V17" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     },
     nds: {
       bg: 'linear-gradient(145deg, #38bdf8 0%, #0284c7 55%, #0c4a6e 100%)',
-      glow: ['rgba(56, 189, 248, 0.46)', 'rgba(59, 130, 246, 0.3)'],
+      glow: ['rgba(56, 189, 248, 0.48)', 'rgba(59, 130, 246, 0.3)'],
       pill: 'DUAL SCREEN',
-      label: 'NDS',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="11" y="7" width="26" height="14" rx="3" stroke="currentColor" stroke-width="2.8"/><rect x="11" y="27" width="26" height="14" rx="3" stroke="currentColor" stroke-width="2.8"/></svg>',
+      label: 'Nintendo DS',
+      svg: '<svg viewBox="0 0 54 44" fill="none"><rect x="7" y="6" width="26" height="17" rx="3.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.8"/><rect x="21" y="21" width="26" height="17" rx="3.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.8"/></svg>',
     },
     gba: {
       bg: 'linear-gradient(145deg, #8b5cf6 0%, #6d28d9 55%, #3b0764 100%)',
-      glow: ['rgba(139, 92, 246, 0.5)', 'rgba(192, 132, 252, 0.26)'],
-      pill: 'HANDHELD',
-      label: 'GBA',
-      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="13" width="36" height="22" rx="7" stroke="currentColor" stroke-width="3"/><rect x="16" y="18" width="16" height="12" rx="2" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/></svg>',
+      glow: ['rgba(139, 92, 246, 0.52)', 'rgba(192, 132, 252, 0.28)'],
+      pill: '32-BIT',
+      label: 'Game Boy Adv',
+      svg: '<svg viewBox="0 0 64 40" fill="none"><path d="M12 9h40c5 0 9 5 9 11s-4 11-9 11H12c-5 0-9-5-9-11s4-11 9-11z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.6"/><rect x="19" y="13" width="26" height="14" rx="2.5" fill="#0f172a" fill-opacity="0.55" stroke="currentColor" stroke-width="2"/><path d="M11 17v6M8 20h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="52" cy="21" r="2" fill="#e9d5ff"/><circle cx="56" cy="18" r="2" fill="#ffffff"/></svg>',
     },
     snes: {
       bg: 'linear-gradient(145deg, #6366f1 0%, #4338ca 55%, #1e1b4b 100%)',
       glow: ['rgba(99, 102, 241, 0.5)', 'rgba(167, 139, 250, 0.3)'],
       pill: '16-BIT',
       label: 'SNES',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><circle cx="20" cy="16" r="6" fill="#3b82f6"/><circle cx="34" cy="12" r="6" fill="#22c55e"/><circle cx="24" cy="30" r="6" fill="#facc15"/><circle cx="38" cy="26" r="6" fill="#ef4444"/></svg>',
     },
     nes: {
       bg: 'linear-gradient(145deg, #ef4444 0%, #dc2626 55%, #7f1d1d 100%)',
-      glow: ['rgba(239, 68, 68, 0.48)', 'rgba(249, 115, 22, 0.26)'],
+      glow: ['rgba(239, 68, 68, 0.5)', 'rgba(249, 115, 22, 0.26)'],
       pill: '8-BIT',
       label: 'NES',
+      svg: '<svg viewBox="0 0 64 40" fill="none"><rect x="4" y="8" width="56" height="24" rx="4" fill="#1e293b" fill-opacity="0.55" stroke="currentColor" stroke-width="2.6"/><path d="M15 15v10M10 20h10" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="26" y="22" width="5" height="2.4" rx="1" fill="#cbd5e1"/><rect x="33" y="22" width="5" height="2.4" rx="1" fill="#cbd5e1"/><circle cx="46" cy="22" r="3.4" fill="#ff5555" stroke="#fff" stroke-width="1.5"/><circle cx="54" cy="22" r="3.4" fill="#ff5555" stroke="#fff" stroke-width="1.5"/></svg>',
+    },
+    gb: {
+      bg: 'linear-gradient(145deg, #14b8a6 0%, #0f766e 55%, #042f2e 100%)',
+      glow: ['rgba(20, 184, 166, 0.48)', 'rgba(163, 230, 53, 0.28)'],
+      pill: 'POCKET',
+      label: 'Game Boy',
+      svg: '<svg viewBox="0 0 44 48" fill="none"><rect x="9" y="4" width="26" height="40" rx="5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.6"/><rect x="13" y="8" width="18" height="14" rx="2" fill="#a3e635" fill-opacity="0.72" stroke="currentColor" stroke-width="1.8"/><path d="M16 28v6M13 31h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="33" r="2" fill="#f43f5e"/><circle cx="30" cy="30" r="2" fill="#f43f5e"/></svg>',
+    },
+    virtualboy: {
+      bg: 'linear-gradient(145deg, #be123c 0%, #881337 55%, #310615 100%)',
+      glow: ['rgba(225, 29, 72, 0.5)', 'rgba(239, 68, 68, 0.3)'],
+      pill: '3D RED',
+      label: 'Virtual Boy',
+      svg: '<svg viewBox="0 0 60 40" fill="none"><rect x="6" y="10" width="48" height="20" rx="8" fill="#000" fill-opacity="0.4" stroke="#fb7185" stroke-width="2.8"/><circle cx="21" cy="20" r="5.5" stroke="#ff2d55" stroke-width="2.8"/><circle cx="39" cy="20" r="5.5" stroke="#ff2d55" stroke-width="2.8"/></svg>',
     },
     segaMD: {
-      bg: 'linear-gradient(145deg, #0ea5e9 0%, #1d4ed8 58%, #0f172a 100%)',
-      glow: ['rgba(14, 165, 233, 0.48)', 'rgba(29, 78, 216, 0.34)'],
-      pill: 'SEGA',
-      label: 'GENESIS',
+      bg: 'linear-gradient(145deg, #0ea5e9 0%, #1d4ed8 58%, #0b1433 100%)',
+      glow: ['rgba(14, 165, 233, 0.5)', 'rgba(29, 78, 216, 0.34)'],
+      pill: '16-BIT',
+      label: 'Genesis',
+      svg: '<svg viewBox="0 0 64 40" fill="none"><rect x="5" y="10" width="54" height="20" rx="10" fill="currentColor" fill-opacity="0.14" stroke="#7dd3fc" stroke-width="2.6"/><path d="M14 20h36" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="6 3"/><circle cx="20" cy="20" r="4" fill="#38bdf8"/><circle cx="44" cy="20" r="4" fill="#facc15"/></svg>',
+    },
+    segaSaturn: {
+      bg: 'linear-gradient(145deg, #3b82f6 0%, #283593 55%, #11183b 100%)',
+      glow: ['rgba(59, 130, 246, 0.48)', 'rgba(99, 102, 241, 0.32)'],
+      pill: '32-BIT',
+      label: 'Saturn',
+      svg: '<svg viewBox="0 0 60 44" fill="none"><circle cx="30" cy="22" r="11" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.6"/><ellipse cx="30" cy="22" rx="24" ry="7" transform="rotate(-18 30 22)" stroke="#7dd3fc" stroke-width="2.8"/></svg>',
+    },
+    segaCD: {
+      bg: 'linear-gradient(145deg, #0d9488 0%, #0f766e 55%, #042f2e 100%)',
+      glow: ['rgba(13, 148, 136, 0.48)', 'rgba(45, 212, 191, 0.28)'],
+      pill: 'DISC',
+      label: 'Sega CD',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.8"/><circle cx="24" cy="24" r="6" fill="#0f172a" stroke="#5eead4" stroke-width="2.4"/><path d="M12 16l8 5M28 27l8 5" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    },
+    sega32x: {
+      bg: 'linear-gradient(145deg, #475569 0%, #334155 55%, #0f172a 100%)',
+      glow: ['rgba(100, 116, 139, 0.45)', 'rgba(250, 204, 21, 0.28)'],
+      pill: 'ADD-ON',
+      label: 'Sega 32X',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M14 10l12 12-12 12M30 10l12 12-12 12" stroke="#facc15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    },
+    segaMS: {
+      bg: 'linear-gradient(145deg, #2563eb 0%, #1e40af 55%, #0c1738 100%)',
+      glow: ['rgba(37, 99, 235, 0.48)', 'rgba(239, 68, 68, 0.24)'],
+      pill: '8-BIT',
+      label: 'Master Sys',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><rect x="8" y="8" width="40" height="28" rx="4" stroke="currentColor" stroke-width="2.6"/><path d="M8 22h40M28 8v28" stroke="currentColor" stroke-width="1.8" opacity="0.5"/><path d="M12 32L44 12" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/></svg>',
+    },
+    segaGG: {
+      bg: 'linear-gradient(145deg, #475569 0%, #1e293b 55%, #090d16 100%)',
+      glow: ['rgba(59, 130, 246, 0.42)', 'rgba(34, 197, 94, 0.28)'],
+      pill: 'COLOR',
+      label: 'Game Gear',
+      svg: '<svg viewBox="0 0 60 40" fill="none"><ellipse cx="18" cy="20" rx="5.5" ry="12" transform="rotate(18 18 20)" fill="#ef4444"/><ellipse cx="30" cy="20" rx="5.5" ry="12" transform="rotate(18 30 20)" fill="#22c55e"/><ellipse cx="42" cy="20" rx="5.5" ry="12" transform="rotate(18 42 20)" fill="#3b82f6"/></svg>',
     },
     arcade: {
       bg: 'linear-gradient(145deg, #f97316 0%, #ea580c 55%, #7c2d12 100%)',
-      glow: ['rgba(249, 115, 22, 0.48)', 'rgba(244, 63, 94, 0.28)'],
+      glow: ['rgba(249, 115, 22, 0.5)', 'rgba(244, 63, 94, 0.28)'],
       pill: 'FBNEO',
-      label: 'ARCADE',
+      label: 'Arcade',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><rect x="8" y="28" width="40" height="10" rx="4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.6"/><line x1="22" y1="28" x2="22" y2="14" stroke="currentColor" stroke-width="3.2"/><circle cx="22" cy="11" r="6" fill="#ff3b30" stroke="#ffffff" stroke-width="2"/><circle cx="36" cy="24" r="3" fill="#facc15"/><circle cx="43" cy="24" r="3" fill="#38bdf8"/></svg>',
+    },
+    mame2003_plus: {
+      bg: 'linear-gradient(145deg, #ea580c 0%, #b91c1c 55%, #450a0a 100%)',
+      glow: ['rgba(234, 88, 12, 0.5)', 'rgba(250, 204, 21, 0.28)'],
+      pill: 'CABINET',
+      label: 'MAME',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M8 34L17 10l11 16 11-16 9 24" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    },
+    pce: {
+      bg: 'linear-gradient(145deg, #7c3aed 0%, #4c1d95 55%, #1e1038 100%)',
+      glow: ['rgba(124, 58, 237, 0.5)', 'rgba(249, 115, 22, 0.26)'],
+      pill: 'TURBO',
+      label: 'PC Engine',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><rect x="10" y="9" width="36" height="26" rx="4" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.6"/><path d="M18 22h20M28 14l8 8-8 8" stroke="#fb923c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    },
+    atari2600: {
+      bg: 'linear-gradient(145deg, #b45309 0%, #78350f 55%, #2b1305 100%)',
+      glow: ['rgba(217, 119, 6, 0.48)', 'rgba(239, 68, 68, 0.28)'],
+      pill: 'ATARI',
+      label: 'Atari 2600',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><line x1="28" y1="8" x2="28" y2="36" stroke="#facc15" stroke-width="4" stroke-linecap="round"/><path d="M21 8c0 14-4 22-11 28" stroke="#f97316" stroke-width="4" stroke-linecap="round"/><path d="M35 8c0 14 4 22 11 28" stroke="#f97316" stroke-width="4" stroke-linecap="round"/></svg>',
+    },
+    atari7800: {
+      bg: 'linear-gradient(145deg, #92400e 0%, #57250b 55%, #1c0c04 100%)',
+      glow: ['rgba(180, 83, 9, 0.46)', 'rgba(250, 204, 21, 0.26)'],
+      pill: 'PROSYSTEM',
+      label: 'Atari 7800',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><line x1="28" y1="8" x2="28" y2="36" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><path d="M21 8c0 14-4 22-11 28" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><path d="M35 8c0 14 4 22 11 28" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/></svg>',
+    },
+    atarilynx: {
+      bg: 'linear-gradient(145deg, #3f3f46 0%, #27272a 55%, #09090b 100%)',
+      glow: ['rgba(249, 115, 22, 0.42)', 'rgba(161, 161, 170, 0.3)'],
+      pill: 'HANDHELD',
+      label: 'Atari Lynx',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M8 22c6-9 14-12 20-12s14 3 20 12c-6 9-14 12-20 12S14 31 8 22z" stroke="#f97316" stroke-width="3" fill="currentColor" fill-opacity="0.14"/><ellipse cx="28" cy="22" rx="3" ry="8" fill="#facc15"/></svg>',
+    },
+    atarijaguar: {
+      bg: 'linear-gradient(145deg, #dc2626 0%, #991b1b 55%, #3b0707 100%)',
+      glow: ['rgba(220, 38, 38, 0.5)', 'rgba(250, 204, 21, 0.28)'],
+      pill: '64-BIT',
+      label: 'Jaguar',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M14 34L22 10M26 36L34 8M38 34L46 12" stroke="#facc15" stroke-width="4" stroke-linecap="round"/></svg>',
+    },
+    ngp: {
+      bg: 'linear-gradient(145deg, #0891b2 0%, #0e7490 55%, #083344 100%)',
+      glow: ['rgba(8, 145, 178, 0.5)', 'rgba(250, 204, 21, 0.26)'],
+      pill: 'SNK',
+      label: 'Neo Geo Pkt',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><polygon points="28,6 46,22 28,38 10,22" fill="currentColor" fill-opacity="0.18" stroke="#facc15" stroke-width="2.8"/><circle cx="28" cy="22" r="5" fill="#ffffff"/></svg>',
+    },
+    mednafen_wswan: {
+      bg: 'linear-gradient(145deg, #0284c7 0%, #0369a1 55%, #082f49 100%)',
+      glow: ['rgba(2, 132, 199, 0.5)', 'rgba(125, 211, 252, 0.3)'],
+      pill: 'BANDAI',
+      label: 'WonderSwan',
+      svg: '<svg viewBox="0 0 56 44" fill="none"><path d="M12 31c6 2 24 2 32-5-4-9-14-14-20-16 2 6-2 11-12 21z" fill="currentColor" fill-opacity="0.22" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/></svg>',
     },
   };
 
@@ -717,6 +839,40 @@
         el.popularGrid.appendChild(createConsoleBox(c, i + 4, 'pop-card'));
       }
     });
+
+    // Apple TV Games Folder Box (shows live 3×2 mini preview of all played games!)
+    const folderBox = document.createElement('button');
+    folderBox.className = 'pop-card tvos-tile-btn';
+    folderBox.id = 'tv-games-folder-box';
+    folderBox.type = 'button';
+    folderBox.dataset.tvFocusable = '1';
+    folderBox.innerHTML = `
+      <span class="tvos-tile tvos-tile-folder">
+        <span class="tvos-tile-glare"></span>
+        <span class="tv-folder-count-badge hidden" id="tv-folder-count">0</span>
+        <span class="tv-folder-mini-grid" id="tv-folder-mini-grid">
+          <span class="tv-folder-mini-cell empty"></span>
+          <span class="tv-folder-mini-cell empty"></span>
+          <span class="tv-folder-mini-cell empty"></span>
+          <span class="tv-folder-mini-cell empty"></span>
+          <span class="tv-folder-mini-cell empty"></span>
+          <span class="tv-folder-mini-cell empty"></span>
+        </span>
+      </span>
+      <span class="tvos-tile-caption">Games Folder</span>
+    `;
+    attachTvosParallax(folderBox, {
+      title: 'Games Folder',
+      badge: 'APPLE TV GAMES FOLDER',
+      desc: 'All your played and saved games organized inside one Apple TV folder for instant 1-click launching.',
+      exts: 'AUTO-SAVED PLAYED GAME BLOCKS',
+      bg: 'linear-gradient(135deg, #334155 0%, #1e293b 55%, #090d16 100%)',
+      glow: ['rgba(59, 130, 246, 0.48)', 'rgba(139, 92, 246, 0.3)'],
+      emblemHtml: '<span>Games</span>',
+      coreId: null,
+    });
+    folderBox.addEventListener('click', () => openGamesFolder());
+    el.popularGrid.appendChild(folderBox);
 
     // "All 26 Consoles" Apple TV Box
     const allBox = document.createElement('button');
@@ -950,11 +1106,93 @@
     return wrap;
   }
 
+  let cachedPlayedGames = [];
+
+  function updateGamesFolderPreview(games) {
+    cachedPlayedGames = games || [];
+    const miniGrid = document.getElementById('tv-folder-mini-grid');
+    const countBadge = document.getElementById('tv-folder-count');
+    if (countBadge) {
+      countBadge.textContent = String(cachedPlayedGames.length);
+      countBadge.classList.toggle('hidden', cachedPlayedGames.length === 0);
+    }
+    if (miniGrid) {
+      miniGrid.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const g = cachedPlayedGames[i];
+        const cell = document.createElement('span');
+        if (g) {
+          const c = getConsoleById(g.core);
+          cell.className = 'tv-folder-mini-cell';
+          cell.style.background = gameBlockGradient(g.name, g.core);
+          cell.textContent = c.short.slice(0, 4);
+        } else {
+          cell.className = 'tv-folder-mini-cell empty';
+        }
+        miniGrid.appendChild(cell);
+      }
+    }
+    if (el.tvFolderOverlay && !el.tvFolderOverlay.classList.contains('hidden')) {
+      populateGamesFolderOverlay();
+    }
+  }
+
+  function populateGamesFolderOverlay() {
+    if (!el.tvFolderGrid) return;
+    el.tvFolderGrid.innerHTML = '';
+    if (el.tvFolderTitle) {
+      el.tvFolderTitle.textContent = cachedPlayedGames.length
+        ? `Games Folder (${cachedPlayedGames.length})`
+        : 'Games Folder';
+    }
+    if (!cachedPlayedGames.length) {
+      el.tvFolderGrid.innerHTML = `
+        <div class="empty-state">
+          <h3>Your Games Folder Is Empty</h3>
+          <p>Play any game on PSP, PS1, N64, GBA, SNES, or any of the 26 consoles and it will automatically appear here as an Apple TV block.</p>
+        </div>
+      `;
+      return;
+    }
+    cachedPlayedGames.forEach((item, idx) => {
+      const box = buildSavedGameBox(item, idx, true);
+      box.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-del-lib]')) closeGamesFolder();
+      });
+      el.tvFolderGrid.appendChild(box);
+    });
+  }
+
+  function openGamesFolder() {
+    if (!el.tvFolderOverlay) return;
+    populateGamesFolderOverlay();
+    el.tvFolderOverlay.classList.remove('hidden');
+  }
+
+  function closeGamesFolder() {
+    if (!el.tvFolderOverlay) return;
+    el.tvFolderOverlay.classList.add('hidden');
+  }
+
+  if (el.tvFolderCloseBtn) el.tvFolderCloseBtn.addEventListener('click', closeGamesFolder);
+  if (el.tvFolderAddBtn) {
+    el.tvFolderAddBtn.addEventListener('click', () => {
+      closeGamesFolder();
+      openLauncherModal('psp', true);
+    });
+  }
+  if (el.tvFolderOverlay) {
+    el.tvFolderOverlay.addEventListener('click', (e) => {
+      if (e.target === el.tvFolderOverlay) closeGamesFolder();
+    });
+  }
+
   async function renderLibrary() {
     refreshStorageSummary();
     try {
       const games = await dbGetAll();
       games.sort((a, b) => (b.lastPlayedAt || b.addedAt || 0) - (a.lastPlayedAt || a.addedAt || 0));
+      updateGamesFolderPreview(games);
       el.libraryCountBadge.textContent = String(games.length);
       el.libraryGrid.innerHTML = '';
       el.homeSavedRow.innerHTML = '';
@@ -1972,7 +2210,9 @@
       e.preventDefault();
       quickLoadActiveSlot();
     } else if (e.key === 'Escape') {
-      if (!el.launcherModal.classList.contains('hidden')) {
+      if (el.tvFolderOverlay && !el.tvFolderOverlay.classList.contains('hidden')) {
+        closeGamesFolder();
+      } else if (!el.launcherModal.classList.contains('hidden')) {
         closeModal('launcher-modal');
       } else if (!el.arcadeOverlay.classList.contains('hidden')) {
         exitArcade();
