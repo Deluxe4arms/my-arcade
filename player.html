@@ -966,6 +966,8 @@
         }
       } catch (_) {}
 
+      navigator.storage?.persist?.().catch(() => {});
+
       window.EJS_player = '#game';
       window.EJS_core = config.core;
       window.EJS_gameID = gameId;
@@ -976,7 +978,7 @@
       window.EJS_startOnLoaded = true;
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_threads = needsThreads && Boolean(window.crossOriginIsolated);
-      window.EJS_saveInterval = 3000;
+      window.EJS_saveInterval = 1500;
       window.EJS_AdUrl = '';
 
       // Apply tiered True HD + xBRZ texture scaling (auto-heals Tier 0 -> Tier 1 -> Tier 2 on huge ISOs!)
@@ -999,9 +1001,125 @@
         window.EJS_biosUrl = biosUrl;
       }
 
+      // Fast FNV-1a checksum to detect any in-game SRAM / Memory Card change
+      function hashBytes(bytes) {
+        if (!bytes || !bytes.byteLength) return '0:0';
+        let h = 2166136261;
+        const step = Math.max(1, Math.floor(bytes.byteLength / 4096));
+        for (let i = 0; i < bytes.byteLength; i += step) {
+          h ^= bytes[i];
+          h = Math.imul(h, 16777619);
+        }
+        return `${bytes.byteLength}:${h >>> 0}`;
+      }
+
+      function hasNonZeroByte(bytes) {
+        if (!bytes || !bytes.byteLength) return false;
+        for (let i = 0; i < bytes.byteLength; i++) {
+          if (bytes[i] !== 0 && bytes[i] !== 0xff) return true;
+        }
+        return false;
+      }
+
+      function notifyParentSave(msg) {
+        try {
+          if (window.parent && window.parent !== window && window.parent.__PS_OMNI_SAVE_NOTICE__) {
+            window.parent.__PS_OMNI_SAVE_NOTICE__(msg);
+          }
+        } catch (_) {}
+      }
+
+      let lastSramSig = '';
+      let sramRestored = false;
+      let sramWatchTimer = null;
+      const preloadedSramPromise = idbLoadState(sramKey).catch(() => null);
+
+      async function restorePersistedSramIfAvailable() {
+        if (sramRestored) return;
+        const emu = window.EJS_emulator;
+        const gm = emu && emu.gameManager;
+        if (!gm) return;
+        sramRestored = true;
+        try {
+          const rec = await preloadedSramPromise;
+          if (!rec || !rec.bytes || !rec.bytes.byteLength) {
+            // Baseline whatever SRAM the core started with
+            if (typeof gm.getSaveFile === 'function') {
+              const cur = gm.getSaveFile();
+              if (cur && cur.byteLength) lastSramSig = hashBytes(cur instanceof Uint8Array ? cur : new Uint8Array(cur));
+            }
+            return;
+          }
+          const savedBytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+          let curBytes = null;
+          if (typeof gm.getSaveFile === 'function') {
+            try {
+              const raw = gm.getSaveFile();
+              if (raw && raw.byteLength) curBytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+            } catch (_) {}
+          }
+          const savedSig = hashBytes(savedBytes);
+          const curSig = curBytes ? hashBytes(curBytes) : '0:0';
+          if (savedSig !== curSig && gm.FS && typeof gm.getSaveFilePath === 'function') {
+            const savePath = gm.getSaveFilePath();
+            if (savePath) {
+              const dir = savePath.slice(0, savePath.lastIndexOf('/'));
+              if (dir && typeof gm.FS.mkdirTree === 'function') {
+                try { gm.FS.mkdirTree(dir); } catch (_) {}
+              }
+              gm.FS.writeFile(savePath, savedBytes);
+              if (typeof gm.loadSaveFiles === 'function') {
+                gm.loadSaveFiles();
+              }
+            }
+          }
+          lastSramSig = savedSig;
+        } catch (_) {}
+      }
+
+      async function mirrorInGameSramNow(notify = true) {
+        try {
+          const emu = window.EJS_emulator;
+          const gm = emu && emu.gameManager;
+          if (!gm || typeof gm.getSaveFile !== 'function') return false;
+          const raw = gm.getSaveFile();
+          if (!raw || !raw.byteLength) return false;
+          const bytes = raw instanceof Uint8Array ? new Uint8Array(raw) : new Uint8Array(raw);
+          const sig = hashBytes(bytes);
+          if (sig === lastSramSig) return false;
+          if (!lastSramSig && !hasNonZeroByte(bytes)) {
+            lastSramSig = sig;
+            return false;
+          }
+          lastSramSig = sig;
+          await idbSaveState(sramKey, bytes, { core: config.core, fileName, kind: 'sram' });
+          if (notify) notifyParentSave('In-game save stored in browser');
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
       window.EJS_onSaveUpdate = function (e) {
         if (e && e.save && e.save.byteLength) {
-          idbSaveState(sramKey, new Uint8Array(e.save), { core: config.core, fileName }).catch(() => {});
+          const bytes = new Uint8Array(e.save);
+          const sig = hashBytes(bytes);
+          if (sig !== lastSramSig) {
+            lastSramSig = sig;
+            idbSaveState(sramKey, bytes, { core: config.core, fileName, kind: 'sram' })
+              .then(() => notifyParentSave('In-game save stored in browser'))
+              .catch(() => {});
+          }
+        }
+      };
+
+      // Also persist EmulatorJS built-in menu Save/Load State directly to browser IndexedDB (never loses saves)
+      window.EJS_onSaveState = function (e) {
+        if (e && e.state && e.state.byteLength) {
+          const bytes = new Uint8Array(e.state);
+          idbSaveState(slotKey(1), bytes, { core: config.core, fileName, slot: 1 })
+            .then(() => notifyParentSave('Game state saved in browser (Slot 1)'))
+            .catch(() => {});
         }
       };
 
@@ -1014,6 +1132,7 @@
           } else if (typeof emu.saveSaveFiles === 'function') {
             emu.saveSaveFiles();
           }
+          mirrorInGameSramNow(false);
           return true;
         } catch (_) {
           return false;
@@ -1091,6 +1210,14 @@
       window.addEventListener('pagehide', () => {
         window.__FLUSH_SAVES__();
       });
+      window.addEventListener('beforeunload', () => {
+        window.__FLUSH_SAVES__();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          window.__FLUSH_SAVES__();
+        }
+      });
 
       let notifiedReady = false;
       function onBootReady() {
@@ -1098,6 +1225,13 @@
         DirectGamepad.start(config.core);
         GPUUpscaler.start(smoothMode);
         syncFullscreenResize();
+        restorePersistedSramIfAvailable();
+        if (!sramWatchTimer) {
+          sramWatchTimer = setInterval(() => {
+            if (!sramRestored) restorePersistedSramIfAvailable();
+            else mirrorInGameSramNow(true);
+          }, 2000);
+        }
         if (window.__WAKE_GAMEPADS__) {
           window.__WAKE_GAMEPADS__();
           setTimeout(window.__WAKE_GAMEPADS__, 700);

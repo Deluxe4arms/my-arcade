@@ -299,7 +299,123 @@
         }
       }
 
-      async function syncMemstickFromFS() {
+      function isPersistablePspPath(path) {
+        if (typeof path !== 'string' || !path.startsWith(PERSIST_ROOT + '/')) return false;
+        const rel = path.slice(PERSIST_ROOT.length + 1);
+        return PERSIST_SUBDIRS.some((sub) => rel === sub || rel.startsWith(sub + '/'));
+      }
+
+      async function deletePersistedPath(path) {
+        if (!path) return;
+        try {
+          const db = await openMemstickDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).delete(path);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (_) {}
+      }
+
+      function notifyParentPspSave(msg) {
+        try {
+          if (window.parent && window.parent !== window && window.parent.__PS_OMNI_SAVE_NOTICE__) {
+            window.parent.__PS_OMNI_SAVE_NOTICE__(msg);
+          }
+        } catch (_) {}
+      }
+
+      const syncedFileStamp = new Map();
+      const pendingWriteTimers = new Map();
+      let lastSaveToastAt = 0;
+
+      async function mirrorSinglePspFile(FS, path, notify = true) {
+        if (!FS || !isPersistablePspPath(path)) return;
+        try {
+          const stat = FS.stat(path);
+          if (!FS.isFile(stat.mode)) return;
+          const bytes = FS.readFile(path);
+          const stamp = `${bytes.byteLength}:${Number(stat.mtime || 0)}`;
+          syncedFileStamp.set(path, stamp);
+          await savePersistedEntries([{
+            path,
+            data: { bytes: new Uint8Array(bytes), mtime: Date.now(), size: bytes.byteLength },
+          }]);
+          if (notify && /\/PSP\/(SAVEDATA|PPSSPP_STATE)\//.test(path)) {
+            const now = Date.now();
+            if (now - lastSaveToastAt > 3500) {
+              lastSaveToastAt = now;
+              showToast('In-game PSP save stored in browser');
+              notifyParentPspSave('In-game PSP save stored in browser');
+            }
+          }
+        } catch (_) {}
+      }
+
+      function installInstantPspSaveHooks(FS) {
+        if (!FS || FS.__myArcadeSaveHooked) return;
+        FS.__myArcadeSaveHooked = true;
+        const origClose = FS.close.bind(FS);
+        const origRename = FS.rename.bind(FS);
+        const origUnlink = FS.unlink.bind(FS);
+        const origWrite = FS.write ? FS.write.bind(FS) : null;
+
+        FS.close = (stream) => {
+          const path = stream && (stream.flags & 3) && stream.node && FS.isFile(stream.node.mode)
+            ? FS.getPath(stream.node)
+            : null;
+          const res = origClose(stream);
+          if (path && isPersistablePspPath(path)) {
+            const prevTimer = pendingWriteTimers.get(path);
+            if (prevTimer) { clearTimeout(prevTimer); pendingWriteTimers.delete(path); }
+            mirrorSinglePspFile(FS, path, true);
+          }
+          return res;
+        };
+
+        if (origWrite) {
+          FS.write = (stream, buffer, offset, length, position, canOwn) => {
+            const res = origWrite(stream, buffer, offset, length, position, canOwn);
+            if (res > 0 && stream && stream.node && FS.isFile(stream.node.mode)) {
+              const path = FS.getPath(stream.node);
+              if (path && /\/PSP\/(SAVEDATA|PPSSPP_STATE)\//.test(path)) {
+                const prevTimer = pendingWriteTimers.get(path);
+                if (prevTimer) clearTimeout(prevTimer);
+                pendingWriteTimers.set(path, setTimeout(() => {
+                  pendingWriteTimers.delete(path);
+                  mirrorSinglePspFile(FS, path, true);
+                }, 400));
+              }
+            }
+            return res;
+          };
+        }
+
+        FS.rename = (oldPath, newPath) => {
+          const res = origRename(oldPath, newPath);
+          if (isPersistablePspPath(oldPath)) {
+            syncedFileStamp.delete(oldPath);
+            deletePersistedPath(oldPath);
+          }
+          if (isPersistablePspPath(newPath)) {
+            mirrorSinglePspFile(FS, newPath, true);
+          }
+          return res;
+        };
+
+        FS.unlink = (path) => {
+          const res = origUnlink(path);
+          if (isPersistablePspPath(path)) {
+            syncedFileStamp.delete(path);
+            deletePersistedPath(path);
+          }
+          return res;
+        };
+      }
+
+      async function syncMemstickFromFS(forceAll = false) {
         const FS = window.FS || window.Module?.FS;
         if (!FS || syncInFlight) return 0;
         syncInFlight = true;
@@ -309,8 +425,11 @@
             const dir = PERSIST_ROOT + '/' + sub;
             const files = walkEmscriptenDir(FS, dir);
             for (const f of files) {
+              const stamp = `${f.size}:${f.mtime}`;
+              if (!forceAll && syncedFileStamp.get(f.path) === stamp) continue;
               try {
                 const bytes = FS.readFile(f.path);
+                syncedFileStamp.set(f.path, stamp);
                 toStore.push({
                   path: f.path,
                   data: { bytes: new Uint8Array(bytes), mtime: Date.now(), size: bytes.byteLength },
@@ -597,7 +716,11 @@
           window.__QUICK_LOAD_STATE__(activeSlot).catch(() => {});
         }
       });
-      window.addEventListener('pagehide', () => { syncMemstickFromFS(); });
+      window.addEventListener('pagehide', () => { syncMemstickFromFS(false); });
+      window.addEventListener('beforeunload', () => { syncMemstickFromFS(false); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') syncMemstickFromFS(false);
+      });
 
       async function boot() {
         navigator.storage?.persist?.().catch(() => {});
@@ -713,6 +836,7 @@
                 setStatus(`Loading ${currentGameName}…`, 'Restoring PSP Memory Stick saves…');
                 await restoreMemstickToFS(emFS);
                 writeOptimalPpssppIni(emFS, config?.smoothMode || 'dolphin');
+                installInstantPspSaveHooks(emFS);
                 emFS.mkdirTree(VIRTUAL_GAME_DIR);
 
                 Module.arguments.length = 0;
@@ -749,8 +873,8 @@
                 window.parent.__PS_OMNI_PLAYER_READY__({ core: 'psp', engine: 'PPSSPP WebAssembly' });
               }
             } catch (_) {}
-            autoSyncTimer = setInterval(() => { syncMemstickFromFS(); }, 15000);
-            setTimeout(() => { syncMemstickFromFS(); }, 6000);
+            autoSyncTimer = setInterval(() => { syncMemstickFromFS(false); }, 5000);
+            setTimeout(() => { syncMemstickFromFS(false); }, 4000);
             let pspThumbs = 0;
             for (const ms of [4500, 12000, 24000]) {
               setTimeout(() => { if (pspThumbs < 2 && captureLivePspThumbnail()) pspThumbs++; }, ms);

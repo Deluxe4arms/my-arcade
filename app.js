@@ -132,6 +132,57 @@
     });
   }
 
+  /* PSP Standalone Memory Stick Saves Store (MyArcadePspMemstickDB) */
+  const PSP_MEMSTICK_DB = 'MyArcadePspMemstickDB';
+  const PSP_MEMSTICK_STORE = 'files';
+
+  function openPspMemstickDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(PSP_MEMSTICK_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(PSP_MEMSTICK_STORE)) {
+          req.result.createObjectStore(PSP_MEMSTICK_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function pspMemstickGetAll() {
+    try {
+      const db = await openPspMemstickDB();
+      const out = await new Promise((resolve, reject) => {
+        const list = [];
+        const tx = db.transaction(PSP_MEMSTICK_STORE, 'readonly');
+        const req = tx.objectStore(PSP_MEMSTICK_STORE).openCursor();
+        req.onsuccess = () => {
+          const cur = req.result;
+          if (!cur) return;
+          list.push({ path: cur.key, data: cur.value });
+          cur.continue();
+        };
+        tx.oncomplete = () => resolve(list);
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function pspMemstickPut(path, data) {
+    const db = await openPspMemstickDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(PSP_MEMSTICK_STORE, 'readwrite');
+      tx.objectStore(PSP_MEMSTICK_STORE).put(data, path);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }
+
   function bytesToBase64(bytes) {
     const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     let bin = '';
@@ -413,10 +464,13 @@
   /* Keep-Awake & Storage Persistence + Quota Meter */
   async function refreshStorageSummary() {
     try {
-      const saves = await saveDbGetAll();
+      const [saves, pspFiles] = await Promise.all([saveDbGetAll(), pspMemstickGetAll()]);
+      const pspSaves = pspFiles.filter((f) => /\/PSP\/(SAVEDATA|PPSSPP_STATE)\//.test(f.path || ''));
       if (el.storageSavesCount) {
-        const totalSaveBytes = saves.reduce((sum, r) => sum + (r.bytes ? r.bytes.byteLength : 0), 0);
-        el.storageSavesCount.textContent = `${saves.length} record${saves.length === 1 ? '' : 's'} (${formatBytes(totalSaveBytes)})`;
+        const ejsBytes = saves.reduce((sum, r) => sum + (r.bytes ? r.bytes.byteLength : 0), 0);
+        const pspBytes = pspSaves.reduce((sum, f) => sum + (f.data?.size || f.data?.bytes?.byteLength || 0), 0);
+        const totalCount = saves.length + pspSaves.length;
+        el.storageSavesCount.textContent = `${totalCount} file${totalCount === 1 ? '' : 's'} (${formatBytes(ejsBytes + pspBytes)})`;
       }
       if (el.storageQuotaText && navigator.storage && navigator.storage.estimate) {
         const est = await navigator.storage.estimate();
@@ -1762,8 +1816,11 @@
       document.exitFullscreen().catch(() => {});
     }
     const iframe = getActiveIframe();
-    if (iframe && iframe.contentWindow && iframe.contentWindow.__ON_STAGE_RESIZE__) {
-      try { iframe.contentWindow.__ON_STAGE_RESIZE__(false); } catch (_) {}
+    if (iframe && iframe.contentWindow) {
+      try {
+        if (iframe.contentWindow.__FLUSH_SAVES__) iframe.contentWindow.__FLUSH_SAVES__();
+        if (iframe.contentWindow.__ON_STAGE_RESIZE__) iframe.contentWindow.__ON_STAGE_RESIZE__(false);
+      } catch (_) {}
     }
     if (activeSession) {
       el.stageResumeFsBtn.classList.remove('hidden');
@@ -1867,7 +1924,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = core === 'psp' ? './psp-player/index.html?v=46' : './player.html?v=46';
+    iframe.src = core === 'psp' ? './psp-player/index.html?v=51' : './player.html?v=51';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -1932,6 +1989,29 @@
       showToast(err.message || `Slot ${selectedSlot} is empty`);
     }
   }
+
+  let lastSaveNoticeAt = 0;
+  window.__PS_OMNI_SAVE_NOTICE__ = function (msg) {
+    const now = Date.now();
+    if (now - lastSaveNoticeAt > 3500) {
+      lastSaveNoticeAt = now;
+      showToast(`💾 ${msg || 'In-game save stored in browser'}`);
+    }
+    refreshStorageSummary();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && activeSession) {
+      const iframe = getActiveIframe();
+      try { iframe?.contentWindow?.__FLUSH_SAVES__?.(); } catch (_) {}
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (activeSession) {
+      const iframe = getActiveIframe();
+      try { iframe?.contentWindow?.__FLUSH_SAVES__?.(); } catch (_) {}
+    }
+  });
 
   // Callbacks invoked by player.html iframe
   window.__PS_OMNI_PLAYER_READY__ = function () {
@@ -2503,14 +2583,15 @@
   if (el.exportSavesBtn) {
     el.exportSavesBtn.addEventListener('click', async () => {
       try {
-        const saves = await saveDbGetAll();
-        if (!saves.length) {
-          showToast('No save states or SRAM saves found yet — save a game first!');
+        const [saves, pspFiles] = await Promise.all([saveDbGetAll(), pspMemstickGetAll()]);
+        const pspSaves = pspFiles.filter((f) => /\/PSP\/(SAVEDATA|PPSSPP_STATE)\//.test(f.path || ''));
+        if (!saves.length && !pspSaves.length) {
+          showToast('No save states or in-game saves found yet — save a game first!');
           return;
         }
         const payload = {
           app: 'My Arcade',
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           settings: {
             smoothMode: localStorage.getItem('my_arcade_smooth') || 'dolphin',
@@ -2524,6 +2605,14 @@
             updatedAt: r.updatedAt || Date.now(),
             bytesBase64: r.bytes ? bytesToBase64(r.bytes) : '',
           })),
+          pspMemstick: pspSaves.map((f) => {
+            const rawBytes = f.data instanceof Uint8Array ? f.data : (f.data?.bytes || null);
+            return {
+              path: f.path,
+              mtime: f.data?.mtime || Date.now(),
+              bytesBase64: rawBytes ? bytesToBase64(rawBytes) : '',
+            };
+          }).filter((x) => x.bytesBase64),
         };
         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -2534,7 +2623,8 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        showToast(`Exported ${saves.length} save record(s) to backup file!`);
+        const totalExported = saves.length + payload.pspMemstick.length;
+        showToast(`Exported ${totalExported} browser save file(s) to backup!`);
       } catch (err) {
         showToast(`Export failed: ${err.message || err}`);
       }
@@ -2551,11 +2641,11 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        if (!parsed || !Array.isArray(parsed.saves)) {
+        if (!parsed || (!Array.isArray(parsed.saves) && !Array.isArray(parsed.pspMemstick))) {
           throw new Error('Invalid My Arcade save backup file');
         }
         let restored = 0;
-        for (const item of parsed.saves) {
+        for (const item of (parsed.saves || [])) {
           if (!item.key || !item.bytesBase64) continue;
           await saveDbPut({
             key: item.key,
@@ -2567,12 +2657,18 @@
           });
           restored++;
         }
+        for (const pf of (parsed.pspMemstick || [])) {
+          if (!pf.path || !pf.bytesBase64) continue;
+          const bytes = base64ToBytes(pf.bytesBase64);
+          await pspMemstickPut(pf.path, { bytes, mtime: pf.mtime || Date.now(), size: bytes.byteLength });
+          restored++;
+        }
         if (parsed.settings) {
           if (parsed.settings.smoothMode) localStorage.setItem('my_arcade_smooth', parsed.settings.smoothMode);
           if (parsed.settings.aspectRatio) setAspectRatio(parsed.settings.aspectRatio, false);
         }
         refreshStorageSummary();
-        showToast(`Restored ${restored} save record(s) from backup!`);
+        showToast(`Restored ${restored} browser save file(s) from backup!`);
       } catch (err) {
         showToast(`Import failed: ${err.message || err}`);
       }
