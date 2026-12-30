@@ -1108,6 +1108,37 @@
     });
   }
 
+  const COVER_MATCH_VERSION = 2;
+  const ROM_EXT_RE = /(\.nkit)?\.(iso|gcm|rvz|gcz|ciso|wia|wbfs|dol|elf|cso|chd|pbp|bin|cue|img|mdf|z64|n64|v64|nds|gba|gb|gbc|sfc|smc|nes|md|gen|smd|sms|gg|32x|pce|a26|a78|lnx|j64|ngp|ngc|ws|wsc|vb|zip|7z|rar)$/i;
+  const COVER_STOPWORDS = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'on', 'to', 'for', 'with', 'at', 'by', 'from', 'no', 'de', 'la', 'le']);
+  const COVER_PUBLISHER_PREFIXES = new Set(['ea', 'sports', 'disney', 'disneys', 'dreamworks', 'tom', 'clancys', 'sid', 'meiers', 'nintendo', 'sega', 'sony', 'namco', 'capcom', 'konami', 'atari', 'activision']);
+  const COVER_ROMAN_NUMS = new Set(['ii', 'iii', 'iv', 'vi', 'vii', 'viii', 'ix', 'x']);
+
+  function isCoverNumTok(t) {
+    return /^\d+$/.test(t) || COVER_ROMAN_NUMS.has(t);
+  }
+
+  function coverTokMatch(tok, et) {
+    if (tok === et) return 1.0;
+    if (tok.length >= 4 && et.length >= 4 && (et.startsWith(tok) || tok.startsWith(et))) {
+      const ratio = Math.min(tok.length, et.length) / Math.max(tok.length, et.length);
+      if (ratio >= 0.72) return 0.85;
+    }
+    return 0;
+  }
+
+  function coverVariantBonus(raw, qRawLower) {
+    const r = String(raw || '').toLowerCase();
+    let b = 0;
+    if (r.includes('(usa') || r.includes('(world')) b += 0.04;
+    else if (r.includes('(europe')) b += 0.015;
+    else if (r.includes('(japan') || r.includes('(asia') || r.includes('(korea')) b -= 0.02;
+    for (const bad of ['bonus disc', 'demo', 'proto', 'beta', 'sample', 'promo', 'action replay', 'gameshark', '(unl)']) {
+      if (r.includes(bad) && !qRawLower.includes(bad)) b -= 0.22;
+    }
+    return b;
+  }
+
   const COVER_INDEX_CACHE = new Map();
   const COVER_INDEX_KEY = {
     mednafen_psx_hw: 'psx',
@@ -1117,16 +1148,21 @@
 
   function normalizeCoverQuery(str) {
     return String(str || '')
-      .replace(/(\.nkit)?\.[^/.]+$/i, '')
+      .replace(ROM_EXT_RE, '')
       .replace(/\s*\([^)]*\)/g, ' ')
       .replace(/\s*\[[^\]]*\]/g, ' ')
-      .replace(/\b(usa|eur|europe|jpn|japan|world|en|fr|de|es|it|rev\s*\d+|v\d+(\.\d+)?|nkit|disc\s*\d+)\b/gi, ' ')
+      .replace(/['’]/g, '')
+      .replace(/\b(usa|eur|europe|jpn|japan|world|canada|uk|australia|korea|asia|unl|en|fr|de|es|it|ja|rev\s*\d+|v\d+(\.\d+)?|nkit|disc\s*\d+)\b/gi, ' ')
       .replace(/\bgta\b/gi, 'grand theft auto')
       .replace(/\bgow\b/gi, 'god of war')
       .replace(/\bssx3\b/gi, 'ssx 3')
       .replace(/\bssbm\b/gi, 'super smash bros melee')
+      .replace(/\bmkdd\b/gi, 'mario kart double dash')
+      .replace(/\blsw\b/gi, 'lego star wars')
       .replace(/\bsm64\b/gi, 'super mario 64')
       .replace(/\bmk64\b/gi, 'mario kart 64')
+      .replace(/\bthps3\b/gi, 'tony hawks pro skater 3')
+      .replace(/\bthps4\b/gi, 'tony hawks pro skater 4')
       .replace(/[^a-z0-9]+/gi, ' ')
       .toLowerCase()
       .trim();
@@ -1152,46 +1188,92 @@
     }
   }
 
-  function findBestCoverMatch(query, entries) {
+  function findBestCoverMatch(query, entries, exactOnly = false) {
     const q = normalizeCoverQuery(query);
     if (!q || !entries || !entries.length) return '';
+    const qRawLower = String(query || '').toLowerCase();
     const qCompact = q.replace(/\s+/g, '');
     const qTokens = q.split(' ').filter(Boolean);
+    const qNums = qTokens.filter(isCoverNumTok);
+    const qAlphaAll = qTokens.filter((t) => /[a-z]/.test(t) && !COVER_STOPWORDS.has(t) && !isCoverNumTok(t));
+    const qAlphaFiltered = qAlphaAll.filter((t) => !COVER_PUBLISHER_PREFIXES.has(t));
+    const qAlpha = qAlphaFiltered.length ? qAlphaFiltered : qAlphaAll;
+
     let best = '';
     let bestScore = 0;
 
     for (const e of entries) {
       if (!e.norm) continue;
-      if (e.norm === q) return e.raw;
-      const eCompact = e.norm.replace(/\s+/g, '');
-      if (eCompact === qCompact) return e.raw;
+      const vb = coverVariantBonus(e.raw, qRawLower);
+      if (e.norm === q || e.norm.replace(/\s+/g, '') === qCompact) {
+        const sc = 2.0 + vb;
+        if (sc > bestScore) { bestScore = sc; best = e.raw; }
+        continue;
+      }
+      if (exactOnly || !qAlpha.length) continue;
 
       const eTokens = e.norm.split(' ').filter(Boolean);
-      const eSet = new Set(eTokens);
+      if (!eTokens.length) continue;
+      const eNums = eTokens.filter(isCoverNumTok);
+
+      // First significant alphabetic word MUST match (prevents SSX 3 ever matching Tony Hawk's Pro Skater 3)
+      const firstAlpha = qAlpha[0];
+      let firstHit = 0;
+      for (const et of eTokens) {
+        const m = coverTokMatch(firstAlpha, et);
+        if (m > firstHit) firstHit = m;
+      }
+      if (firstHit === 0) continue;
+
+      let alphaHits = 0;
+      for (const tok of qAlpha) {
+        let mBest = 0;
+        for (const et of eTokens) {
+          const m = coverTokMatch(tok, et);
+          if (m > mBest) mBest = m;
+        }
+        alphaHits += mBest;
+      }
+      const alphaRecall = alphaHits / qAlpha.length;
+      if (qAlpha.length <= 2 && alphaRecall < 0.92) continue;
+      if (alphaRecall < 0.75) continue;
+
       let hits = 0;
       for (const tok of qTokens) {
-        if (eSet.has(tok)) hits += 1;
-        else if (tok.length >= 3 && eTokens.some((et) => et.startsWith(tok) || tok.startsWith(et))) hits += 0.7;
+        let mBest = 0;
+        for (const et of eTokens) {
+          const m = coverTokMatch(tok, et);
+          if (m > mBest) mBest = m;
+        }
+        hits += mBest;
       }
-      if (!hits) continue;
       const recall = hits / qTokens.length;
       const precision = hits / eTokens.length;
-      let score = (recall * 0.68) + (precision * 0.32);
+      let score = (recall * 0.68) + (precision * 0.32) + vb;
       if (e.norm.startsWith(q) || q.startsWith(e.norm)) score += 0.14;
+
+      if (qNums.length) {
+        const matchedNums = qNums.filter((n) => eNums.includes(n)).length;
+        if (matchedNums === 0) score -= 0.45;
+        else if (matchedNums < qNums.length) score -= 0.22;
+      } else if (eNums.length) {
+        score -= 0.12;
+      }
+
       if (score > bestScore) {
         bestScore = score;
         best = e.raw;
       }
     }
-    return bestScore >= 0.56 ? best : '';
+    return bestScore >= 0.68 ? best : '';
   }
 
   async function resolveOfficialConsoleCover(title, core) {
     if (!title) return '';
-    // 1. Instant local fuzzy match against our bundled 40,000+ official box art index!
+    // 1. Strict local match against this console's official box art index
     const idx = await loadCoverIndexForCore(core);
     if (idx && idx.repo && idx.entries.length) {
-      const matched = findBestCoverMatch(title, idx.entries);
+      const matched = findBestCoverMatch(title, idx.entries, false);
       if (matched) {
         const url = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${idx.repo}@master/Named_Boxarts/${encodeURIComponent(matched)}.png`;
         const ok = await probeCoverImage(url);
@@ -1199,20 +1281,42 @@
       }
     }
 
-    // 2. Direct fallback probe
+    // 2. Direct exact probe on this console's libretro repo
     const repo = LIBRETRO_REPO_MAP[core];
-    if (!repo) return '';
     const clean = String(title)
-      .replace(/\.[^/.]+$/, '')
+      .replace(ROM_EXT_RE, '')
       .replace(/[&*/:`<>?\\|"]/g, '_')
       .replace(/\s+/g, ' ')
       .trim();
     const noTags = clean.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-    const names = Array.from(new Set([clean, noTags ? `${noTags} (USA)` : '', noTags].filter(Boolean)));
-    const base = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${repo}@master`;
-    for (const folder of ['Named_Boxarts', 'Named_Titles']) {
-      for (const n of names) {
-        const found = await probeCoverImage(`${base}/${folder}/${encodeURIComponent(n)}.png`);
+    const names = Array.from(new Set([clean, noTags ? `${noTags} (USA)` : '', noTags ? `${noTags} (USA, Europe)` : '', noTags].filter(Boolean)));
+    if (repo) {
+      const base = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${repo}@master`;
+      for (const folder of ['Named_Boxarts', 'Named_Titles']) {
+        for (const n of names) {
+          const found = await probeCoverImage(`${base}/${folder}/${encodeURIComponent(n)}.png`);
+          if (found) return found;
+        }
+      }
+    }
+
+    // 3. Exact-title-only cross-console fallback (e.g. if SSX 3 was saved under a console without SSX 3,
+    //    match ONLY the exact same title from GBA or GameCube rather than showing a wrong game's art!)
+    if (core !== 'gba') {
+      const gbaIdx = await loadCoverIndexForCore('gba');
+      if (gbaIdx && gbaIdx.repo && gbaIdx.entries.length) {
+        const exact = findBestCoverMatch(title, gbaIdx.entries, true);
+        if (exact) {
+          const url = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${gbaIdx.repo}@master/Named_Boxarts/${encodeURIComponent(exact)}.png`;
+          const ok = await probeCoverImage(url);
+          if (ok) return ok;
+        }
+      }
+    }
+    if (noTags) {
+      const gcBase = 'https://cdn.jsdelivr.net/gh/libretro-thumbnails/Nintendo_-_GameCube@master/Named_Boxarts';
+      for (const gcName of [`${noTags} (USA)`, `${noTags} (USA, Canada)`]) {
+        const found = await probeCoverImage(`${gcBase}/${encodeURIComponent(gcName)}.png`);
         if (found) return found;
       }
     }
@@ -1225,12 +1329,19 @@
     backfilledCovers = true;
     let updated = false;
     for (const g of games) {
-      if (g.coverUrl && /^https?:\/\//i.test(g.coverUrl)) continue;
+      if (g.coverVersion === COVER_MATCH_VERSION && g.coverUrl && /^https?:\/\//i.test(g.coverUrl)) continue;
       const official = await resolveOfficialConsoleCover(g.fileName || g.name, g.core);
       if (official) {
         try {
-          await dbPut({ ...g, coverUrl: official });
+          await dbPut({ ...g, coverUrl: official, coverVersion: COVER_MATCH_VERSION });
           updated = true;
+        } catch (_) {}
+      } else if (g.coverVersion !== COVER_MATCH_VERSION) {
+        // Clear any stale v1 false-matched remote cover URL; preserve live data: screenshots
+        const keepUrl = (g.coverUrl && /^data:/i.test(g.coverUrl)) ? g.coverUrl : '';
+        try {
+          await dbPut({ ...g, coverUrl: keepUrl, coverVersion: COVER_MATCH_VERSION });
+          if (keepUrl !== g.coverUrl) updated = true;
         } catch (_) {}
       }
     }
@@ -1244,10 +1355,18 @@
     const id = `${session.core}_${session.fileName || session.name}`;
     activePlayedBlockId = id;
     let existingCover = '';
+    let hasVerifiedV2Cover = false;
     try {
       const existingAll = await dbGetAll();
       const prev = existingAll.find((x) => x.id === id);
-      if (prev && prev.coverUrl) existingCover = prev.coverUrl;
+      if (prev && prev.coverUrl) {
+        if (prev.coverVersion === COVER_MATCH_VERSION && /^https?:\/\//i.test(prev.coverUrl)) {
+          existingCover = prev.coverUrl;
+          hasVerifiedV2Cover = true;
+        } else if (/^data:/i.test(prev.coverUrl)) {
+          existingCover = prev.coverUrl;
+        }
+      }
     } catch (_) {}
 
     const baseRecord = {
@@ -1258,6 +1377,7 @@
       size: (session.romBlob && session.romBlob.size) || 0,
       biosName: session.biosName || null,
       coverUrl: existingCover,
+      coverVersion: hasVerifiedV2Cover ? COVER_MATCH_VERSION : 0,
       addedAt: Date.now(),
       lastPlayedAt: Date.now(),
     };
@@ -1281,18 +1401,20 @@
     }
     renderLibrary();
 
-    if (!existingCover) {
+    if (!hasVerifiedV2Cover) {
       const official = await resolveOfficialConsoleCover(session.fileName || session.name, session.core);
-      if (official) {
-        try {
-          const all = await dbGetAll();
-          const cur = all.find((x) => x.id === id);
-          if (cur) {
-            await dbPut({ ...cur, coverUrl: official });
-            renderLibrary();
-          }
-        } catch (_) {}
-      }
+      try {
+        const all = await dbGetAll();
+        const cur = all.find((x) => x.id === id);
+        if (cur) {
+          await dbPut({
+            ...cur,
+            coverUrl: official || (/^data:/i.test(cur.coverUrl || '') ? cur.coverUrl : ''),
+            coverVersion: COVER_MATCH_VERSION,
+          });
+          renderLibrary();
+        }
+      } catch (_) {}
     }
   }
 
@@ -1302,7 +1424,7 @@
       const all = await dbGetAll();
       const cur = all.find((x) => x.id === activePlayedBlockId);
       if (!cur) return;
-      if (cur.coverUrl && /^https?:\/\//i.test(cur.coverUrl)) return;
+      if (cur.coverVersion === COVER_MATCH_VERSION && cur.coverUrl && /^https?:\/\//i.test(cur.coverUrl)) return;
       await dbPut({ ...cur, coverUrl: dataUrl });
       renderLibrary();
     } catch (_) {}
