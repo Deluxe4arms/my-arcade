@@ -154,6 +154,17 @@
     brandHomeLink: document.getElementById('brand-home-link'),
     tabs: document.querySelectorAll('.tab-btn'),
     views: document.querySelectorAll('.view'),
+    tvDockGrid: document.getElementById('tv-dock-grid'),
+    tvShelfBackdrop: document.getElementById('tv-shelf-backdrop'),
+    tvShelfBadge: document.getElementById('tv-shelf-badge'),
+    tvShelfExts: document.getElementById('tv-shelf-exts'),
+    tvShelfTitle: document.getElementById('tv-shelf-title'),
+    tvShelfDesc: document.getElementById('tv-shelf-desc'),
+    tvShelfEmblem: document.getElementById('tv-shelf-emblem'),
+    tvSettingsDrawerBtn: document.getElementById('tv-settings-drawer-btn'),
+    tvSettingsDrawer: document.getElementById('tv-settings-drawer'),
+    tvThemeToggle: document.getElementById('tv-theme-toggle'),
+    tvClock: document.getElementById('tv-clock'),
     popularGrid: document.getElementById('popular-grid'),
     homeArcadeGrid: document.getElementById('home-arcade-grid'),
     homeSavedWrap: document.getElementById('home-saved-wrap'),
@@ -465,60 +476,290 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
   });
 
-  /* Apple tvOS Vibrant Tile Palettes for Consoles */
+  /* Authentic Apple TV (tvOS) App Box Gradients, Vector Icons & Ambient Glows */
+  const CONSOLE_ART = {
+    psp: {
+      bg: 'linear-gradient(145deg, #2563eb 0%, #1d4ed8 48%, #0f172a 100%)',
+      glow: ['rgba(37, 99, 235, 0.52)', 'rgba(14, 165, 233, 0.28)'],
+      pill: 'PPSSPP 1.20',
+      label: 'PSP',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="4" y="13" width="40" height="22" rx="11" stroke="currentColor" stroke-width="3"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="24" r="2.2" fill="currentColor"/><circle cx="38.5" cy="24" r="2.2" fill="currentColor"/></svg>',
+    },
+    psx: {
+      bg: 'linear-gradient(145deg, #334155 0%, #1e293b 52%, #090d16 100%)',
+      glow: ['rgba(59, 130, 246, 0.42)', 'rgba(100, 116, 139, 0.34)'],
+      pill: 'SONY',
+      label: 'PS1',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="16" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="2.5"/></svg>',
+    },
+    mednafen_psx_hw: {
+      bg: 'linear-gradient(145deg, #1e40af 0%, #1e3a8a 55%, #0b132b 100%)',
+      glow: ['rgba(30, 64, 175, 0.5)', 'rgba(56, 189, 248, 0.28)'],
+      pill: '4× HD',
+      label: 'PS1 HD',
+    },
+    n64: {
+      bg: 'linear-gradient(145deg, #10b981 0%, #059669 52%, #064e3b 100%)',
+      glow: ['rgba(16, 185, 129, 0.48)', 'rgba(250, 204, 21, 0.26)'],
+      pill: 'NINTENDO',
+      label: 'N64',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><path d="M12 36V12l12 15 12-15v24" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    },
+    nds: {
+      bg: 'linear-gradient(145deg, #38bdf8 0%, #0284c7 55%, #0c4a6e 100%)',
+      glow: ['rgba(56, 189, 248, 0.46)', 'rgba(59, 130, 246, 0.3)'],
+      pill: 'DUAL SCREEN',
+      label: 'NDS',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="11" y="7" width="26" height="14" rx="3" stroke="currentColor" stroke-width="2.8"/><rect x="11" y="27" width="26" height="14" rx="3" stroke="currentColor" stroke-width="2.8"/></svg>',
+    },
+    gba: {
+      bg: 'linear-gradient(145deg, #8b5cf6 0%, #6d28d9 55%, #3b0764 100%)',
+      glow: ['rgba(139, 92, 246, 0.5)', 'rgba(192, 132, 252, 0.26)'],
+      pill: 'HANDHELD',
+      label: 'GBA',
+      svg: '<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="13" width="36" height="22" rx="7" stroke="currentColor" stroke-width="3"/><rect x="16" y="18" width="16" height="12" rx="2" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/></svg>',
+    },
+    snes: {
+      bg: 'linear-gradient(145deg, #6366f1 0%, #4338ca 55%, #1e1b4b 100%)',
+      glow: ['rgba(99, 102, 241, 0.5)', 'rgba(167, 139, 250, 0.3)'],
+      pill: '16-BIT',
+      label: 'SNES',
+    },
+    nes: {
+      bg: 'linear-gradient(145deg, #ef4444 0%, #dc2626 55%, #7f1d1d 100%)',
+      glow: ['rgba(239, 68, 68, 0.48)', 'rgba(249, 115, 22, 0.26)'],
+      pill: '8-BIT',
+      label: 'NES',
+    },
+    segaMD: {
+      bg: 'linear-gradient(145deg, #0ea5e9 0%, #1d4ed8 58%, #0f172a 100%)',
+      glow: ['rgba(14, 165, 233, 0.48)', 'rgba(29, 78, 216, 0.34)'],
+      pill: 'SEGA',
+      label: 'GENESIS',
+    },
+    arcade: {
+      bg: 'linear-gradient(145deg, #f97316 0%, #ea580c 55%, #7c2d12 100%)',
+      glow: ['rgba(249, 115, 22, 0.48)', 'rgba(244, 63, 94, 0.28)'],
+      pill: 'FBNEO',
+      label: 'ARCADE',
+    },
+  };
+
   const TILE_GRADIENTS = [
-    'linear-gradient(145deg, #1f2937 0%, #0b0f17 100%)',
-    'linear-gradient(135deg, #38bdf8 0%, #0284c7 62%, #0369a1 100%)',
-    'linear-gradient(135deg, #fbbf24 0%, #f97316 55%, #ea580c 100%)',
-    'linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%)',
-    'linear-gradient(135deg, #22d3ee 0%, #0ea5e9 60%, #0284c7 100%)',
-    'linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #3730a3 100%)',
-    'linear-gradient(135deg, #f43f5e 0%, #e11d48 60%, #be123c 100%)',
-    'linear-gradient(135deg, #a855f7 0%, #7c3aed 60%, #5b21b6 100%)',
-    'linear-gradient(135deg, #14b8a6 0%, #0d9488 60%, #0f766e 100%)',
-    'linear-gradient(180deg, #ffffff 0%, #eef2f7 100%)',
+    'linear-gradient(145deg, #2563eb 0%, #1e3a8a 100%)',
+    'linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%)',
+    'linear-gradient(145deg, #f97316 0%, #c2410c 100%)',
+    'linear-gradient(145deg, #10b981 0%, #047857 100%)',
+    'linear-gradient(145deg, #8b5cf6 0%, #5b21b6 100%)',
+    'linear-gradient(145deg, #f43f5e 0%, #be123c 100%)',
+    'linear-gradient(145deg, #14b8a6 0%, #0f766e 100%)',
+    'linear-gradient(145deg, #6366f1 0%, #3730a3 100%)',
   ];
 
-  function tileBgFor(c, idx) {
-    return TILE_GRADIENTS[idx % TILE_GRADIENTS.length];
+  function artForConsole(c, idx = 0) {
+    const preset = CONSOLE_ART[c.id];
+    if (preset) return preset;
+    return {
+      bg: TILE_GRADIENTS[idx % TILE_GRADIENTS.length],
+      glow: ['rgba(59, 130, 246, 0.4)', 'rgba(139, 92, 246, 0.26)'],
+      pill: c.maker,
+      label: c.short,
+    };
   }
 
-  /* Rendering — Apple tvOS 5-Column Glossy Widescreen Tiles with Centered Numbered Captions */
-  function renderPopular() {
-    el.popularGrid.innerHTML = '';
-    const popular = CONSOLES.filter((c) => c.popular);
-    popular.forEach((c, idx) => {
-      const bg = tileBgFor(c, idx);
-      const isLight = bg.includes('#ffffff');
-      const btn = document.createElement('button');
-      btn.className = 'pop-card tvos-tile-btn';
-      btn.type = 'button';
-      btn.innerHTML = `
-        <span class="tvos-tile${isLight ? ' tvos-tile-light' : ''}" style="background:${bg}">
-          <span class="tvos-tile-icon">${c.icon}</span>
-          <span class="tvos-tile-wordmark">${c.short}</span>
-          <span class="tvos-tile-exts">${c.exts.slice(0, 3).join(' ')}</span>
-        </span>
-        <span class="tvos-tile-caption">${idx + 1}. ${c.name}</span>
-      `;
-      btn.addEventListener('click', () => triggerInstantPicker(c.id));
-      el.popularGrid.appendChild(btn);
+  /* Dynamic Apple TV Top Shelf Preview + Ambient Wallpaper Shift */
+  let topShelfSelectedCore = 'psp';
+
+  function updateTopShelfPreview({ title, badge, desc, exts, bg, glow, emblemHtml, coreId }) {
+    if (activeSession) return;
+    if (coreId !== undefined) topShelfSelectedCore = coreId;
+    if (el.tvShelfTitle && title) el.tvShelfTitle.textContent = title;
+    if (el.tvShelfBadge && badge) el.tvShelfBadge.textContent = badge;
+    if (el.tvShelfDesc && desc) el.tvShelfDesc.textContent = desc;
+    if (el.tvShelfExts && exts) el.tvShelfExts.textContent = exts;
+    if (el.tvShelfBackdrop && bg) el.tvShelfBackdrop.style.background = bg;
+    if (el.tvShelfEmblem && emblemHtml) el.tvShelfEmblem.innerHTML = emblemHtml;
+    if (glow && glow.length === 2) {
+      document.documentElement.style.setProperty('--tv-glow-a', glow[0]);
+      document.documentElement.style.setProperty('--tv-glow-b', glow[1]);
+    }
+  }
+
+  /* Authentic Apple TV 3D Parallax Tilt + Specular Glass Glare */
+  function attachTvosParallax(btn, previewData) {
+    const tile = btn.querySelector('.tvos-tile');
+    if (!tile) return;
+
+    const triggerPreview = () => {
+      if (previewData) updateTopShelfPreview(previewData);
+    };
+
+    btn.addEventListener('pointerenter', triggerPreview);
+    btn.addEventListener('focus', triggerPreview);
+
+    btn.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const r = tile.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = (e.clientX - r.left) / r.width;
+      const ny = (e.clientY - r.top) / r.height;
+      const rx = ((0.5 - ny) * 14).toFixed(2);
+      const ry = ((nx - 0.5) * 16).toFixed(2);
+      const px = ((nx - 0.5) * 10).toFixed(2);
+      const py = ((ny - 0.5) * 8).toFixed(2);
+      tile.style.setProperty('--rx', `${rx}deg`);
+      tile.style.setProperty('--ry', `${ry}deg`);
+      tile.style.setProperty('--px', `${px}px`);
+      tile.style.setProperty('--py', `${py}px`);
+      tile.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
+      tile.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
     });
-    // Add 10th featured tile linking straight to GameCube Online (completes clean 5×2 grid!)
+
+    const resetTilt = () => {
+      tile.style.setProperty('--rx', '0deg');
+      tile.style.setProperty('--ry', '0deg');
+      tile.style.setProperty('--px', '0px');
+      tile.style.setProperty('--py', '0px');
+      tile.style.setProperty('--gx', '50%');
+      tile.style.setProperty('--gy', '20%');
+    };
+    btn.addEventListener('pointerleave', resetTilt);
+    btn.addEventListener('blur', resetTilt);
+  }
+
+  function createConsoleBox(c, idx, extraClass = 'pop-card') {
+    const art = artForConsole(c, idx);
+    const btn = document.createElement('button');
+    btn.className = `${extraClass} tvos-tile-btn`;
+    btn.type = 'button';
+    btn.dataset.tvFocusable = '1';
+    btn.innerHTML = `
+      <span class="tvos-tile" style="background:${art.bg}">
+        <span class="tvos-tile-glare"></span>
+        <span class="tvos-tile-inner">
+          ${art.pill ? `<span class="tvos-tile-pill">${art.pill}</span>` : ''}
+          ${art.svg ? `<span class="tvos-tile-svg">${art.svg}</span>` : `<span class="tvos-tile-icon">${c.icon}</span>`}
+          <span class="tvos-tile-wordmark">${art.label || c.short}</span>
+        </span>
+      </span>
+      <span class="tvos-tile-caption">${c.name.replace(' (Standalone PPSSPP)', '')}</span>
+    `;
+    attachTvosParallax(btn, {
+      title: c.name,
+      badge: c.id === 'psp' ? 'STANDALONE PPSSPP 1.20.4' : `${c.maker.toUpperCase()} · ${c.short}`,
+      desc: c.biosHint,
+      exts: c.exts.join(' · ').toUpperCase(),
+      bg: art.bg,
+      glow: art.glow,
+      emblemHtml: `${art.svg || `<span>${c.icon}</span>`}<span>${art.label || c.short}</span>`,
+      coreId: c.id,
+    });
+    btn.addEventListener('click', () => triggerInstantPicker(c.id));
+    return btn;
+  }
+
+  function createGameCubeBox() {
     const gcLink = document.createElement('a');
     gcLink.className = 'pop-card tvos-tile-btn';
     gcLink.href = 'https://gamecubeonline.vercel.app/#play';
     gcLink.target = '_blank';
     gcLink.rel = 'noopener noreferrer';
+    gcLink.dataset.tvFocusable = '1';
+    const cubeSvg = '<svg viewBox="0 0 48 48" fill="none"><polygon points="24,6 40,15 40,33 24,42 8,33 8,15" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.14"/><polyline points="8,15 24,24 40,15" stroke="currentColor" stroke-width="3"/><line x1="24" y1="24" x2="24" y2="42" stroke="currentColor" stroke-width="3"/></svg>';
     gcLink.innerHTML = `
-      <span class="tvos-tile tvos-tile-light" style="background:linear-gradient(180deg, #ffffff 0%, #eef2f7 100%)">
-        <span class="tvos-tile-pill">DOLPHIN GPU</span>
-        <span class="tvos-tile-wordmark">GameCube</span>
-        <span class="tvos-tile-exts">.iso .rvz .gcm</span>
+      <span class="tvos-tile tvos-tile-light" style="background:linear-gradient(145deg, #ffffff 0%, #e4ecfa 100%)">
+        <span class="tvos-tile-glare"></span>
+        <span class="tvos-tile-inner">
+          <span class="tvos-tile-pill">WEBGPU HD</span>
+          <span class="tvos-tile-svg" style="color:#4f46e5;">${cubeSvg}</span>
+          <span class="tvos-tile-wordmark">GameCube</span>
+        </span>
       </span>
-      <span class="tvos-tile-caption">${popular.length + 1}. GameCube Online</span>
+      <span class="tvos-tile-caption">GameCube Arcade</span>
     `;
-    el.popularGrid.appendChild(gcLink);
+    attachTvosParallax(gcLink, {
+      title: 'GameCube Arcade',
+      badge: 'DOLPHIN WEBGPU · 2×/4× HD',
+      desc: 'Launch your companion GameCube & Wii WebGPU Dolphin player with 3 save slots, universal controllers, and zero server lag.',
+      exts: '.ISO · .GCM · .RVZ · .CISO · .NKIT',
+      bg: 'linear-gradient(135deg, #4f46e5 0%, #312e81 55%, #0b1024 100%)',
+      glow: ['rgba(99, 102, 241, 0.55)', 'rgba(139, 92, 246, 0.34)'],
+      emblemHtml: `${cubeSvg}<span>GameCube</span>`,
+      coreId: null,
+    });
+    return gcLink;
+  }
+
+  /* Rendering — Iconic Apple TV Frosted-Glass Dock + 6-Column Apple TV Box Rows */
+  function renderPopular() {
+    const DOCK_IDS = ['psp', 'psx', 'n64', 'gba', 'snes'];
+    if (el.tvDockGrid) {
+      el.tvDockGrid.innerHTML = '';
+      DOCK_IDS.forEach((id, idx) => {
+        const c = getConsoleById(id);
+        if (c) el.tvDockGrid.appendChild(createConsoleBox(c, idx, 'pop-card'));
+      });
+      // 6th Dock slot: Companion GameCube Arcade Apple TV Box!
+      el.tvDockGrid.appendChild(createGameCubeBox());
+    }
+
+    el.popularGrid.innerHTML = '';
+    const shelfConsoles = CONSOLES.filter((c) => c.popular && !DOCK_IDS.includes(c.id));
+    shelfConsoles.forEach((c, idx) => {
+      el.popularGrid.appendChild(createConsoleBox(c, idx + 2, 'pop-card'));
+    });
+
+    // Add extra favorite systems so the row fills a crisp 6-column Apple TV grid cleanly
+    const extras = ['mednafen_psx_hw', 'segaSaturn', 'gb'];
+    extras.forEach((id, i) => {
+      const c = getConsoleById(id);
+      if (c && !shelfConsoles.some((x) => x.id === id)) {
+        el.popularGrid.appendChild(createConsoleBox(c, i + 4, 'pop-card'));
+      }
+    });
+
+    // "All 26 Consoles" Apple TV Box
+    const allBox = document.createElement('button');
+    allBox.className = 'pop-card tvos-tile-btn';
+    allBox.type = 'button';
+    allBox.dataset.tvFocusable = '1';
+    allBox.innerHTML = `
+      <span class="tvos-tile" style="background:linear-gradient(145deg, #334155 0%, #0f172a 100%)">
+        <span class="tvos-tile-glare"></span>
+        <span class="tvos-tile-inner">
+          <span class="tvos-tile-pill">26 SYSTEMS</span>
+          <span class="tvos-tile-wordmark">All Consoles</span>
+          <span class="tvos-tile-sub">Browse Library →</span>
+        </span>
+      </span>
+      <span class="tvos-tile-caption">Browse All 26</span>
+    `;
+    attachTvosParallax(allBox, {
+      title: 'All 26 Retro & 3D Consoles',
+      badge: 'COMPLETE SYSTEM LIBRARY',
+      desc: 'PlayStation, Nintendo, Sega, Arcade, Atari, PC Engine, Neo Geo Pocket, and WonderSwan — all ready in one Apple TV grid.',
+      exts: '26 PLAYABLE CORES · INSTANT FULLSCREEN',
+      bg: 'linear-gradient(135deg, #334155 0%, #1e293b 55%, #090d16 100%)',
+      glow: ['rgba(100, 116, 139, 0.45)', 'rgba(59, 130, 246, 0.3)'],
+      emblemHtml: '<span>26</span>',
+      coreId: null,
+    });
+    allBox.addEventListener('click', () => switchTab('consoles'));
+    el.popularGrid.appendChild(allBox);
+
+    // Initialize Top Shelf with PSP (Standalone PPSSPP) highlight
+    const psp = getConsoleById('psp');
+    const pspArt = artForConsole(psp, 0);
+    updateTopShelfPreview({
+      title: 'PlayStation Portable',
+      badge: 'STANDALONE PPSSPP 1.20.4',
+      desc: 'Powered by standalone PPSSPP WebAssembly with 2×/3× HD rendering, AudioWorklet sound, persistent Memory Stick saves, and instant fullscreen.',
+      exts: '.ISO · .CSO · .CHD · .PBP · .ELF · .PRX',
+      bg: pspArt.bg,
+      glow: pspArt.glow,
+      emblemHtml: `${pspArt.svg}<span>PSP</span>`,
+      coreId: 'psp',
+    });
   }
 
   function renderConsoles() {
@@ -538,30 +779,12 @@
     el.consoleGrid.innerHTML = '';
 
     if (!list.length) {
-      el.consoleGrid.innerHTML = `<div class="empty-state"><h3>No matching consoles</h3><p>Try PS1, PSP, N64, GBA, SNES, Genesis, or Arcade.</p></div>`;
+      el.consoleGrid.innerHTML = `<div class="empty-state"><h3>No matching consoles</h3><p>Try PSP, PS1, N64, GBA, SNES, Genesis, or Arcade.</p></div>`;
       return;
     }
 
     list.forEach((c, idx) => {
-      const bg = tileBgFor(c, idx);
-      const isLight = bg.includes('#ffffff');
-      const card = document.createElement('div');
-      card.className = 'console-card tvos-tile-btn';
-      card.tabIndex = 0;
-      card.setAttribute('role', 'button');
-      card.innerHTML = `
-        <span class="tvos-tile${isLight ? ' tvos-tile-light' : ''}" style="background:${bg}">
-          <span class="tvos-tile-icon">${c.icon}</span>
-          <span class="tvos-tile-wordmark">${c.short}</span>
-          <span class="tvos-tile-exts">${c.exts.slice(0, 3).join(' · ')}</span>
-        </span>
-        <span class="tvos-tile-caption">${idx + 1}. ${c.name}</span>
-      `;
-      card.addEventListener('click', () => triggerInstantPicker(c.id));
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerInstantPicker(c.id); }
-      });
-      el.consoleGrid.appendChild(card);
+      el.consoleGrid.appendChild(createConsoleBox(c, idx, 'console-card'));
     });
   }
 
@@ -570,17 +793,31 @@
     const card = document.createElement('article');
     card.className = 'arcade-card tvos-arcade-wrap';
     card.innerHTML = `
-      <button type="button" class="tvos-tile-btn" data-play-arcade="${g.id}">
+      <button type="button" class="tvos-tile-btn" data-play-arcade="${g.id}" data-tv-focusable="1">
         <span class="tvos-tile" style="background:${g.gradient}">
-          <span class="tvos-tile-pill">${g.tag}</span>
-          <span class="tvos-tile-icon">${g.icon}</span>
-          <span class="tvos-tile-wordmark">${g.title}</span>
-          <span class="tvos-tile-exts">Best: ${best} · Tap to Play</span>
+          <span class="tvos-tile-glare"></span>
+          <span class="tvos-tile-inner">
+            <span class="tvos-tile-pill">${g.tag}</span>
+            <span class="tvos-tile-icon">${g.icon}</span>
+            <span class="tvos-tile-wordmark">${g.title}</span>
+            <span class="tvos-tile-sub">Best: ${best} · Instant Play</span>
+          </span>
         </span>
-        <span class="tvos-tile-caption">${idx + 1}. ${g.title}</span>
+        <span class="tvos-tile-caption">${g.title}</span>
       </button>
     `;
-    card.querySelector('[data-play-arcade]').addEventListener('click', () => launchArcadeGame(g.id));
+    const btn = card.querySelector('[data-play-arcade]');
+    attachTvosParallax(btn, {
+      title: g.title,
+      badge: `APPLE ARCADE · ${g.tag}`,
+      desc: g.desc || 'Built-in instant play arcade game — jump right in with keyboard, touch, or controller.',
+      exts: `BEST SCORE: ${best} · NO ROM REQUIRED`,
+      bg: g.gradient,
+      glow: ['rgba(168, 85, 247, 0.45)', 'rgba(56, 189, 248, 0.3)'],
+      emblemHtml: `<span style="font-size:44px;">${g.icon}</span><span>${g.title.split(' ')[0]}</span>`,
+      coreId: null,
+    });
+    btn.addEventListener('click', () => launchArcadeGame(g.id));
     return card;
   }
 
@@ -593,87 +830,156 @@
     });
   }
 
+  function gameBlockGradient(title, core) {
+    const palettes = [
+      'linear-gradient(145deg, #2563eb 0%, #1d4ed8 48%, #0f172a 100%)',
+      'linear-gradient(145deg, #7c3aed 0%, #5b21b6 50%, #1e1b4b 100%)',
+      'linear-gradient(145deg, #059669 0%, #047857 50%, #064e3b 100%)',
+      'linear-gradient(145deg, #ea580c 0%, #c2410c 50%, #431407 100%)',
+      'linear-gradient(145deg, #e11d48 0%, #be123c 50%, #4c0519 100%)',
+      'linear-gradient(145deg, #0284c7 0%, #0369a1 50%, #082f49 100%)',
+      'linear-gradient(145deg, #d97706 0%, #b45309 50%, #451a03 100%)',
+      'linear-gradient(145deg, #0d9488 0%, #0f766e 50%, #042f2e 100%)',
+    ];
+    let hash = 0;
+    const key = `${core || ''}:${title || ''}`;
+    for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+    return palettes[Math.abs(hash) % palettes.length];
+  }
+
+  async function autoSavePlayedGameBlock(session) {
+    if (!session || !session.name) return;
+    const id = `${session.core}_${session.fileName || session.name}`;
+    const baseRecord = {
+      id,
+      name: session.name,
+      fileName: session.fileName || session.name,
+      core: session.core,
+      size: (session.romBlob && session.romBlob.size) || 0,
+      biosName: session.biosName || null,
+      addedAt: Date.now(),
+      lastPlayedAt: Date.now(),
+    };
+    try {
+      await dbPut({
+        ...baseRecord,
+        romBlob: session.romBlob || null,
+        biosBlob: session.biosBlob || null,
+        storedInBrowser: Boolean(session.romBlob),
+      });
+    } catch (_) {
+      // If a huge ISO exceeds browser storage quota, still save the Apple TV block metadata
+      try {
+        await dbPut({
+          ...baseRecord,
+          romBlob: null,
+          biosBlob: null,
+          storedInBrowser: false,
+        });
+      } catch (_) {}
+    }
+    renderLibrary();
+  }
+
+  function buildSavedGameBox(item, idx, showDelete = false) {
+    const c = getConsoleById(item.core);
+    const art = artForConsole(c, idx);
+    const bg = gameBlockGradient(item.name, item.core);
+    const hasBlob = Boolean(item.romBlob);
+    const cleanTitle = item.name.replace(/\.[^/.]+$/, '');
+    const wrap = document.createElement('div');
+    wrap.className = 'lib-card tvos-tile-btn';
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'button');
+    wrap.dataset.tvFocusable = '1';
+    wrap.innerHTML = `
+      ${showDelete ? `<button type="button" class="tv-lib-del" data-del-lib="${item.id}" title="Remove Block" aria-label="Remove ${cleanTitle}">✕</button>` : ''}
+      <span class="tvos-tile" style="background:${bg}">
+        <span class="tvos-tile-glare"></span>
+        <span class="tvos-tile-inner">
+          <span class="tvos-tile-pill">${c.short}${hasBlob ? '' : ' · FILE'}</span>
+          <span class="tvos-tile-wordmark">${cleanTitle.length > 20 ? cleanTitle.slice(0, 19) + '…' : cleanTitle}</span>
+          <span class="tvos-tile-sub">${hasBlob ? 'Tap to Play' : 'Select Disc'} · ${item.size ? formatBytes(item.size) : c.short}</span>
+        </span>
+      </span>
+      <span class="tvos-tile-caption">${cleanTitle}</span>
+    `;
+    attachTvosParallax(wrap, {
+      title: cleanTitle,
+      badge: `PLAYED · ${c.short}`,
+      desc: hasBlob
+        ? `Saved ${c.name} game block (${formatBytes(item.size)}). Tap to launch straight back into fullscreen.`
+        : `Recently played ${c.name} game (${formatBytes(item.size)}). Tap to re-select its file and launch in fullscreen.`,
+      exts: `${c.name.toUpperCase()} · ${item.lastPlayedAt ? 'PLAYED ' + formatShortTime(item.lastPlayedAt).toUpperCase() : 'SAVED BLOCK'}`,
+      bg,
+      glow: art.glow,
+      emblemHtml: `${art.svg || `<span>${c.icon}</span>`}<span>${c.short}</span>`,
+      coreId: item.core,
+    });
+    const launch = () => {
+      if (!item.romBlob) {
+        showToast(`Select "${item.fileName || cleanTitle}" to resume ${cleanTitle}`);
+        triggerInstantPicker(item.core);
+        return;
+      }
+      launchEmulatorSession({
+        name: cleanTitle,
+        fileName: item.fileName || item.name,
+        core: item.core,
+        romBlob: item.romBlob,
+        biosBlob: item.biosBlob || null,
+        biosName: item.biosName || null,
+      });
+    };
+    wrap.addEventListener('click', (e) => {
+      if (e.target.closest('[data-del-lib]')) return;
+      launch();
+    });
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launch(); }
+    });
+    const delBtn = wrap.querySelector('[data-del-lib]');
+    if (delBtn) {
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await dbDelete(item.id);
+        showToast(`Removed "${cleanTitle}"`);
+        renderLibrary();
+      });
+    }
+    return wrap;
+  }
+
   async function renderLibrary() {
     refreshStorageSummary();
     try {
       const games = await dbGetAll();
-      games.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      games.sort((a, b) => (b.lastPlayedAt || b.addedAt || 0) - (a.lastPlayedAt || a.addedAt || 0));
       el.libraryCountBadge.textContent = String(games.length);
       el.libraryGrid.innerHTML = '';
       el.homeSavedRow.innerHTML = '';
 
       if (games.length) {
         el.homeSavedWrap.classList.remove('hidden');
-        games.slice(0, 4).forEach((item) => {
-          const c = getConsoleById(item.core);
-          const card = document.createElement('div');
-          card.className = 'lib-card';
-          card.innerHTML = `
-            <div class="lib-card-head">
-              <span class="player-badge" style="background:${c.color};color:#fff;">${c.short}</span>
-              <span class="lib-meta">${formatBytes(item.size)}</span>
-            </div>
-            <h4>${item.name}</h4>
-            <button class="btn btn-primary btn-sm">▶ Play</button>
-          `;
-          card.querySelector('button').addEventListener('click', () => {
-            launchEmulatorSession({
-              name: item.name,
-              fileName: item.fileName || item.name,
-              core: item.core,
-              romBlob: item.romBlob,
-              biosBlob: item.biosBlob || null,
-              biosName: item.biosName || null,
-            });
-          });
-          el.homeSavedRow.appendChild(card);
+        games.slice(0, 12).forEach((item, idx) => {
+          el.homeSavedRow.appendChild(buildSavedGameBox(item, idx, true));
         });
       } else {
         el.homeSavedWrap.classList.add('hidden');
         el.libraryGrid.innerHTML = `
           <div class="empty-state">
-            <h3>No Saved Games Yet</h3>
-            <p>Pin a ROM from the Player Sidebar or check "Save to Saved Games" in Options for 1-click launching.</p>
-            <button class="btn btn-primary btn-sm" id="empty-add-btn">＋ Add a Game</button>
+            <h3>No Played Game Blocks Yet</h3>
+            <p>Every game you play automatically saves right here and on your Apple TV Home Screen as a 1-click block.</p>
+            <button class="btn tv-btn-white btn-sm" id="empty-add-btn">＋ Add a Game</button>
           </div>
         `;
         const btn = document.getElementById('empty-add-btn');
-        if (btn) btn.addEventListener('click', () => openLauncherModal('psx', true));
+        if (btn) btn.addEventListener('click', () => openLauncherModal('psp', true));
         return;
       }
 
-      games.forEach((item) => {
-        const c = getConsoleById(item.core);
-        const card = document.createElement('div');
-        card.className = 'lib-card';
-        card.innerHTML = `
-          <div class="lib-card-head">
-            <span class="player-badge" style="background:${c.color};color:#fff;">${c.short}</span>
-            <span class="lib-meta">${formatBytes(item.size)}</span>
-          </div>
-          <h4>${item.name}</h4>
-          <div class="lib-meta">${c.name}${item.biosBlob ? ' · +BIOS' : ''}</div>
-          <div class="lib-actions">
-            <button class="btn btn-primary btn-sm" data-launch-lib="${item.id}">▶ Play</button>
-            <button class="btn btn-danger-ghost btn-sm" data-del-lib="${item.id}">Delete</button>
-          </div>
-        `;
-        card.querySelector('[data-launch-lib]').addEventListener('click', () => {
-          launchEmulatorSession({
-            name: item.name,
-            fileName: item.fileName || item.name,
-            core: item.core,
-            romBlob: item.romBlob,
-            biosBlob: item.biosBlob || null,
-            biosName: item.biosName || null,
-          });
-        });
-        card.querySelector('[data-del-lib]').addEventListener('click', async () => {
-          await dbDelete(item.id);
-          showToast(`Removed "${item.name}"`);
-          renderLibrary();
-        });
-        el.libraryGrid.appendChild(card);
+      games.forEach((item, idx) => {
+        el.libraryGrid.appendChild(buildSavedGameBox(item, idx, true));
       });
     } catch (err) {
       console.error('Library error:', err);
@@ -827,6 +1133,7 @@
       el.stageSaveBtn.classList.add('hidden');
       el.stageLoadBtn.classList.add('hidden');
       el.stageStopBtn.classList.add('hidden');
+      el.playerStage.classList.remove('is-playing-inline');
       el.playerPlaceholder.classList.remove('hidden');
       el.emuIframeHost.classList.add('hidden');
 
@@ -847,6 +1154,8 @@
     el.stageSaveBtn.classList.remove('hidden');
     el.stageLoadBtn.classList.remove('hidden');
     el.stageStopBtn.classList.remove('hidden');
+    el.playerStage.classList.add('is-playing-inline');
+    el.playerPlaceholder.classList.remove('hidden');
     el.playerPlaceholder.classList.add('hidden');
     el.emuIframeHost.classList.remove('hidden');
 
@@ -920,6 +1229,9 @@
       } catch (_) {}
     });
     el.emuIframeHost.appendChild(iframe);
+
+    // Automatically save every played game as an Apple TV block on the Home Screen & Library
+    autoSavePlayedGameBlock(activeSession);
 
     // Instant fullscreen expansion (just like gamecubeonline.vercel.app/#play!)
     enterStageFullscreen();
@@ -1198,10 +1510,98 @@
 
   if (el.baySelectBtn) {
     el.baySelectBtn.addEventListener('click', () => {
-      const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto' ? el.emuCoreSwitch.value : null;
+      const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto'
+        ? el.emuCoreSwitch.value
+        : (topShelfSelectedCore || null);
       triggerInstantPicker(chosen);
     });
   }
+
+  /* Apple TV Settings Drawer, Theme Toggle, Live Clock & Spatial Box Navigation */
+  if (el.tvSettingsDrawerBtn && el.tvSettingsDrawer) {
+    el.tvSettingsDrawerBtn.addEventListener('click', () => {
+      const hidden = el.tvSettingsDrawer.classList.toggle('hidden');
+      el.tvSettingsDrawerBtn.setAttribute('aria-expanded', String(!hidden));
+    });
+  }
+
+  function applyTvTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-tv-theme', t);
+    localStorage.setItem('my_arcade_tv_theme', t);
+    if (el.tvThemeToggle) {
+      el.tvThemeToggle.textContent = t === 'dark' ? '☀️' : '🌙';
+      el.tvThemeToggle.title = t === 'dark' ? 'Switch to Apple TV Light' : 'Switch to Apple TV Dark';
+    }
+  }
+  applyTvTheme(localStorage.getItem('my_arcade_tv_theme') || 'dark');
+  if (el.tvThemeToggle) {
+    el.tvThemeToggle.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-tv-theme');
+      applyTvTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  function updateTvClock() {
+    if (!el.tvClock) return;
+    const now = new Date();
+    el.tvClock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  updateTvClock();
+  setInterval(updateTvClock, 15000);
+
+  // Spatial Arrow-Key navigation across Apple TV boxes (tvOS focus feel)
+  function moveTvBoxFocus(dir) {
+    const activeView = document.querySelector('.view.active');
+    if (!activeView) return;
+    const boxes = Array.from(activeView.querySelectorAll('[data-tv-focusable="1"]'))
+      .filter((n) => n.offsetParent !== null);
+    if (!boxes.length) return;
+    const cur = document.activeElement;
+    if (!boxes.includes(cur)) {
+      boxes[0].focus();
+      boxes[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    const cr = cur.getBoundingClientRect();
+    const cx = cr.left + cr.width / 2;
+    const cy = cr.top + cr.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    for (const b of boxes) {
+      if (b === cur) continue;
+      const br = b.getBoundingClientRect();
+      const bx = br.left + br.width / 2;
+      const by = br.top + br.height / 2;
+      const dx = bx - cx;
+      const dy = by - cy;
+      if (dir === 'right' && dx <= 12) continue;
+      if (dir === 'left' && dx >= -12) continue;
+      if (dir === 'down' && dy <= 12) continue;
+      if (dir === 'up' && dy >= -12) continue;
+      const primary = (dir === 'left' || dir === 'right') ? Math.abs(dx) : Math.abs(dy);
+      const secondary = (dir === 'left' || dir === 'right') ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + secondary * 2.6;
+      if (score < bestScore) {
+        bestScore = score;
+        best = b;
+      }
+    }
+    if (best) {
+      best.focus();
+      best.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (activeSession || !el.launcherModal.classList.contains('hidden') || !el.arcadeOverlay.classList.contains('hidden')) return;
+    if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    if (map[e.key]) {
+      e.preventDefault();
+      moveTvBoxFocus(map[e.key]);
+    }
+  });
 
   if (el.stageLoadRomBtn) {
     el.stageLoadRomBtn.addEventListener('click', () => {
@@ -1652,6 +2052,9 @@
     setInd('stick', Math.abs(state.lx) > 0 || Math.abs(state.ly) > 0);
   }
 
+  let lastTvPadNavAt = 0;
+  let lastTvPadConfirm = false;
+
   function pollGamepad() {
     // Pause parent polling while EmulatorJS iframe is live so DirectGamepad has uninterrupted access
     if (activeSession) {
@@ -1679,11 +2082,28 @@
       el.gamepadText.textContent = `${lbl} Ready`;
       if (pad.id !== lastDetectedId) { lastDetectedId = pad.id; syncControllerUI(pad); }
       if (el.ctrlDetectedInfo && st) el.ctrlDetectedInfo.textContent = `Connected: ${pad.id} (${lbl} · ${st.mapping})`;
-      if (document.getElementById('view-controllers').classList.contains('active')) updateTester(st);
+      const inCtrlView = document.getElementById('view-controllers').classList.contains('active');
+      if (inCtrlView) {
+        updateTester(st);
+      } else if (st && el.launcherModal.classList.contains('hidden') && el.arcadeOverlay.classList.contains('hidden')) {
+        const now = performance.now();
+        if (now - lastTvPadNavAt > 190) {
+          if (st.left || st.lx < -0.55) { moveTvBoxFocus('left'); lastTvPadNavAt = now; }
+          else if (st.right || st.lx > 0.55) { moveTvBoxFocus('right'); lastTvPadNavAt = now; }
+          else if (st.up || st.ly < -0.55) { moveTvBoxFocus('up'); lastTvPadNavAt = now; }
+          else if (st.down || st.ly > 0.55) { moveTvBoxFocus('down'); lastTvPadNavAt = now; }
+        }
+        if (st.south && !lastTvPadConfirm) {
+          const cur = document.activeElement;
+          if (cur && cur.dataset && cur.dataset.tvFocusable === '1') cur.click();
+        }
+        lastTvPadConfirm = Boolean(st.south);
+      }
     } else {
       el.gamepadPill.classList.remove('ready');
       el.gamepadText.textContent = 'No Pad';
       if (lastDetectedId) { lastDetectedId = ''; updateTester(null); }
+      lastTvPadConfirm = false;
     }
     requestAnimationFrame(pollGamepad);
   }

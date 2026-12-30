@@ -1,302 +1,285 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tv-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#cfdbe4" />
-  <title>My Arcade — Multi-Console Web Emulator &amp; Arcade</title>
-  <meta name="description" content="My Arcade — Instant fullscreen browser emulator supporting 26 retro &amp; 3D consoles (PS1, PSP, N64, NDS, GBA, SNES, NES, Sega, Arcade), 3 timestamped save slots, HD shaders, and Xbox/PS4/PS3/touch controllers." />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <title>My Arcade — Apple TV Style Multi-Console Arcade</title>
+  <meta name="description" content="My Arcade — Apple TV (tvOS) style browser arcade supporting standalone PPSSPP 1.20.4 WebAssembly for PSP plus 25 retro &amp; 3D consoles, instant fullscreen, 3 save slots, and Xbox/PS4/PS5/touch controllers." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="./coi-serviceworker.js?v=42"></script>
-  <link rel="stylesheet" href="./styles.css?v=42" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="./coi-serviceworker.js?v=43"></script>
+  <link rel="stylesheet" href="./styles.css?v=43" />
 </head>
 <body>
-  <div class="space-noise" aria-hidden="true"></div>
+  <!-- Dynamic Apple TV Ambient Wallpaper Glow (shifts softly with focused Apple TV box) -->
+  <div class="tv-ambient-bg" id="tv-ambient-bg" aria-hidden="true"></div>
 
   <!-- Drag & Drop Global Overlay -->
   <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-card">
       <div class="drop-big-icon">✦</div>
-      <h2 class="bay-title">DROP GAME <span class="gold">TO LAUNCH</span></h2>
-      <p class="bay-sub" style="margin:8px auto 0;">Auto-detects PS1, PSP, N64, NDS, GBA, GB/GBC, SNES, NES, Sega, Arcade &amp; Atari</p>
+      <h2 class="bay-title">Drop Game to Launch</h2>
+      <p class="bay-sub" style="margin:8px auto 0;">Auto-detects PSP (Standalone PPSSPP), PS1, N64, NDS, GBA, SNES, NES, Sega &amp; Arcade</p>
     </div>
   </div>
 
   <div class="app-shell">
-    <!-- Top Bar (GameCubeOnline Space-Arcade Aesthetic) -->
-    <header class="top-bar">
+    <!-- Floating Apple TV (tvOS) Top Navigation Bar -->
+    <header class="top-bar tv-topbar">
       <a class="brand-cluster" href="#play" id="brand-home-link">
-        <div class="brand-mark" aria-hidden="true">MA</div>
+        <div class="brand-mark tv-brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M8 21h8"/></svg>
+        </div>
         <div class="brand-text">
-          <span class="brand-kicker">MY</span>
-          <span class="brand-accent">ARCADE</span>
+          <span class="brand-kicker">My Arcade</span>
+          <span class="brand-accent">tvOS Edition</span>
         </div>
       </a>
 
-      <nav class="main-tabs" role="tablist" aria-label="Main navigation">
-        <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Featured</button>
+      <!-- Iconic Floating Frosted-Glass tvOS Capsule Pill Bar -->
+      <nav class="main-tabs tv-pill-nav" role="tablist" aria-label="Main navigation">
+        <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true">Home</button>
         <button class="tab-btn" data-tab="consoles" role="tab" aria-selected="false">Consoles <span class="badge" id="console-count-badge">26</span></button>
-        <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Instant Games <span class="badge">3</span></button>
-        <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">Saved <span class="badge" id="library-count-badge">0</span></button>
-        <button class="tab-btn" data-tab="controllers" role="tab" aria-selected="false">Controllers</button>
+        <button class="tab-btn" data-tab="arcade" role="tab" aria-selected="false">Arcade <span class="badge">3</span></button>
+        <button class="tab-btn" data-tab="library" role="tab" aria-selected="false">Library <span class="badge" id="library-count-badge">0</span></button>
+        <button class="tab-btn" data-tab="controllers" role="tab" aria-selected="false">Settings</button>
       </nav>
 
       <div class="top-right-cluster">
-        <div id="sab-pill" class="status-pill" title="SharedArrayBuffer status for PSP & multi-threaded cores">
+        <div id="sab-pill" class="status-pill" title="SharedArrayBuffer status for Standalone PPSSPP">
           <span class="dot"></span>
           <span id="sab-text">Checking…</span>
         </div>
-        <div id="gamepad-pill" class="status-pill" title="Xbox, PS4, PS3, or Steam Deck Controller status">
+        <div id="gamepad-pill" class="status-pill" title="Xbox, PS4, PS5, PS3, or Steam Deck Controller status">
           <span class="dot"></span>
           <span id="gamepad-text">No Pad</span>
         </div>
-        <a class="nav-cta" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">
-          GameCube Online ↗
-        </a>
+        <button type="button" class="tv-icon-pill" id="tv-theme-toggle" title="Switch Apple TV Dark / Light appearance" aria-label="Toggle Apple TV theme">🌙</button>
+        <span class="tv-clock" id="tv-clock" aria-hidden="true"></span>
       </div>
     </header>
 
-    <main class="content-area">
-      <!-- PLAY (HOME) VIEW — TWO-COLUMN PLAYER BAY + SPECS SIDEBAR -->
+    <main class="content-area tv-content">
+      <!-- Hidden instant-boot & quick-BIOS file pickers -->
+      <input type="file" id="instant-file-input" class="hidden" aria-hidden="true" />
+      <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
+
+      <!-- ================================================================
+           HOME VIEW — AUTHENTIC APPLE TV TOP SHELF + DOCK + APPLE TV BOXES
+           ================================================================ -->
       <section id="view-home" class="view active">
-        <div class="play-hero-head" id="play">
-          <div>
-            <h1 class="display-heading">READY TO <span class="gold">PLAY?</span></h1>
-            <p class="hero-sub">
-              Load any local ROM or ISO file to launch straight into instant fullscreen — with 3 save slots (<code>F5</code>/<code>F7</code>), Dolphin HD &amp; Realism shaders, and zero-setup Xbox / PS4 / PS3 controllers.
-            </p>
-          </div>
-          <div class="hero-quick-meta">
-            <span class="badge badge-gold">26 CONSOLES</span>
-            <span class="badge">INSTANT FULLSCREEN</span>
-            <span class="badge">100% LOCAL</span>
-          </div>
-        </div>
 
-        <!-- Hidden instant-boot & quick-BIOS file pickers -->
-        <input type="file" id="instant-file-input" class="hidden" aria-hidden="true" />
-        <input type="file" id="emu-bios-input" class="hidden" aria-hidden="true" />
-
-        <!-- TWO-COLUMN PLAYER CARD (matches gamecubeonline.vercel.app/#play) -->
-        <div class="player-card">
-          <!-- LEFT COLUMN: STAGE BAR + STARFIELD PLAYER BAY / LIVE EMULATOR -->
-          <div class="player-stage-wrap">
-            <div class="stage-bar" id="stage-bar">
-              <div class="stage-status">
-                <span class="stage-dot" id="stage-dot"></span>
-                <span class="stage-title" id="stage-title">EMULATOR READY · INSTANT FULLSCREEN</span>
-              </div>
-              <div class="stage-actions">
-                <button class="stage-btn stage-btn-gold hidden" id="stage-resume-fs-btn" title="Expand running game back into fullscreen">⛶ Resume Fullscreen</button>
-                <select id="stage-slot-select" class="stage-select hidden" title="Choose save slot (1–3)" aria-label="Save Slot">
-                  <option value="1">Slot 1 · Empty</option>
-                  <option value="2">Slot 2 · Empty</option>
-                  <option value="3">Slot 3 · Empty</option>
-                </select>
-                <button class="stage-btn hidden" id="stage-save-btn" title="Save State to selected slot (F5)">💾 Save</button>
-                <button class="stage-btn hidden" id="stage-load-btn" title="Load State from selected slot (F7)">📂 Load</button>
-                <button class="stage-btn" id="stage-load-rom-btn" title="Pick a ROM or ISO file to play">＋ Load ROM</button>
-                <button class="stage-btn" id="stage-reset-btn" title="Clear browser caches safely without deleting your saved games or save states">↻ Reset</button>
-                <button class="stage-btn stage-btn-danger hidden" id="stage-stop-btn" title="Save &amp; stop current game">✕ Stop</button>
-              </div>
-            </div>
-
-            <!-- PLAYER STAGE: expands into .is-fullscreen on launch & collapses seamlessly inline on Exit/Esc -->
-            <div class="player-screen" id="player-stage">
-              <!-- Floating HUD visible ONLY while .is-fullscreen -->
-              <div class="fs-hud" id="fs-hud" role="toolbar" aria-label="Fullscreen controls">
-                <button class="stage-btn fs-menu-toggle" id="fs-menu-toggle" type="button" aria-expanded="false" title="Show/hide fullscreen controls">☰ Menu</button>
-                <div class="fs-hud-drawer" id="fs-hud-drawer">
-                  <span class="player-badge" id="fs-core-badge">PS1</span>
-                  <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
-                  <select id="fs-video-select" class="stage-select" title="Switch True HD + xBRZ Texture Upscaling Mode" aria-label="Fullscreen Video Mode">
-                    <option value="dolphin">🐬 Dolphin HD (2x + xBRZ)</option>
-                    <option value="dolphin3x">💎 Dolphin 3x Ultra (3x + xBRZ)</option>
-                    <option value="realism">🎬 Realism HD (2x + xBRZ Tone)</option>
+        <!-- 1. APPLE TV TOP SHELF (Dynamic Focus Showcase + Seamless Live Player Bay) -->
+        <div class="tv-top-shelf" id="play">
+          <div class="player-card tv-shelf-card" id="tv-shelf-card">
+            <!-- Stage Controls Strip (compact frosted top bar inside the Top Shelf) -->
+            <div class="player-stage-wrap">
+              <div class="stage-bar" id="stage-bar">
+                <div class="stage-status">
+                  <span class="stage-dot" id="stage-dot"></span>
+                  <span class="stage-title" id="stage-title">TOP SHELF · READY TO PLAY</span>
+                </div>
+                <div class="stage-actions">
+                  <button class="stage-btn stage-btn-gold hidden" id="stage-resume-fs-btn" title="Expand running game back into fullscreen">⛶ Resume Fullscreen</button>
+                  <select id="stage-slot-select" class="stage-select hidden" title="Choose save slot (1–3)" aria-label="Save Slot">
+                    <option value="1">Slot 1 · Empty</option>
+                    <option value="2">Slot 2 · Empty</option>
+                    <option value="3">Slot 3 · Empty</option>
                   </select>
-                  <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
-                    <option value="1">Slot 1</option>
-                    <option value="2">Slot 2</option>
-                    <option value="3">Slot 3</option>
-                  </select>
-                  <button class="stage-btn stage-btn-gold" id="fs-save-btn" title="Save State (F5)">💾 Save</button>
-                  <button class="stage-btn" id="fs-load-btn" title="Load State (F7)">📂 Load</button>
-                  <button class="stage-btn" id="fs-aspect-btn" title="Cycle Aspect Ratio (4:3 / 16:9 / Fill)">4:3</button>
-                  <button class="stage-btn" id="fs-pad-btn" title="Focus game &amp; wake Xbox / PS4 / PS3 controller">🎮 Pad</button>
-                  <button class="stage-btn" id="fs-keys-btn" title="Toggle controls guide">⌨ Keys</button>
-                  <button class="stage-btn" id="fs-native-btn" title="Toggle OS full-monitor mode">⛶</button>
-                </div>
-                <button class="stage-btn stage-btn-danger" id="fs-exit-btn" title="Collapse back to Player Bay without stopping game (Esc)">✕ Exit</button>
-              </div>
-
-              <!-- Quick Keys Bar (toggled inside fullscreen) -->
-              <div class="fs-keys-bar" id="fs-keys-bar">
-                <span><strong>Move:</strong> Arrows / Left Stick</span>
-                <span><strong>Buttons (A/B/X/Y · ✕/○/□/△):</strong> Z / X / A / S</span>
-                <span><strong>L / R:</strong> Q / E</span>
-                <span><strong>Start / Select:</strong> Enter / V</span>
-                <span><strong>Save / Load:</strong> F5 / F7</span>
-                <span><strong>Collapse Inline:</strong> Esc</span>
-              </div>
-
-              <!-- Starfield Idle Player Bay -->
-              <div class="player-placeholder" id="player-placeholder">
-                <span class="bay-corner bay-tl">MY ARCADE // MULTI-SYSTEM</span>
-                <span class="bay-corner bay-tr">● PLAYER BAY</span>
-                <span class="bay-corner bay-bl">BROWSER ARCADE</span>
-                <span class="bay-corner bay-br">INSTANT PLAY</span>
-
-                <div class="bay-emblem" aria-hidden="true">✦</div>
-                <h2 class="bay-title">INSERT YOUR <span class="gold">ADVENTURE</span></h2>
-                <p class="bay-sub">
-                  Drop a local ROM or ISO file anywhere in this bay, or select one from your device. Games boot straight into instant fullscreen with automatic core detection.
-                </p>
-
-                <div class="bay-buttons">
-                  <button class="btn btn-primary" id="bay-select-btn">＋ Select Game File</button>
-                  <button class="btn btn-secondary" id="bay-demo-btn">▶ Try Built-In Arcade Game</button>
-                </div>
-
-                <div class="bay-exts">
-                  <span>.ISO</span><span>.CSO</span><span>.CHD</span><span>.Z64</span><span>.NDS</span><span>.GBA</span><span>.SFC</span><span>.NES</span><span>.MD</span><span>.ZIP</span>
-                </div>
-
-                <div class="bay-status-line" id="bay-status-line">
-                  26 CONSOLES READY · XBOX / PS4 / PS3 / STEAM DECK AUTO-MAPPED
+                  <button class="stage-btn hidden" id="stage-save-btn" title="Save State to selected slot (F5)">💾 Save</button>
+                  <button class="stage-btn hidden" id="stage-load-btn" title="Load State from selected slot (F7)">📂 Load</button>
+                  <button class="stage-btn stage-btn-glass" id="stage-load-rom-btn" title="Pick a ROM or ISO file to play">＋ Load ROM</button>
+                  <button class="stage-btn stage-btn-glass" id="tv-settings-drawer-btn" title="Show or hide Video, Core &amp; Aspect settings" aria-expanded="false">⚙ Player</button>
+                  <button class="stage-btn stage-btn-glass" id="stage-reset-btn" title="Clear browser caches safely without deleting your saved games or save states">↻</button>
+                  <button class="stage-btn stage-btn-danger hidden" id="stage-stop-btn" title="Save &amp; stop current game">✕ Stop</button>
                 </div>
               </div>
 
-              <!-- Active EmulatorJS Iframe Mount -->
-              <div class="emu-iframe-host hidden" id="emu-iframe-host"></div>
+              <!-- TOP SHELF HERO STAGE (expands to .is-fullscreen on game launch!) -->
+              <div class="player-screen tv-hero-stage" id="player-stage">
+                <!-- Floating Fullscreen HUD (shown ONLY while .is-fullscreen) -->
+                <div class="fs-hud" id="fs-hud" role="toolbar" aria-label="Fullscreen controls">
+                  <button class="stage-btn fs-menu-toggle" id="fs-menu-toggle" type="button" aria-expanded="false" title="Show/hide fullscreen controls">☰ Menu</button>
+                  <div class="fs-hud-drawer" id="fs-hud-drawer">
+                    <span class="player-badge" id="fs-core-badge">PSP</span>
+                    <span class="fs-hud-title" id="fs-game-title">My Arcade</span>
+                    <select id="fs-video-select" class="stage-select" title="Switch HD Upscaling Mode" aria-label="Fullscreen Video Mode">
+                      <option value="dolphin">Dolphin HD (2×)</option>
+                      <option value="dolphin3x">Dolphin 3× Ultra</option>
+                      <option value="realism">Realism HD (2×)</option>
+                    </select>
+                    <select id="fs-slot-select" class="stage-select" title="Save Slot (1–3)" aria-label="Fullscreen Save Slot">
+                      <option value="1">Slot 1</option>
+                      <option value="2">Slot 2</option>
+                      <option value="3">Slot 3</option>
+                    </select>
+                    <button class="stage-btn stage-btn-gold" id="fs-save-btn" title="Save State (F5)">💾 Save</button>
+                    <button class="stage-btn" id="fs-load-btn" title="Load State (F7)">📂 Load</button>
+                    <button class="stage-btn" id="fs-aspect-btn" title="Cycle Aspect Ratio">Auto</button>
+                    <button class="stage-btn" id="fs-pad-btn" title="Focus game &amp; wake controller">🎮 Pad</button>
+                    <button class="stage-btn" id="fs-keys-btn" title="Toggle controls guide">⌨ Keys</button>
+                    <button class="stage-btn" id="fs-native-btn" title="Toggle OS fullscreen">⛶</button>
+                  </div>
+                  <button class="stage-btn stage-btn-danger" id="fs-exit-btn" title="Collapse back to Top Shelf without stopping game (Esc)">✕ Exit</button>
+                </div>
+
+                <!-- Quick Keys Bar (toggled inside fullscreen) -->
+                <div class="fs-keys-bar" id="fs-keys-bar">
+                  <span><strong>Move:</strong> Arrows / Left Stick</span>
+                  <span><strong>Buttons:</strong> Z / X / A / S</span>
+                  <span><strong>L / R:</strong> Q / E</span>
+                  <span><strong>Start / Select:</strong> Enter / V</span>
+                  <span><strong>Save / Load:</strong> F5 / F7</span>
+                  <span><strong>Exit Fullscreen:</strong> Esc / ✕</span>
+                </div>
+
+                <!-- Cinematic Apple TV Top Shelf Preview (updates as you hover/focus any Apple TV box!) -->
+                <div class="player-placeholder tv-shelf-hero" id="player-placeholder">
+                  <div class="tv-shelf-backdrop" id="tv-shelf-backdrop"></div>
+                  <div class="tv-shelf-content">
+                    <div class="tv-shelf-kicker-row">
+                      <span class="tv-shelf-pill" id="tv-shelf-badge">STANDALONE PPSSPP 1.20.4</span>
+                      <span class="tv-shelf-meta" id="tv-shelf-exts">26 CONSOLES · INSTANT FULLSCREEN · 100% LOCAL</span>
+                    </div>
+                    <h1 class="bay-title tv-shelf-title" id="tv-shelf-title">PlayStation Portable</h1>
+                    <p class="bay-sub tv-shelf-sub" id="tv-shelf-desc">
+                      Hover or select any Apple TV box below, or drop a local ROM/ISO file anywhere to launch straight into fullscreen with 3 save slots and controller support.
+                    </p>
+                    <div class="bay-buttons tv-shelf-actions">
+                      <button class="btn tv-btn-white" id="bay-select-btn">▶ Select Game File</button>
+                      <button class="btn tv-btn-glass" id="bay-demo-btn">✦ Instant Arcade</button>
+                      <a class="btn tv-btn-glass" href="./psp-player/index.html?menu=1" id="tv-open-ppsspp-btn" title="Launch standalone PPSSPP 1.20.4 menu">PPSSPP Menu</a>
+                      <a class="btn tv-btn-glass" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Online ↗</a>
+                    </div>
+                    <div class="bay-status-line tv-shelf-hint" id="bay-status-line">
+                      Use Mouse, Arrow Keys, or Controller D-Pad to browse Apple TV boxes · F5 Save · F7 Load
+                    </div>
+                  </div>
+                  <div class="tv-shelf-artwork" id="tv-shelf-artwork" aria-hidden="true">
+                    <div class="tv-shelf-emblem" id="tv-shelf-emblem">PSP</div>
+                  </div>
+                </div>
+
+                <!-- Active Embedded Emulator Iframe Mount -->
+                <div class="emu-iframe-host hidden" id="emu-iframe-host"></div>
+              </div>
             </div>
+
+            <!-- Collapsible Apple TV Player Settings Drawer (hidden by default to keep Top Shelf clean & cinematic!) -->
+            <aside class="player-info tv-settings-drawer hidden" id="tv-settings-drawer">
+              <div class="info-top-row">
+                <span class="info-brand-tag">PLAYER CONTROLS</span>
+                <span class="badge badge-gold" id="info-mode-badge">FULLSCREEN</span>
+              </div>
+
+              <div class="tv-drawer-grid">
+                <div class="tv-drawer-meta">
+                  <h2 class="info-game-title" id="info-game-title">My Arcade Bay</h2>
+                  <div class="info-game-sub" id="info-game-sub">READY FOR LOCAL ROM / ISO</div>
+                  <div class="spec-list">
+                    <div class="spec-row"><span class="spec-label">Platform</span><span class="spec-value" id="spec-platform">26 CONSOLES</span></div>
+                    <div class="spec-row"><span class="spec-label">File Types</span><span class="spec-value" id="spec-filetypes">ISO · CSO · CHD · Z64 · NDS · GBA</span></div>
+                    <div class="spec-row"><span class="spec-label">Input</span><span class="spec-value" id="spec-input">GAMEPAD / KEYBOARD / TOUCH</span></div>
+                  </div>
+                </div>
+
+                <div class="tv-drawer-controls">
+                  <div class="control-group">
+                    <label for="emu-display-switch">Video Mode</label>
+                    <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
+                      <option value="dolphin">Dolphin HD (2× True HD)</option>
+                      <option value="dolphin3x">Dolphin 3× Ultra HD</option>
+                      <option value="realism">Realism HD (2× Tone)</option>
+                    </select>
+                  </div>
+                  <div class="control-group">
+                    <label for="emu-core-switch">Console Core</label>
+                    <select id="emu-core-switch" class="select-input" aria-label="Console Core"></select>
+                  </div>
+                  <div class="control-group">
+                    <label for="sidebar-aspect-select">Aspect Ratio</label>
+                    <select id="sidebar-aspect-select" class="select-input" aria-label="Aspect Ratio">
+                      <option value="auto">Auto (Native Ratio)</option>
+                      <option value="4:3">4:3 Classic</option>
+                      <option value="16:9">16:9 Widescreen</option>
+                      <option value="fill">Fill Screen</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="tv-drawer-actions">
+                  <button class="btn tv-btn-white btn-block" id="sidebar-primary-btn">
+                    <span id="sidebar-primary-label">Play Fullscreen</span>
+                    <span>⛶</span>
+                  </button>
+                  <div class="info-util-row">
+                    <button class="stage-btn" id="emu-save-lib-btn" title="Pin active ROM to Saved Games" disabled>★ Pin</button>
+                    <button class="stage-btn" id="emu-bios-btn" title="Attach console BIOS" disabled>🧩 BIOS</button>
+                    <button class="stage-btn" id="hero-advanced-launcher" title="Open Advanced Launcher">⚙ Options</button>
+                  </div>
+                  <div class="info-status-note" id="sidebar-status-note">
+                    Checking multi-thread &amp; controller status…
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
-
-          <!-- RIGHT COLUMN: SIDEBAR SPECS & LIVE CONTROLS -->
-          <aside class="player-info">
-            <div class="info-top-row">
-              <span class="info-brand-tag">MY ARCADE</span>
-              <span class="badge badge-gold" id="info-mode-badge">FULLSCREEN</span>
-            </div>
-
-            <div>
-              <h2 class="info-game-title" id="info-game-title">MULTI-SYSTEM BAY</h2>
-              <div class="info-game-sub" id="info-game-sub">READY FOR LOCAL ROM / ISO</div>
-            </div>
-
-            <div class="spec-list">
-              <div class="spec-row">
-                <span class="spec-label">Platform</span>
-                <span class="spec-value" id="spec-platform">26 RETRO &amp; 3D CONSOLES</span>
-              </div>
-              <div class="spec-row">
-                <span class="spec-label">File Types</span>
-                <span class="spec-value" id="spec-filetypes">ISO · CSO · CHD · Z64 · NDS · GBA · ZIP</span>
-              </div>
-              <div class="spec-row">
-                <span class="spec-label">Input</span>
-                <span class="spec-value" id="spec-input">TOUCH / GAMEPAD / KEYBOARD</span>
-              </div>
-            </div>
-
-            <div class="control-group">
-              <label for="emu-display-switch">Video Mode</label>
-              <select id="emu-display-switch" class="select-input" aria-label="Video Mode">
-                <option value="dolphin">🐬 Dolphin HD (2x True HD + xBRZ 2x Textures)</option>
-                <option value="dolphin3x">💎 Dolphin 3x Ultra (1440×816 + xBRZ 3x)</option>
-                <option value="realism">🎬 Realism HD (2x + xBRZ + Natural Tone)</option>
-              </select>
-            </div>
-
-            <div class="control-group">
-              <label for="emu-core-switch">Console Core (Compatibility)</label>
-              <select id="emu-core-switch" class="select-input" aria-label="Console Core"></select>
-            </div>
-
-            <div class="control-group">
-              <label for="sidebar-aspect-select">Aspect Ratio</label>
-              <select id="sidebar-aspect-select" class="select-input" aria-label="Aspect Ratio">
-                <option value="auto">Auto (Native System Ratio)</option>
-                <option value="4:3">4:3 Classic CRT</option>
-                <option value="16:9">16:9 Widescreen</option>
-                <option value="fill">Fill Screen</option>
-              </select>
-            </div>
-
-            <p class="info-blurb">
-              Powered by standalone <strong>PPSSPP WebAssembly</strong> (for PSP) + EmulatorJS WebAssembly cores + GPU HD shaders, 3 timestamped save slots (<code>F5</code>/<code>F7</code>), DirectGamepad driver, and instant fullscreen.
-            </p>
-
-            <div class="info-cta-stack">
-              <button class="btn btn-primary btn-block" id="sidebar-primary-btn">
-                <span id="sidebar-primary-label">Play Fullscreen</span>
-                <span>⛶</span>
-              </button>
-              <a class="btn btn-gold-outline btn-block" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">
-                <span>Open GameCube Online</span>
-                <span>↗</span>
-              </a>
-            </div>
-
-            <div class="info-util-row">
-              <button class="stage-btn" id="emu-save-lib-btn" title="Pin active ROM to Saved Games" disabled>★ Pin ROM</button>
-              <button class="stage-btn" id="emu-bios-btn" title="Attach console BIOS (e.g. PS1 scph5501.bin)" disabled>🧩 BIOS</button>
-              <button class="stage-btn" id="hero-advanced-launcher" title="Open Launcher with manual BIOS &amp; Save options">⚙ Options</button>
-            </div>
-
-            <div class="info-status-note" id="sidebar-status-note">
-              Checking multi-thread &amp; controller status…
-            </div>
-          </aside>
         </div>
 
-        <!-- Privacy Footer Strip (just like gamecubeonline) -->
-        <div class="privacy-line">
-          <span>🔒 <strong>PRIVATE BY DESIGN</strong> — your game files stay on your device. Nothing is uploaded to this website.</span>
-          <span>Shortcuts: <strong>F5</strong> Quick Save · <strong>F7</strong> Quick Load · <strong>Esc</strong> Collapse Fullscreen</span>
-        </div>
+        <!-- 2. SIGNATURE APPLE TV FROSTED-GLASS DOCK (Top Row of 6 Glossy Apple TV Boxes!) -->
+        <section class="tv-dock-section" aria-label="Apple TV Dock">
+          <div class="tv-dock-tray" id="tv-dock-grid"></div>
+        </section>
 
-        <!-- Saved Games Preview (shown automatically when user has saved games) -->
-        <div id="home-saved-wrap" class="home-section hidden">
+        <!-- 3. MY PLAYED GAMES SHELF (Every Played Game Auto-Saves as an Apple TV Block!) -->
+        <div id="home-saved-wrap" class="home-section tv-shelf-section hidden">
           <div class="section-header">
-            <h3>My Saved Games</h3>
+            <h3>Recently Played · Your Game Blocks</h3>
             <button class="link-btn" data-jump-tab="library">Manage Library →</button>
           </div>
-          <div class="saved-row" id="home-saved-row"></div>
+          <div class="tv-box-grid saved-row" id="home-saved-row"></div>
         </div>
 
-        <!-- Popular Consoles Grid (1-click launch) -->
-        <div class="home-section">
+        <!-- 4. APPLE TV CONSOLE BOXES ROW (6-Column Glossy Apple TV App Boxes) -->
+        <div class="home-section tv-shelf-section">
           <div class="section-header">
-            <h3>Popular Consoles</h3>
-            <button class="link-btn" data-jump-tab="consoles">See All 26 Consoles →</button>
+            <h3>Consoles &amp; Systems</h3>
+            <button class="link-btn" data-jump-tab="consoles">All 26 Consoles →</button>
           </div>
-          <div class="popular-grid" id="popular-grid"></div>
+          <div class="popular-grid tv-box-grid" id="popular-grid"></div>
         </div>
 
-        <!-- Instant Play Games Row -->
-        <div class="home-section">
+        <!-- 5. INSTANT PLAY ARCADE BOXES (No Files Needed) -->
+        <div class="home-section tv-shelf-section">
           <div class="section-header">
-            <h3>Instant Play (No Files Needed)</h3>
-            <span class="muted">Keyboard &amp; Gamepad ready</span>
+            <h3>Apple Arcade · Instant Play</h3>
+            <span class="muted">Play immediately with Keyboard or Controller</span>
           </div>
-          <div class="arcade-grid" id="home-arcade-grid"></div>
+          <div class="arcade-grid tv-arcade-grid" id="home-arcade-grid"></div>
+        </div>
+
+        <div class="privacy-line">
+          <span>🔒 <strong>Private by Design</strong> — all ROM &amp; ISO files run locally in your browser and are never uploaded.</span>
+          <span><strong>F5</strong> Save · <strong>F7</strong> Load · <strong>Arrow Keys / D-Pad</strong> Browse Boxes</span>
         </div>
       </section>
 
-      <!-- ALL CONSOLES VIEW -->
+      <!-- ================================================================
+           ALL CONSOLES VIEW (26 APPLE TV BOXES)
+           ================================================================ -->
       <section id="view-consoles" class="view">
         <div class="view-toolbar">
           <div>
-            <h2>All Supported Consoles</h2>
-            <p class="muted">Click any console to pick a local ROM/ISO file and boot straight into fullscreen.</p>
+            <h2>All Consoles</h2>
+            <p class="muted">Select any Apple TV box to choose a local ROM or ISO and launch straight into fullscreen.</p>
           </div>
           <div class="filter-controls">
-            <input type="search" id="console-search" class="search-input" placeholder="Search console or extension (ps1, psp, gba, .iso)…" />
+            <input type="search" id="console-search" class="search-input" placeholder="Search console or extension (psp, ps1, n64, .iso)…" />
             <div class="category-pills" id="category-pills">
               <button class="pill active" data-cat="all">All</button>
               <button class="pill" data-cat="playstation">PlayStation</button>
@@ -307,31 +290,35 @@
             </div>
           </div>
         </div>
-        <div class="console-grid" id="console-grid"></div>
+        <div class="console-grid tv-box-grid" id="console-grid"></div>
       </section>
 
-      <!-- INSTANT GAMES VIEW -->
+      <!-- ================================================================
+           INSTANT GAMES VIEW
+           ================================================================ -->
       <section id="view-arcade" class="view">
         <div class="view-toolbar">
           <div>
-            <h2>Instant Play Games</h2>
+            <h2>Instant Play Arcade</h2>
             <p class="muted">Built right into My Arcade — play immediately with keyboard or controller.</p>
           </div>
         </div>
-        <div class="arcade-grid" id="arcade-grid"></div>
+        <div class="arcade-grid tv-arcade-grid" id="arcade-grid"></div>
       </section>
 
-      <!-- SAVED LIBRARY VIEW -->
+      <!-- ================================================================
+           SAVED LIBRARY VIEW
+           ================================================================ -->
       <section id="view-library" class="view">
         <div class="view-toolbar">
           <div>
-            <h2>Saved Games &amp; Local Storage</h2>
-            <p class="muted">Stored privately in your browser (IndexedDB) for 1-click launching and save-state backups. Never uploaded online.</p>
+            <h2>Saved Library &amp; Storage</h2>
+            <p class="muted">Stored privately in your browser (IndexedDB) for 1-click Apple TV box launching and save backups.</p>
           </div>
           <div class="toolbar-actions">
-            <button class="btn btn-primary btn-sm" id="library-add-btn">＋ Add Game</button>
-            <button class="btn btn-secondary btn-sm" id="export-saves-btn" title="Download all save slots &amp; in-game saves as a backup file">⬇ Export Saves</button>
-            <button class="btn btn-secondary btn-sm" id="import-saves-btn" title="Restore save slots &amp; in-game saves from a backup file">⬆ Import Saves</button>
+            <button class="btn tv-btn-white btn-sm" id="library-add-btn">＋ Add Game</button>
+            <button class="btn tv-btn-glass btn-sm" id="export-saves-btn" title="Download all save slots &amp; in-game saves as a backup file">⬇ Export Saves</button>
+            <button class="btn tv-btn-glass btn-sm" id="import-saves-btn" title="Restore save slots &amp; in-game saves from a backup file">⬆ Import Saves</button>
             <input type="file" id="import-saves-input" class="hidden" accept=".json,application/json" aria-hidden="true" />
             <button class="btn btn-danger-ghost btn-sm" id="library-clear-btn">Clear ROMs</button>
           </div>
@@ -350,24 +337,25 @@
             <strong id="storage-persist-status">Checking…</strong>
           </div>
         </div>
-        <div id="library-grid" class="library-grid"></div>
+        <div id="library-grid" class="library-grid tv-box-grid"></div>
       </section>
 
-      <!-- CONTROLLERS & HELP VIEW -->
+      <!-- ================================================================
+           SETTINGS & CONTROLLERS VIEW
+           ================================================================ -->
       <section id="view-controllers" class="view">
         <div class="view-toolbar">
           <div>
-            <h2>Controllers &amp; System Help</h2>
-            <p class="muted">Configure Xbox, DualShock, PS3, or Steam Deck controllers, check shortcuts, and launch GameCube / Wii Online.</p>
+            <h2>Settings &amp; Controllers</h2>
+            <p class="muted">Test Xbox, DualShock, DualSense, PS3, or Steam Deck controllers and check GPU acceleration.</p>
           </div>
         </div>
 
-        <!-- Xbox / PS4 / PS3 Controller Fix & Live Tester -->
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h3>Xbox / PS4 / PS3 Controller Fix</h3>
-              <p class="muted" id="ctrl-detected-info">Plug in an Xbox, PS4, PS3, or Steam Deck controller and press any button to test live.</p>
+              <h3>Controller Profile &amp; Live Tester</h3>
+              <p class="muted" id="ctrl-detected-info">Plug in an Xbox, PS4, PS5, PS3, or Steam Deck controller and press any button to test live.</p>
             </div>
             <div class="category-pills" id="ctrl-profile-pills">
               <button class="pill active" data-ctrl-profile="auto">Auto-Detect</button>
@@ -386,7 +374,7 @@
               <div class="ir-sensor-box" id="wii-ir-box">
                 <div class="ir-label">RIGHT STICK / POINTER TEST</div>
                 <div class="ir-cursor" id="wii-ir-cursor"></div>
-                <div class="ir-shake-banner hidden" id="wii-shake-banner">⚡ SHAKE / CIRCLE / B</div>
+                <div class="ir-shake-banner hidden" id="wii-shake-banner">⚡ CIRCLE / B</div>
               </div>
               <div class="wii-btn-pills">
                 <span class="wii-btn-pill" data-wii-ind="a">✕ / A</span>
@@ -407,14 +395,13 @@
             <div class="sub-card">
               <div class="sub-card-head">
                 <h4 id="wii-map-heading">Controller Mapping</h4>
-                <span class="badge">LINUX / DESKTOP READY</span>
+                <span class="badge">DESKTOP &amp; TV READY</span>
               </div>
               <div class="map-table" id="wii-map-table"></div>
             </div>
           </div>
         </div>
 
-        <!-- Help Cards: GameCubeOnline WebGPU & Shortcuts / HD Guide -->
         <div class="help-cards-grid">
           <div class="panel-card">
             <div class="sub-card-head">
@@ -429,40 +416,37 @@
               <code>#enable-unsafe-webgpu</code> · <code>#enable-vulkan</code> · <code>#ignore-gpu-blocklist</code>
             </div>
             <p class="field-hint" style="margin-top:10px;">
-              GameCube &amp; Wii discs (<code>.iso</code>, <code>.gcm</code>, <code>.rvz</code>, <code>.ciso</code>) run on your companion WebGPU Dolphin player at <strong>GameCube Online</strong> with 2× HD WebGPU upscaling &amp; 3 save slots.
+              GameCube &amp; Wii discs (<code>.iso</code>, <code>.gcm</code>, <code>.rvz</code>, <code>.ciso</code>) run on your companion WebGPU Dolphin player at <strong>GameCube Arcade</strong>.
             </p>
             <div class="quick-actions" style="margin-top:14px;">
-              <a class="btn btn-primary btn-sm" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">Open GameCube Online ↗</a>
-              <button class="btn btn-ghost btn-sm" id="recheck-webgpu-btn">↻ Re-Check WebGPU</button>
+              <a class="btn tv-btn-white btn-sm" href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">Open GameCube Arcade ↗</a>
+              <button class="btn tv-btn-glass btn-sm" id="recheck-webgpu-btn">↻ Re-Check GPU</button>
             </div>
           </div>
 
           <div class="panel-card">
             <div class="sub-card-head">
-              <h3>Quick Controls &amp; HD Tips</h3>
-              <span class="badge badge-gold">ALL 26 CONSOLES</span>
+              <h3>Shortcuts &amp; PPSSPP Tips</h3>
+              <span class="badge badge-gold">STANDALONE PPSSPP</span>
             </div>
             <div class="map-table" style="margin-top:8px;">
+              <div class="map-row"><strong>Arrow Keys / D-Pad</strong><span>Navigate Apple TV boxes &amp; press Enter / A to launch</span></div>
               <div class="map-row"><strong>F5 / F7</strong><span>Quick Save / Quick Load active Slot (1–3)</span></div>
-              <div class="map-row"><strong>Esc</strong><span>Collapse Fullscreen back to Player Bay</span></div>
-              <div class="map-row"><strong>Arrows / Z / X / A / S</strong><span>D-Pad + Face Buttons (Q/E = L/R, Enter = Start)</span></div>
-              <div class="map-row"><strong>Large PSP / PS1 Discs</strong><span>Use compressed <code>.cso</code> / <code>.chd</code> for fastest boot</span></div>
+              <div class="map-row"><strong>Esc</strong><span>Collapse Fullscreen / PPSSPP Pause Menu</span></div>
+              <div class="map-row"><strong>PSP Discs</strong><span>Powered by Standalone PPSSPP 1.20.4 WebAssembly (2×/3× HD)</span></div>
             </div>
-            <p class="field-hint" style="margin-top:10px;">
-              <strong>Dolphin HD</strong> runs a custom 60 FPS WebGL GPU diagonal anti-aliasing + CAS shader on top of all 26 consoles (instant live switching with zero reboot and zero extra WebAssembly memory!).
-            </p>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="bottom-bar">
-      <span><strong>MY ARCADE</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> &amp; <a href="https://github.com/root-hunter/ppsspp-web" target="_blank" rel="noopener noreferrer">PPSSPP Web</a> (GPL-2.0+) · Companion: <a href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Online ↗</a></span>
+      <span><strong>My Arcade</strong> · Powered by <a href="https://github.com/root-hunter/ppsspp-web" target="_blank" rel="noopener noreferrer">PPSSPP Web</a> (GPL-2.0+) &amp; <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> · Companion: <a href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Arcade ↗</a></span>
       <span>100% client-side in your browser · No ROMs hosted</span>
     </footer>
   </div>
 
-  <!-- ADVANCED ROM / ISO LAUNCHER MODAL (Options / BIOS / Save to Library) -->
+  <!-- ADVANCED ROM / ISO LAUNCHER MODAL -->
   <div id="launcher-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="launcher-title">
     <div class="modal-backdrop" data-close-modal="launcher-modal"></div>
     <div class="modal-panel">
@@ -482,7 +466,7 @@
         </div>
 
         <div class="form-row">
-          <label>Game File (ROM / ISO / CHD / ZIP)</label>
+          <label>Game File (ROM / ISO / CSO / CHD / ZIP)</label>
           <div class="file-picker">
             <input type="file" id="rom-file-input" />
             <div class="file-picker-content">
@@ -493,7 +477,7 @@
         </div>
 
         <div class="form-row">
-          <label>Optional BIOS File <span class="muted">(if needed for PS1 / Sega CD / Saturn)</span></label>
+          <label>Optional BIOS File <span class="muted">(PS1 / Sega CD / Saturn)</span></label>
           <div class="file-picker compact">
             <input type="file" id="bios-file-input" />
             <div class="file-picker-content">
@@ -505,7 +489,7 @@
         <div class="form-row">
           <label for="launcher-ctrl-select">Controller Profile</label>
           <select id="launcher-ctrl-select" class="select-input">
-            <option value="auto">Auto-Detect (Xbox / PS4 / PS3)</option>
+            <option value="auto">Auto-Detect (Xbox / PS4 / PS5 / PS3)</option>
             <option value="ps4">PS4 DualShock 4 / PS5 DualSense</option>
             <option value="ps3">PS3 DualShock 3 Fix</option>
             <option value="xbox">Xbox 360 / One / Series X|S</option>
@@ -514,13 +498,13 @@
 
         <label class="checkbox-label">
           <input type="checkbox" id="save-to-library-check" />
-          <span>Save to <strong>Saved Games</strong> (stored locally in this browser)</span>
+          <span>Pin to <strong>Library</strong> as an Apple TV box (stored locally in browser)</span>
         </label>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-ghost btn-sm" data-close-modal="launcher-modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="launch-game-btn" disabled>▶ Start Game</button>
+        <button class="btn tv-btn-glass btn-sm" data-close-modal="launcher-modal">Cancel</button>
+        <button class="btn tv-btn-white btn-sm" id="launch-game-btn" disabled>▶ Start Game</button>
       </div>
     </div>
   </div>
@@ -558,8 +542,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=42"></script>
-  <script src="./arcade.js?v=42"></script>
-  <script src="./app.js?v=42"></script>
+  <script src="./controllers.js?v=43"></script>
+  <script src="./arcade.js?v=43"></script>
+  <script src="./app.js?v=43"></script>
 </body>
 </html>
