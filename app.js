@@ -760,7 +760,7 @@
     nds: { src: './assets/consoles/nds.png', mode: 'cutout' },
     gba: { src: './assets/consoles/gba.jpg', mode: 'studio' },
     snes: { src: './assets/consoles/snes.png', mode: 'cutout' },
-    nes: { src: './assets/consoles/nes.png', mode: 'cutout' },
+    nes: { src: './assets/consoles/nes.png', mode: 'studio' },
     gb: { src: './assets/consoles/gb.png', mode: 'cutout' },
     virtualboy: { src: './assets/consoles/virtualboy.png', mode: 'cutout' },
     segaMD: { src: './assets/consoles/segaMD.jpg', mode: 'studio' },
