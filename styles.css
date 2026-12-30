@@ -2964,7 +2964,20 @@ html[data-tv-theme="light"] .bottom-bar {
 /* ============================================================================
    RESPONSIVE APPLE TV GRIDS (TV / DESKTOP / IPAD / PHONE)
    ============================================================================ */
-@media (max-width: 1280px) {
+@media (max-width: 1360px) {
+  .tv-dock-tray {
+    gap: 16px;
+    padding: 18px 20px 16px;
+  }
+  .popular-grid.tv-box-grid,
+  .console-grid.tv-box-grid,
+  .saved-row.tv-box-grid,
+  .library-grid.tv-box-grid {
+    gap: 20px 16px;
+  }
+}
+
+@media (max-width: 1020px) {
   .tv-dock-tray,
   .popular-grid.tv-box-grid,
   .console-grid.tv-box-grid,
