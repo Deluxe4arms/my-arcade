@@ -749,23 +749,91 @@
     btn.addEventListener('blur', resetTilt);
   }
 
+  /* Real Hardware Console Photos (bundled locally in assets/consoles/) */
+  const CONSOLE_PHOTOS = {
+    gamecube: { src: './assets/consoles/gamecube.png', mode: 'cutout' },
+    psp: { src: './assets/consoles/psp.jpg', mode: 'studio' },
+    psx: { src: './assets/consoles/psx.png', mode: 'cutout' },
+    mednafen_psx_hw: { src: './assets/consoles/mednafen_psx_hw.jpg', mode: 'studio' },
+    n64: { src: './assets/consoles/n64.png', mode: 'cutout' },
+    'parallel-n64': { src: './assets/consoles/parallel-n64.jpg', mode: 'studio' },
+    nds: { src: './assets/consoles/nds.png', mode: 'cutout' },
+    gba: { src: './assets/consoles/gba.jpg', mode: 'studio' },
+    snes: { src: './assets/consoles/snes.png', mode: 'cutout' },
+    nes: { src: './assets/consoles/nes.png', mode: 'cutout' },
+    gb: { src: './assets/consoles/gb.png', mode: 'cutout' },
+    virtualboy: { src: './assets/consoles/virtualboy.png', mode: 'cutout' },
+    segaMD: { src: './assets/consoles/segaMD.jpg', mode: 'studio' },
+    segaSaturn: { src: './assets/consoles/segaSaturn.png', mode: 'cutout' },
+    segaCD: { src: './assets/consoles/segaCD.png', mode: 'cutout' },
+    sega32x: { src: './assets/consoles/sega32x.jpg', mode: 'studio' },
+    segaMS: { src: './assets/consoles/segaMS.png', mode: 'cutout' },
+    segaGG: { src: './assets/consoles/segaGG.png', mode: 'cutout' },
+    arcade: { src: './assets/consoles/arcade.png', mode: 'cutout' },
+    mame2003_plus: { src: './assets/consoles/mame2003_plus.jpg', mode: 'full' },
+    pce: { src: './assets/consoles/pce.png', mode: 'cutout' },
+    atari2600: { src: './assets/consoles/atari2600.png', mode: 'cutout' },
+    atari7800: { src: './assets/consoles/atari7800.png', mode: 'cutout' },
+    atarilynx: { src: './assets/consoles/atarilynx.jpg', mode: 'studio' },
+    atarijaguar: { src: './assets/consoles/atarijaguar.png', mode: 'cutout' },
+    ngp: { src: './assets/consoles/ngp.jpg', mode: 'studio' },
+    mednafen_wswan: { src: './assets/consoles/mednafen_wswan.jpg', mode: 'studio' },
+  };
+
+  function consoleEmblemHtml(id, fallbackHtml) {
+    const photo = CONSOLE_PHOTOS[id];
+    if (!photo) return fallbackHtml;
+    if (photo.mode === 'full') {
+      return `<img class="tv-shelf-emblem-img" src="${photo.src}" alt="">`;
+    }
+    return `<img class="tv-shelf-emblem-console${photo.mode === 'studio' ? ' studio-jpg' : ''}" src="${photo.src}" alt="">`;
+  }
+
   function createConsoleBox(c, idx, extraClass = 'pop-card') {
     const art = artForConsole(c, idx);
+    const photo = CONSOLE_PHOTOS[c.id];
     const btn = document.createElement('button');
     btn.className = `${extraClass} tvos-tile-btn`;
     btn.type = 'button';
     btn.dataset.tvFocusable = '1';
-    btn.innerHTML = `
-      <span class="tvos-tile" style="background:${art.bg}">
-        <span class="tvos-tile-glare"></span>
-        <span class="tvos-tile-inner">
-          ${art.pill ? `<span class="tvos-tile-pill">${art.pill}</span>` : ''}
-          ${art.svg ? `<span class="tvos-tile-svg">${art.svg}</span>` : `<span class="tvos-tile-icon">${c.icon}</span>`}
-          <span class="tvos-tile-wordmark">${art.label || c.short}</span>
+
+    if (photo && photo.mode === 'full') {
+      btn.innerHTML = `
+        <span class="tvos-tile tvos-tile-has-cover" style="background:${art.bg}">
+          <img class="tvos-console-photo-full" src="${photo.src}" alt="${c.name}" loading="lazy">
+          <span class="tvos-tile-glare"></span>
+          <span class="tvos-tile-inner">
+            <span class="tvos-console-badge-bar">${art.label || c.short}</span>
+          </span>
         </span>
-      </span>
-      <span class="tvos-tile-caption">${c.name.replace(' (Standalone PPSSPP)', '')}</span>
-    `;
+        <span class="tvos-tile-caption">${c.name.replace(' (Standalone PPSSPP)', '')}</span>
+      `;
+    } else if (photo) {
+      const isStudio = photo.mode === 'studio';
+      btn.innerHTML = `
+        <span class="tvos-tile tvos-tile-console${isStudio ? ' tvos-tile-console-studio' : ''}" style="background:${art.bg}">
+          <span class="tvos-tile-glare"></span>
+          <span class="tvos-console-photo-wrap">
+            <img class="tvos-console-photo" src="${photo.src}" alt="${c.name}" loading="lazy">
+          </span>
+          <span class="tvos-console-badge-bar">${art.label || c.short}${c.id === 'psp' ? ' · PPSSPP' : ''}</span>
+        </span>
+        <span class="tvos-tile-caption">${c.name.replace(' (Standalone PPSSPP)', '')}</span>
+      `;
+    } else {
+      btn.innerHTML = `
+        <span class="tvos-tile" style="background:${art.bg}">
+          <span class="tvos-tile-glare"></span>
+          <span class="tvos-tile-inner">
+            ${art.pill ? `<span class="tvos-tile-pill">${art.pill}</span>` : ''}
+            ${art.svg ? `<span class="tvos-tile-svg">${art.svg}</span>` : `<span class="tvos-tile-icon">${c.icon}</span>`}
+            <span class="tvos-tile-wordmark">${art.label || c.short}</span>
+          </span>
+        </span>
+        <span class="tvos-tile-caption">${c.name.replace(' (Standalone PPSSPP)', '')}</span>
+      `;
+    }
+
     attachTvosParallax(btn, {
       title: c.name,
       badge: c.id === 'psp' ? 'STANDALONE PPSSPP 1.20.4' : `${c.maker.toUpperCase()} · ${c.short}`,
@@ -773,7 +841,7 @@
       exts: c.exts.join(' · ').toUpperCase(),
       bg: art.bg,
       glow: art.glow,
-      emblemHtml: `${art.svg || `<span>${c.icon}</span>`}<span>${art.label || c.short}</span>`,
+      emblemHtml: consoleEmblemHtml(c.id, `${art.svg || `<span>${c.icon}</span>`}<span>${art.label || c.short}</span>`),
       coreId: c.id,
     });
     btn.addEventListener('click', () => triggerInstantPicker(c.id));
@@ -787,15 +855,13 @@
     gcLink.target = '_blank';
     gcLink.rel = 'noopener noreferrer';
     gcLink.dataset.tvFocusable = '1';
-    const cubeSvg = '<svg viewBox="0 0 48 48" fill="none"><polygon points="24,6 40,15 40,33 24,42 8,33 8,15" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.14"/><polyline points="8,15 24,24 40,15" stroke="currentColor" stroke-width="3"/><line x1="24" y1="24" x2="24" y2="42" stroke="currentColor" stroke-width="3"/></svg>';
     gcLink.innerHTML = `
-      <span class="tvos-tile tvos-tile-light" style="background:linear-gradient(145deg, #ffffff 0%, #e4ecfa 100%)">
+      <span class="tvos-tile tvos-tile-console" style="background:linear-gradient(145deg, #6366f1 0%, #4338ca 52%, #1e1b4b 100%)">
         <span class="tvos-tile-glare"></span>
-        <span class="tvos-tile-inner">
-          <span class="tvos-tile-pill">WEBGPU HD</span>
-          <span class="tvos-tile-svg" style="color:#4f46e5;">${cubeSvg}</span>
-          <span class="tvos-tile-wordmark">GameCube</span>
+        <span class="tvos-console-photo-wrap">
+          <img class="tvos-console-photo" src="./assets/consoles/gamecube.png" alt="Nintendo GameCube" loading="lazy">
         </span>
+        <span class="tvos-console-badge-bar">GameCube · WebGPU</span>
       </span>
       <span class="tvos-tile-caption">GameCube Arcade</span>
     `;
@@ -806,7 +872,7 @@
       exts: '.ISO · .GCM · .RVZ · .CISO · .NKIT',
       bg: 'linear-gradient(135deg, #4f46e5 0%, #312e81 55%, #0b1024 100%)',
       glow: ['rgba(99, 102, 241, 0.55)', 'rgba(139, 92, 246, 0.34)'],
-      emblemHtml: `${cubeSvg}<span>GameCube</span>`,
+      emblemHtml: consoleEmblemHtml('gamecube', '<span>GameCube</span>'),
       coreId: null,
     });
     return gcLink;
@@ -913,7 +979,7 @@
       exts: '.ISO · .CSO · .CHD · .PBP · .ELF · .PRX',
       bg: pspArt.bg,
       glow: pspArt.glow,
-      emblemHtml: `${pspArt.svg}<span>PSP</span>`,
+      emblemHtml: consoleEmblemHtml('psp', `${pspArt.svg}<span>PSP</span>`),
       coreId: 'psp',
     });
   }
@@ -1042,24 +1108,107 @@
     });
   }
 
+  const COVER_INDEX_CACHE = new Map();
+  const COVER_INDEX_KEY = {
+    mednafen_psx_hw: 'psx',
+    'parallel-n64': 'n64',
+    mame2003_plus: 'arcade',
+  };
+
+  function normalizeCoverQuery(str) {
+    return String(str || '')
+      .replace(/(\.nkit)?\.[^/.]+$/i, '')
+      .replace(/\s*\([^)]*\)/g, ' ')
+      .replace(/\s*\[[^\]]*\]/g, ' ')
+      .replace(/\b(usa|eur|europe|jpn|japan|world|en|fr|de|es|it|rev\s*\d+|v\d+(\.\d+)?|nkit|disc\s*\d+)\b/gi, ' ')
+      .replace(/\bgta\b/gi, 'grand theft auto')
+      .replace(/\bgow\b/gi, 'god of war')
+      .replace(/\bssx3\b/gi, 'ssx 3')
+      .replace(/\bssbm\b/gi, 'super smash bros melee')
+      .replace(/\bsm64\b/gi, 'super mario 64')
+      .replace(/\bmk64\b/gi, 'mario kart 64')
+      .replace(/[^a-z0-9]+/gi, ' ')
+      .toLowerCase()
+      .trim();
+  }
+
+  async function loadCoverIndexForCore(core) {
+    const key = COVER_INDEX_KEY[core] || core;
+    if (COVER_INDEX_CACHE.has(key)) return COVER_INDEX_CACHE.get(key);
+    try {
+      const res = await fetch(`./assets/covers/${key}.json`);
+      if (!res.ok) { COVER_INDEX_CACHE.set(key, null); return null; }
+      const data = await res.json();
+      const entries = (data.titles || []).map((t) => ({
+        raw: t,
+        norm: normalizeCoverQuery(t),
+      }));
+      const packed = { repo: data.repo, entries };
+      COVER_INDEX_CACHE.set(key, packed);
+      return packed;
+    } catch (_) {
+      COVER_INDEX_CACHE.set(key, null);
+      return null;
+    }
+  }
+
+  function findBestCoverMatch(query, entries) {
+    const q = normalizeCoverQuery(query);
+    if (!q || !entries || !entries.length) return '';
+    const qCompact = q.replace(/\s+/g, '');
+    const qTokens = q.split(' ').filter(Boolean);
+    let best = '';
+    let bestScore = 0;
+
+    for (const e of entries) {
+      if (!e.norm) continue;
+      if (e.norm === q) return e.raw;
+      const eCompact = e.norm.replace(/\s+/g, '');
+      if (eCompact === qCompact) return e.raw;
+
+      const eTokens = e.norm.split(' ').filter(Boolean);
+      const eSet = new Set(eTokens);
+      let hits = 0;
+      for (const tok of qTokens) {
+        if (eSet.has(tok)) hits += 1;
+        else if (tok.length >= 3 && eTokens.some((et) => et.startsWith(tok) || tok.startsWith(et))) hits += 0.7;
+      }
+      if (!hits) continue;
+      const recall = hits / qTokens.length;
+      const precision = hits / eTokens.length;
+      let score = (recall * 0.68) + (precision * 0.32);
+      if (e.norm.startsWith(q) || q.startsWith(e.norm)) score += 0.14;
+      if (score > bestScore) {
+        bestScore = score;
+        best = e.raw;
+      }
+    }
+    return bestScore >= 0.56 ? best : '';
+  }
+
   async function resolveOfficialConsoleCover(title, core) {
+    if (!title) return '';
+    // 1. Instant local fuzzy match against our bundled 40,000+ official box art index!
+    const idx = await loadCoverIndexForCore(core);
+    if (idx && idx.repo && idx.entries.length) {
+      const matched = findBestCoverMatch(title, idx.entries);
+      if (matched) {
+        const url = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${idx.repo}@master/Named_Boxarts/${encodeURIComponent(matched)}.png`;
+        const ok = await probeCoverImage(url);
+        if (ok) return ok;
+      }
+    }
+
+    // 2. Direct fallback probe
     const repo = LIBRETRO_REPO_MAP[core];
-    if (!repo || !title) return '';
+    if (!repo) return '';
     const clean = String(title)
       .replace(/\.[^/.]+$/, '')
       .replace(/[&*/:`<>?\\|"]/g, '_')
       .replace(/\s+/g, ' ')
       .trim();
-    if (!clean) return '';
     const noTags = clean.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-    const names = Array.from(new Set([
-      clean,
-      clean.replace(/\s*\(Rev\s*\d+\)/gi, '').trim(),
-      noTags ? `${noTags} (USA)` : '',
-      noTags ? `${noTags} (USA) (En,Fr,Es)` : '',
-      noTags ? `${noTags} (Europe)` : '',
-      noTags,
-    ].filter(Boolean)));
+    const names = Array.from(new Set([clean, noTags ? `${noTags} (USA)` : '', noTags].filter(Boolean)));
     const base = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${repo}@master`;
     for (const folder of ['Named_Boxarts', 'Named_Titles']) {
       for (const n of names) {
@@ -1068,6 +1217,24 @@
       }
     }
     return '';
+  }
+
+  let backfilledCovers = false;
+  async function backfillMissingConsoleCovers(games) {
+    if (backfilledCovers || !games || !games.length) return;
+    backfilledCovers = true;
+    let updated = false;
+    for (const g of games) {
+      if (g.coverUrl && /^https?:\/\//i.test(g.coverUrl)) continue;
+      const official = await resolveOfficialConsoleCover(g.fileName || g.name, g.core);
+      if (official) {
+        try {
+          await dbPut({ ...g, coverUrl: official });
+          updated = true;
+        } catch (_) {}
+      }
+    }
+    if (updated) renderLibrary();
   }
 
   let activePlayedBlockId = '';
@@ -1310,6 +1477,7 @@
       const games = await dbGetAll();
       games.sort((a, b) => (b.lastPlayedAt || b.addedAt || 0) - (a.lastPlayedAt || a.addedAt || 0));
       updateGamesFolderPreview(games);
+      backfillMissingConsoleCovers(games);
       el.libraryCountBadge.textContent = String(games.length);
       el.libraryGrid.innerHTML = '';
       el.homeSavedRow.innerHTML = '';
