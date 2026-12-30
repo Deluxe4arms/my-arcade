@@ -5,7 +5,7 @@
   const CONSOLES = [
     { id: 'psx', name: 'PlayStation 1', short: 'PS1', maker: 'Sony', cat: 'playstation', icon: '🎮', color: '#0050b8', exts: ['.chd', '.pbp', '.bin', '.cue', '.iso', '.img'], biosHint: 'Optional PS1 BIOS improves compatibility.', popular: true },
     { id: 'mednafen_psx_hw', name: 'PlayStation 1 HD (Beetle 4x)', short: 'PS1-HD', maker: 'Sony', cat: 'playstation', icon: '💎', color: '#00388c', exts: ['.chd', '.pbp', '.cue', '.iso'], biosHint: 'True 2x/4x internal 3D resolution for PS1 (requires PS1 BIOS like scph5501.bin).' },
-    { id: 'psp', name: 'PlayStation Portable', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.cso', '.iso', '.pbp'], biosHint: 'PPSSPP WebAssembly core (multi-threaded on HTTPS).', popular: true },
+    { id: 'psp', name: 'PlayStation Portable (Standalone PPSSPP)', short: 'PSP', maker: 'Sony', cat: 'playstation', icon: '🕹️', color: '#1b5fd1', exts: ['.iso', '.cso', '.chd', '.pbp', '.elf', '.prx'], biosHint: 'Standalone PPSSPP WebAssembly engine (powered by ppsspp-web — fast multi-threaded HD, no BIOS required).', popular: true },
     { id: 'n64', name: 'Nintendo 64', short: 'N64', maker: 'Nintendo', cat: 'nintendo', icon: '⭐', color: '#217346', exts: ['.z64', '.n64', '.v64'], biosHint: 'No BIOS required.', popular: true },
     { id: 'parallel-n64', name: 'Nintendo 64 (Alt Core)', short: 'N64-ALT', maker: 'Nintendo', cat: 'nintendo', icon: '🌟', color: '#1b5e20', exts: ['.z64', '.n64', '.v64'], biosHint: 'Alternative N64 core (parallel-n64) if a game glitches in standard N64.' },
     { id: 'nds', name: 'Nintendo DS', short: 'NDS', maker: 'Nintendo', cat: 'nintendo', icon: '📱', color: '#3f51b5', exts: ['.nds'], biosHint: 'Touch screen works with mouse or touch.', popular: true },
@@ -32,7 +32,7 @@
   ];
 
   const EXT_MAP = {
-    '.cso': 'psp', '.pbp': 'psx', '.chd': 'psx', '.iso': 'psx', '.cue': 'psx', '.img': 'psx',
+    '.cso': 'psp', '.elf': 'psp', '.prx': 'psp', '.pbp': 'psx', '.chd': 'psx', '.iso': 'psx', '.cue': 'psx', '.img': 'psx',
     '.z64': 'n64', '.n64': 'n64', '.v64': 'n64', '.nds': 'nds', '.gba': 'gba', '.gbc': 'gb', '.gb': 'gb',
     '.sfc': 'snes', '.smc': 'snes', '.nes': 'nes', '.fds': 'nes', '.vb': 'virtualboy', '.vboy': 'virtualboy',
     '.md': 'segaMD', '.gen': 'segaMD', '.smd': 'segaMD', '.32x': 'sega32x', '.sms': 'segaMS', '.gg': 'segaGG',
@@ -910,7 +910,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = './player.html?v=41';
+    iframe.src = core === 'psp' ? './psp-player/index.html?v=42' : './player.html?v=42';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
@@ -1766,7 +1766,7 @@
 
   if (window.crossOriginIsolated) {
     el.sabPill.classList.add('ready');
-    el.sabText.textContent = 'PSP Multi-Thread OK';
+    el.sabText.textContent = 'Standalone PPSSPP OK';
   } else {
     el.sabText.textContent = 'Standard Mode';
   }

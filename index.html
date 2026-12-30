@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="./coi-serviceworker.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=41" />
+  <script src="./coi-serviceworker.js?v=42"></script>
+  <link rel="stylesheet" href="./styles.css?v=42" />
 </head>
 <body>
   <div class="space-noise" aria-hidden="true"></div>
@@ -228,7 +228,7 @@
             </div>
 
             <p class="info-blurb">
-              Powered by EmulatorJS WebAssembly cores + GPU HD shaders, 3 timestamped save slots (<code>F5</code>/<code>F7</code>), DirectGamepad driver, and instant fullscreen.
+              Powered by standalone <strong>PPSSPP WebAssembly</strong> (for PSP) + EmulatorJS WebAssembly cores + GPU HD shaders, 3 timestamped save slots (<code>F5</code>/<code>F7</code>), DirectGamepad driver, and instant fullscreen.
             </p>
 
             <div class="info-cta-stack">
@@ -457,7 +457,7 @@
     </main>
 
     <footer class="bottom-bar">
-      <span><strong>MY ARCADE</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> · Companion: <a href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Online ↗</a></span>
+      <span><strong>MY ARCADE</strong> · Powered by <a href="https://emulatorjs.org/" target="_blank" rel="noopener noreferrer">EmulatorJS</a> &amp; <a href="https://github.com/root-hunter/ppsspp-web" target="_blank" rel="noopener noreferrer">PPSSPP Web</a> (GPL-2.0+) · Companion: <a href="https://gamecubeonline.vercel.app/#play" target="_blank" rel="noopener noreferrer">GameCube Online ↗</a></span>
       <span>100% client-side in your browser · No ROMs hosted</span>
     </footer>
   </div>
@@ -558,8 +558,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./controllers.js?v=41"></script>
-  <script src="./arcade.js?v=41"></script>
-  <script src="./app.js?v=41"></script>
+  <script src="./controllers.js?v=42"></script>
+  <script src="./arcade.js?v=42"></script>
+  <script src="./app.js?v=42"></script>
 </body>
 </html>

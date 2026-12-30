@@ -1,4 +1,4 @@
-/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (same-origin only; auto-recovers after hard refresh) */
+/*! coi-serviceworker.js - Cross-Origin Isolation for GitHub Pages (ppsspp-web ?runtime-isolation pattern; same-origin only) */
 if (typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -9,7 +9,7 @@ if (typeof window === 'undefined') {
       return;
     }
 
-    // Only intercept same-origin requests — never interfere with cdn.emulatorjs.org!
+    // Only intercept same-origin requests — never interfere with cdn.emulatorjs.org or Google Fonts!
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) {
       return;
@@ -29,6 +29,7 @@ if (typeof window === 'undefined') {
           const newHeaders = new Headers(response.headers);
           newHeaders.set('Cross-Origin-Embedder-Policy', 'credentialless');
           newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
+          newHeaders.set('Cross-Origin-Resource-Policy', 'same-origin');
 
           return new Response(response.body, {
             status: response.status,
@@ -41,33 +42,100 @@ if (typeof window === 'undefined') {
   });
 } else {
   (() => {
-    if (window.crossOriginIsolated) return;
-    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+    const ATTEMPT_KEY = 'my_arcade_coi_attempts';
+    const MAX_ATTEMPTS = 3;
 
-    const tsKey = 'ps4_arcade_coi_ts';
-    function reloadOnceSafely() {
-      const last = Number(sessionStorage.getItem(tsKey) || 0);
-      if (Date.now() - last < 4000) return; // Prevent any reload loop
-      sessionStorage.setItem(tsKey, String(Date.now()));
-      window.location.reload();
+    // Once isolated, clean any ?runtime-isolation=<ts> cache-buster param from the URL bar
+    if (window.crossOriginIsolated) {
+      try {
+        sessionStorage.removeItem(ATTEMPT_KEY);
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('runtime-isolation')) {
+          url.searchParams.delete('runtime-isolation');
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      } catch (_) {}
+      return;
     }
 
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+
+    function navigateWithIsolationParam() {
+      let attempts = 0;
+      try {
+        attempts = Number(sessionStorage.getItem(ATTEMPT_KEY) || 0);
+        if (attempts >= MAX_ATTEMPTS) return;
+        sessionStorage.setItem(ATTEMPT_KEY, String(attempts + 1));
+      } catch (_) {}
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('runtime-isolation', String(Date.now()));
+      window.location.replace(url.href);
+    }
+
+    function waitForServiceWorkerControl(timeoutMs = 4000) {
+      if (navigator.serviceWorker.controller) {
+        return Promise.resolve(true);
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+          resolve(ok);
+        };
+        const onChange = () => finish(true);
+        const timer = setTimeout(() => finish(Boolean(navigator.serviceWorker.controller)), timeoutMs);
+        navigator.serviceWorker.addEventListener('controllerchange', onChange);
+      });
+    }
+
+    // Resolve canonical COI service worker URL (without query string) so root & sub-players share one SW registration
+    const rawSwSrc = document.currentScript && document.currentScript.src
+      ? document.currentScript.src
+      : './coi-serviceworker.js';
+    const swUrlObj = new URL(rawSwSrc, window.location.href);
+    swUrlObj.search = '';
+    const swUrl = swUrlObj.href;
+    const swScope = new URL('./', swUrl).href;
+
     navigator.serviceWorker
-      .register('./coi-serviceworker.js')
+      .register(swUrl, { scope: swScope, updateViaCache: 'none' })
       .then((registration) => {
-        registration.addEventListener('updatefound', () => {
-          const worker = registration.installing;
-          if (!worker) return;
+        const triggerReload = () => {
+          if (window.crossOriginIsolated) return;
+          waitForServiceWorkerControl(4000).then(() => {
+            if (!window.crossOriginIsolated) {
+              navigateWithIsolationParam();
+            }
+          });
+        };
+
+        if (registration.active && !window.crossOriginIsolated) {
+          triggerReload();
+          return;
+        }
+
+        const worker = registration.installing || registration.waiting;
+        if (worker) {
           worker.addEventListener('statechange', () => {
             if (worker.state === 'activated' && !window.crossOriginIsolated) {
-              reloadOnceSafely();
+              triggerReload();
+            }
+          });
+        }
+
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'activated' && !window.crossOriginIsolated) {
+              triggerReload();
             }
           });
         });
-
-        if (registration.active && !window.crossOriginIsolated) {
-          reloadOnceSafely();
-        }
       })
       .catch((err) => console.warn('[COI] Service worker skipped:', err));
   })();

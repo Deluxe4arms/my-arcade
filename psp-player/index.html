@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>My Arcade — Standalone PPSSPP Player</title>
+  <script src="../coi-serviceworker.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #040710;
+      color: #f4f7fc;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    #canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      max-height: 100dvh;
+      object-fit: contain;
+      background: #000;
+      outline: none;
+      touch-action: none;
+    }
+    body[data-aspect="16:9"] #canvas {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      object-fit: fill;
+    }
+    body[data-aspect="4:3"] #canvas {
+      width: min(100vw, calc(100dvh * 4 / 3));
+      height: min(100dvh, calc(100vw * 3 / 4));
+      object-fit: fill;
+    }
+    body[data-aspect="fill"] #canvas {
+      width: 100vw;
+      height: 100dvh;
+      object-fit: fill;
+    }
+    body[data-tone="realism"] #canvas {
+      filter: contrast(1.06) saturate(1.08) sepia(0.05);
+    }
+    #status {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 42%, rgba(27, 95, 209, 0.24), #040710 72%);
+    }
+    #status.hidden { display: none; }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #f4c84a;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #status-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    #status-desc {
+      max-width: 480px;
+      font-size: 13px;
+      color: #a9b6c9;
+      line-height: 1.5;
+    }
+    .err-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .err-btn {
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .err-btn.gold {
+      background: #f4c84a;
+      border-color: #f4c84a;
+      color: #141008;
+    }
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(12, 18, 30, 0.9);
+      border: 1px solid rgba(244, 200, 74, 0.45);
+      color: #ffe399;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+  </div>
+  <div id="status">
+    <div class="spinner" id="spinner"></div>
+    <div id="status-title">Starting Standalone PPSSPP…</div>
+    <div id="status-desc">Preparing WebAssembly PSP engine and Memory Stick saves…</div>
+    <div class="err-actions" id="status-actions" hidden></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./audio-shim.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const BUILD_DIR = './build-wasm/';
+      const BUILD_VER = '20261229a';
+      const PERSIST_ROOT = '/home/web_user/.config/ppsspp';
+      const PERSIST_SUBDIRS = ['PSP/SAVEDATA', 'PSP/PPSSPP_STATE', 'PSP/SYSTEM'];
+      const VIRTUAL_GAME_DIR = '/games';
+      const DB_NAME = 'MyArcadePspMemstickDB';
+      const DB_STORE = 'files';
+
+      const canvas = document.getElementById('canvas');
+      const statusEl = document.getElementById('status');
+      const spinnerEl = document.getElementById('spinner');
+      const titleEl = document.getElementById('status-title');
+      const descEl = document.getElementById('status-desc');
+      const actionsEl = document.getElementById('status-actions');
+      const toastEl = document.getElementById('toast');
+
+      const IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+        !!window.matchMedia?.('(pointer: coarse)')?.matches;
+
+      let runtimeReady = false;
+      let syncInFlight = false;
+      let autoSyncTimer = null;
+      let toastTimer = null;
+      let currentGameName = '';
+      let activeSlot = 1;
+
+      function showToast(msg, ms = 3200) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      function setStatus(title, desc) {
+        if (titleEl && title) titleEl.textContent = title;
+        if (descEl && desc != null) descEl.textContent = desc;
+      }
+
+      function hideStatus() {
+        statusEl.classList.add('hidden');
+      }
+
+      function showError(title, desc, buttons = []) {
+        statusEl.classList.remove('hidden');
+        spinnerEl.style.display = 'none';
+        setStatus(title, desc);
+        actionsEl.innerHTML = '';
+        if (buttons.length) {
+          actionsEl.hidden = false;
+          for (const b of buttons) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'err-btn' + (b.gold ? ' gold' : '');
+            btn.textContent = b.label;
+            btn.addEventListener('click', b.onClick);
+            actionsEl.appendChild(btn);
+          }
+        }
+      }
+
+      function openMemstickDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(DB_STORE)) {
+              req.result.createObjectStore(DB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadAllPersistedFiles() {
+        try {
+          const db = await openMemstickDb();
+          const entries = await new Promise((resolve, reject) => {
+            const out = [];
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).openCursor();
+            req.onsuccess = () => {
+              const cur = req.result;
+              if (!cur) return;
+              out.push({ path: cur.key, data: cur.value });
+              cur.continue();
+            };
+            tx.oncomplete = () => resolve(out);
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+          return entries;
+        } catch (_) {
+          return [];
+        }
+      }
+
+      async function savePersistedEntries(entries) {
+        if (!entries.length) return;
+        try {
+          const db = await openMemstickDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            const store = tx.objectStore(DB_STORE);
+            for (const item of entries) {
+              store.put(item.data, item.path);
+            }
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (_) {}
+      }
+
+      function walkEmscriptenDir(FS, root, out = []) {
+        let names;
+        try { names = FS.readdir(root); } catch (_) { return out; }
+        for (const name of names) {
+          if (name === '.' || name === '..') continue;
+          const full = root + '/' + name;
+          try {
+            const stat = FS.stat(full);
+            if (FS.isDir(stat.mode)) {
+              walkEmscriptenDir(FS, full, out);
+            } else if (FS.isFile(stat.mode)) {
+              out.push({ path: full, mtime: Number(stat.mtime || 0), size: stat.size || 0 });
+            }
+          } catch (_) {}
+        }
+        return out;
+      }
+
+      async function restoreMemstickToFS(FS) {
+        for (const sub of PERSIST_SUBDIRS) {
+          try { FS.mkdirTree(PERSIST_ROOT + '/' + sub); } catch (_) {}
+        }
+        const entries = await loadAllPersistedFiles();
+        for (const item of entries) {
+          if (!item?.path || !item.path.startsWith(PERSIST_ROOT + '/')) continue;
+          try {
+            const bytes = item.data instanceof Uint8Array
+              ? item.data
+              : (item.data?.bytes instanceof Uint8Array ? item.data.bytes : null);
+            if (!bytes) continue;
+            const dir = item.path.slice(0, item.path.lastIndexOf('/'));
+            if (dir) FS.mkdirTree(dir);
+            FS.writeFile(item.path, bytes);
+          } catch (_) {}
+        }
+      }
+
+      async function syncMemstickFromFS() {
+        const FS = window.FS || window.Module?.FS;
+        if (!FS || syncInFlight) return 0;
+        syncInFlight = true;
+        try {
+          const toStore = [];
+          for (const sub of PERSIST_SUBDIRS) {
+            const dir = PERSIST_ROOT + '/' + sub;
+            const files = walkEmscriptenDir(FS, dir);
+            for (const f of files) {
+              try {
+                const bytes = FS.readFile(f.path);
+                toStore.push({
+                  path: f.path,
+                  data: { bytes: new Uint8Array(bytes), mtime: Date.now(), size: bytes.byteLength },
+                });
+              } catch (_) {}
+            }
+          }
+          if (toStore.length) await savePersistedEntries(toStore);
+          return toStore.length;
+        } catch (_) {
+          return 0;
+        } finally {
+          syncInFlight = false;
+        }
+      }
+
+      function patchIni(text, section, key, value) {
+        const lines = text ? text.split(/\r?\n/) : [];
+        const secHeader = '[' + section + ']';
+        let inSec = false;
+        let secFound = false;
+        let keyFound = false;
+        const out = [];
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+          if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+            if (inSec && !keyFound) {
+              out.push(key + ' = ' + value);
+              keyFound = true;
+            }
+            inSec = trimmed === secHeader;
+            if (inSec) secFound = true;
+            out.push(line);
+            continue;
+          }
+          if (inSec && trimmed.startsWith(key + ' ') || (inSec && trimmed.startsWith(key + '='))) {
+            out.push(key + ' = ' + value);
+            keyFound = true;
+            continue;
+          }
+          out.push(line);
+        }
+        if (inSec && !keyFound) {
+          out.push(key + ' = ' + value);
+          keyFound = true;
+        }
+        if (!secFound) {
+          if (out.length && out[out.length - 1] !== '') out.push('');
+          out.push(secHeader);
+          out.push(key + ' = ' + value);
+        }
+        return out.join('\n');
+      }
+
+      function writeOptimalPpssppIni(FS, smoothMode) {
+        const sysDir = PERSIST_ROOT + '/PSP/SYSTEM';
+        const iniPath = sysDir + '/ppsspp.ini';
+        try { FS.mkdirTree(sysDir); } catch (_) {}
+        let text = '';
+        try { text = new TextDecoder().decode(FS.readFile(iniPath)); } catch (_) {}
+
+        const resScale = IS_TOUCH ? '2' : (smoothMode === 'dolphin3x' ? '3' : '2');
+        const settings = [
+          ['General', 'CurrentDirectory', VIRTUAL_GAME_DIR],
+          ['General', 'ForceLagSync2', 'True'],
+          ['General', 'IgnoreBadMemAccess', 'True'],
+          ['General', 'CurrentStateSlot', '0'],
+          ['CPU', 'FastMemoryAccess', 'True'],
+          ['Graphics', 'InternalResolution', resScale],
+          ['Graphics', 'DisplayRefreshRate', '60'],
+          ['Graphics', 'FrameRate', '0'],
+          ['Graphics', 'FrameRate2', '-1'],
+          ['Graphics', 'FrameSkip', '0'],
+          ['Graphics', 'AutoFrameSkip', 'False'],
+          ['Graphics', 'VerticalSync', 'True'],
+          ['Graphics', 'LowLatencyPresent', 'False'],
+          ['Graphics', 'AnisotropyLevel', IS_TOUCH ? '2' : '4'],
+          ['Graphics', 'TextureFiltering', '4'],
+          ['Sound', 'Enable', 'True'],
+          ['Sound', 'ExtraAudioBuffering', 'False'],
+          ['Sound', 'AudioBufferSize', '1024'],
+          ['Sound', 'FillAudioGaps', 'True'],
+          ['Sound', 'AudioSyncMode', '0'],
+        ];
+        if (IS_TOUCH) {
+          settings.push(
+            ['Control', 'ShowTouchControls', 'True'],
+            ['Control', 'TouchButtonStyle', '1'],
+            ['Control', 'TouchButtonOpacity', '75'],
+            ['Control', 'TouchButtonHideSeconds', '0']
+          );
+        }
+        for (const [sec, k, v] of settings) {
+          text = patchIni(text, sec, k, v);
+        }
+        FS.writeFile(iniPath, new TextEncoder().encode(text));
+      }
+
+      // Send a synthetic SDL key press to PPSSPP's canvas (F2 = save state, F4 = load state, Escape = PPSSPP menu).
+      function pulseKey(key, code, keyCode) {
+        const opts = { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true };
+        canvas.focus();
+        canvas.dispatchEvent(new KeyboardEvent('keydown', opts));
+        window.dispatchEvent(new KeyboardEvent('keydown', opts));
+        setTimeout(() => {
+          canvas.dispatchEvent(new KeyboardEvent('keyup', opts));
+          window.dispatchEvent(new KeyboardEvent('keyup', opts));
+        }, 70);
+      }
+
+      function applyAspectRatio(ratio) {
+        if (!ratio || ratio === 'auto') {
+          delete document.body.dataset.aspect;
+        } else {
+          document.body.dataset.aspect = ratio;
+        }
+        window.dispatchEvent(new Event('resize'));
+      }
+
+      function installSharedCanvasContext(source) {
+        if (!source || source.__ppssppCtxInstalled) return;
+        const orig = source.getContext.bind(source);
+        source.getContext = (type, attrs) => {
+          const isGl = type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl';
+          return orig(type, isGl ? { ...attrs, preserveDrawingBuffer: true, desynchronized: false } : attrs);
+        };
+        source.__ppssppCtxInstalled = true;
+      }
+
+      function readStateFilesInfo() {
+        const FS = window.FS || window.Module?.FS;
+        if (!FS) return [];
+        const dir = PERSIST_ROOT + '/PSP/PPSSPP_STATE';
+        return walkEmscriptenDir(FS, dir).filter((f) => /\.ppst$/i.test(f.path));
+      }
+
+      // Expose My Arcade parent integration hooks
+      window.__SET_ASPECT_RATIO__ = applyAspectRatio;
+      window.__SET_VIDEO_MODE__ = (mode) => {
+        if (mode === 'realism') {
+          document.body.dataset.tone = 'realism';
+        } else {
+          delete document.body.dataset.tone;
+        }
+      };
+      window.__ON_STAGE_RESIZE__ = () => {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => {
+          window.dispatchEvent(new Event('resize'));
+          canvas.focus();
+        }, 90);
+      };
+      function reportGamepadStatus() {
+        const pads = [...(navigator.getGamepads?.() || [])].filter((g) => g && g.connected);
+        const rawId = pads[0] ? pads[0].id : '';
+        const clean = rawId.replace(/\s*\(.*\)\s*/g, ' ').trim();
+        let short = '';
+        if (clean) {
+          const low = rawId.toLowerCase();
+          if (low.includes('xbox') || low.includes('045e') || low.includes('xinput')) short = 'Xbox';
+          else if (low.includes('dualsense') || low.includes('054c')) short = 'PlayStation';
+          else if (low.includes('dualshock') || low.includes('wireless controller')) short = 'PS4';
+          else short = clean.slice(0, 14);
+        }
+        try {
+          if (window.parent && window.parent.__PS_OMNI_PAD_STATUS__) {
+            window.parent.__PS_OMNI_PAD_STATUS__(short, Boolean(short));
+          }
+        } catch (_) {}
+        return clean;
+      }
+      window.addEventListener('gamepadconnected', reportGamepadStatus);
+      window.addEventListener('gamepaddisconnected', reportGamepadStatus);
+      window.__WAKE_GAMEPADS__ = () => {
+        canvas.focus();
+        return reportGamepadStatus();
+      };
+      window.__FLUSH_SAVES__ = () => {
+        syncMemstickFromFS();
+        return true;
+      };
+      window.__LIST_SAVE_SLOTS__ = async () => {
+        const files = readStateFilesInfo();
+        const bySlot = new Map();
+        for (const f of files) {
+          const m = f.path.match(/_(\d+)\.ppst$/i);
+          if (m) bySlot.set(Number(m[1]) + 1, f);
+        }
+        return [1, 2, 3].map((slot) => {
+          const f = bySlot.get(slot);
+          return {
+            slot,
+            hasSave: Boolean(f),
+            updatedAt: f?.mtime || null,
+            bytesLength: f?.size || 0,
+          };
+        });
+      };
+      window.__QUICK_SAVE_STATE__ = async (slot = 1) => {
+        if (!runtimeReady) throw new Error('PPSSPP is still booting — try again in a moment.');
+        const target = Math.max(1, Math.min(3, Number(slot) || 1));
+        while (activeSlot !== target) {
+          pulseKey('F3', 'F3', 114);
+          activeSlot = (activeSlot % 5) + 1;
+          await new Promise((r) => setTimeout(r, 90));
+        }
+        pulseKey('F2', 'F2', 113);
+        await new Promise((r) => setTimeout(r, 450));
+        await syncMemstickFromFS();
+        const files = readStateFilesInfo();
+        const match = files.find((f) => new RegExp('_' + (target - 1) + '\\.ppst$', 'i').test(f.path));
+        showToast(`Saved PSP Slot ${target} to browser storage`);
+        return { slot: target, bytesLength: match?.size || 0, updatedAt: Date.now() };
+      };
+      window.__QUICK_LOAD_STATE__ = async (slot = 1) => {
+        if (!runtimeReady) throw new Error('PPSSPP is still booting — try again in a moment.');
+        const target = Math.max(1, Math.min(3, Number(slot) || 1));
+        const files = readStateFilesInfo();
+        const match = files.find((f) => new RegExp('_' + (target - 1) + '\\.ppst$', 'i').test(f.path));
+        if (!match) {
+          throw new Error(`PSP Slot ${target} is empty — press F5 or Save first.`);
+        }
+        while (activeSlot !== target) {
+          pulseKey('F3', 'F3', 114);
+          activeSlot = (activeSlot % 5) + 1;
+          await new Promise((r) => setTimeout(r, 90));
+        }
+        pulseKey('F4', 'F4', 115);
+        showToast(`Loaded PSP Slot ${target}`);
+        return { slot: target, bytesLength: match.size || 0, updatedAt: match.mtime || null };
+      };
+
+      // Resume WebAudio & focus canvas on any pointer/key interaction
+      const unlockAudioAndFocus = () => {
+        const ctx = window.Module?.SDL2?.audioContext;
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        canvas.focus();
+      };
+      window.addEventListener('pointerdown', unlockAudioAndFocus, { passive: true });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'F5') {
+          e.preventDefault();
+          try {
+            if (window.parent && window.parent !== window && window.parent.__PS_OMNI_HOTKEY__) {
+              window.parent.__PS_OMNI_HOTKEY__('save');
+              return;
+            }
+          } catch (_) {}
+          window.__QUICK_SAVE_STATE__(activeSlot).catch(() => {});
+        } else if (e.code === 'F7') {
+          e.preventDefault();
+          try {
+            if (window.parent && window.parent !== window && window.parent.__PS_OMNI_HOTKEY__) {
+              window.parent.__PS_OMNI_HOTKEY__('load');
+              return;
+            }
+          } catch (_) {}
+          window.__QUICK_LOAD_STATE__(activeSlot).catch(() => {});
+        }
+      });
+      window.addEventListener('pagehide', () => { syncMemstickFromFS(); });
+
+      async function boot() {
+        navigator.storage?.persist?.().catch(() => {});
+
+        const params = new URLSearchParams(window.location.search);
+        const allowMenuBoot = params.get('menu') === '1';
+
+        let config = null;
+        try {
+          config = window.parent && window.parent !== window && window.parent.__PS_OMNI_LAUNCH__;
+        } catch (_) {}
+
+        if ((!config || !config.romBlob) && !allowMenuBoot) {
+          showError(
+            'No PSP Game Loaded',
+            'Return to My Arcade and select a PSP .iso, .cso, .chd, or .pbp file — or open the standalone PPSSPP menu.',
+            [{
+              label: 'Open PPSSPP Menu',
+              gold: true,
+              onClick: () => {
+                const u = new URL(window.location.href);
+                u.searchParams.set('menu', '1');
+                window.location.replace(u.href);
+              },
+            }]
+          );
+          return;
+        }
+
+        if (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+          showError(
+            'Preparing Multi-Threaded PSP Runtime…',
+            'Standalone PPSSPP requires Cross-Origin Isolation (SharedArrayBuffer). Reload once so the service worker activates.',
+            [{
+              label: 'Reload With Isolation',
+              gold: true,
+              onClick: () => {
+                try {
+                  const targetWin = (window.parent && window.parent !== window) ? window.parent : window;
+                  const u = new URL(targetWin.location.href);
+                  u.searchParams.set('runtime-isolation', String(Date.now()));
+                  targetWin.location.replace(u.href);
+                } catch (_) {
+                  location.reload();
+                }
+              },
+            }]
+          );
+          return;
+        }
+
+        if (config?.aspectRatio && config.aspectRatio !== 'auto') {
+          applyAspectRatio(config.aspectRatio);
+        }
+        if (config?.smoothMode === 'realism') {
+          document.body.dataset.tone = 'realism';
+        }
+
+        const file = config?.romBlob || null;
+        const rawName = config?.fileName || file?.name || 'PPSSPP';
+        const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
+        currentGameName = file ? (config?.gameName || rawName.replace(/\.[^/.]+$/, '')) : 'PPSSPP Menu';
+        setStatus(`Loading ${currentGameName}…`, 'Initializing standalone PPSSPP WebAssembly engine…');
+
+        // Pre-init AudioContext + ScriptProcessor->AudioWorklet shim (Chrome 126+ compat)
+        let preAudioCtx = null;
+        try {
+          preAudioCtx = new AudioContext({ latencyHint: 'interactive' });
+          preAudioCtx.resume().catch(() => {});
+          if (typeof window.installPpssppAudioShim === 'function') {
+            await window.installPpssppAudioShim(preAudioCtx);
+          }
+        } catch (_) {}
+
+        installSharedCanvasContext(canvas);
+
+        const launchArgs = IS_TOUCH ? ['--dpi', '1', '--xres', '1280', '--yres', '720'] : [];
+        let gamePath = file ? (VIRTUAL_GAME_DIR + '/' + safeName) : null;
+
+        window.Module = {
+          canvas,
+          webglContextAttributes: {
+            powerPreference: 'high-performance',
+            alpha: false,
+            antialias: false,
+            depth: true,
+            stencil: true,
+            preserveDrawingBuffer: true,
+            desynchronized: false,
+            failIfMajorPerformanceCaveat: false,
+          },
+          SDL2: preAudioCtx ? { audioContext: preAudioCtx } : {},
+          arguments: [],
+          locateFile(path) {
+            let url = BUILD_DIR + path;
+            if (/\.(wasm|data|worker\.js)$/i.test(path)) url += '?v=' + BUILD_VER;
+            return url;
+          },
+          print() {},
+          printErr() {},
+          setStatus(text) {
+            if (!runtimeReady && text) setStatus(`Loading ${currentGameName}…`, text);
+          },
+          preRun: [function () {
+            const emFS = window.Module.FS || window.FS;
+            const addDep = window.Module.addRunDependency || window.addRunDependency;
+            const remDep = window.Module.removeRunDependency || window.removeRunDependency;
+            try { if (typeof ENV !== 'undefined') ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = '#canvas'; } catch (_) {}
+            if (addDep) addDep('my-arcade-psp-init');
+            (async () => {
+              let ok = false;
+              try {
+                setStatus(`Loading ${currentGameName}…`, 'Restoring PSP Memory Stick saves…');
+                await restoreMemstickToFS(emFS);
+                writeOptimalPpssppIni(emFS, config?.smoothMode || 'dolphin');
+                emFS.mkdirTree(VIRTUAL_GAME_DIR);
+
+                Module.arguments.length = 0;
+                if (file && gamePath) {
+                  setStatus(`Loading ${currentGameName}…`, `Mounting ${rawName} into PPSSPP…`);
+                  const bytes = new Uint8Array(await file.arrayBuffer());
+                  emFS.writeFile(gamePath, bytes, { canOwn: true });
+                  Module.arguments.push(...launchArgs, gamePath);
+                } else {
+                  Module.arguments.push(...launchArgs);
+                }
+                setStatus(`Starting ${currentGameName}…`, 'Booting standalone PPSSPP…');
+                ok = true;
+              } catch (err) {
+                showError(
+                  'Could Not Start PSP Game',
+                  (err && err.message) ? err.message : String(err),
+                  [{ label: 'Retry', gold: true, onClick: () => location.reload() }]
+                );
+                return;
+              } finally {
+                if (ok && remDep) remDep('my-arcade-psp-init');
+              }
+            })();
+          }],
+          onRuntimeInitialized() {
+            runtimeReady = true;
+            hideStatus();
+            canvas.focus();
+            window.dispatchEvent(new Event('resize'));
+            reportGamepadStatus();
+            try {
+              if (window.parent && window.parent !== window && window.parent.__PS_OMNI_PLAYER_READY__) {
+                window.parent.__PS_OMNI_PLAYER_READY__({ core: 'psp', engine: 'PPSSPP WebAssembly' });
+              }
+            } catch (_) {}
+            autoSyncTimer = setInterval(() => { syncMemstickFromFS(); }, 15000);
+            setTimeout(() => { syncMemstickFromFS(); }, 6000);
+          },
+          onAbort(reason) {
+            showError(
+              'PPSSPP Stopped Unexpectedly',
+              String(reason || 'WebAssembly runtime aborted. Try a compressed .cso file on low-RAM devices.'),
+              [{ label: 'Reload', gold: true, onClick: () => location.reload() }]
+            );
+          },
+        };
+
+        const script = document.createElement('script');
+        script.src = BUILD_DIR + 'PPSSPPSDL.js?v=' + BUILD_VER;
+        script.onerror = () => {
+          showError(
+            'Failed to Load PPSSPP',
+            'Could not download PPSSPPSDL.js. Check your connection and reload.',
+            [{ label: 'Retry', gold: true, onClick: () => location.reload() }]
+          );
+        };
+        document.body.appendChild(script);
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
