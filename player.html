@@ -1109,6 +1109,33 @@
               window.parent.__PS_OMNI_PLAYER_READY__(gameId);
             }
           } catch (_) {}
+          const captureEjsThumb = () => {
+            try {
+              const src = document.querySelector('#game canvas.ejs_canvas') || document.querySelector('#game canvas:not([data-hd-overlay])');
+              if (!src || !src.width || !src.height) return false;
+              const tmp = document.createElement('canvas');
+              tmp.width = 384; tmp.height = 240;
+              const ctx = tmp.getContext('2d', { willReadFrequently: true });
+              if (!ctx) return false;
+              ctx.drawImage(src, 0, 0, 384, 240);
+              const d = ctx.getImageData(0, 0, 384, 240).data;
+              let lit = 0;
+              for (let i = 0; i < d.length; i += 64) {
+                if (d[i] + d[i + 1] + d[i + 2] > 36) lit++;
+              }
+              if (lit < 25) return false;
+              const url = tmp.toDataURL('image/jpeg', 0.82);
+              if (url && url.length > 1200 && window.parent && window.parent.__PS_OMNI_GAME_THUMB__) {
+                window.parent.__PS_OMNI_GAME_THUMB__(url);
+                return true;
+              }
+            } catch (_) {}
+            return false;
+          };
+          let thumbs = 0;
+          for (const ms of [4500, 12000, 24000]) {
+            setTimeout(() => { if (thumbs < 2 && captureEjsThumb()) thumbs++; }, ms);
+          }
         }
       }
 

@@ -1003,9 +1003,86 @@
     return palettes[Math.abs(hash) % palettes.length];
   }
 
+  const LIBRETRO_REPO_MAP = {
+    psp: 'Sony_-_PlayStation_Portable',
+    psx: 'Sony_-_PlayStation',
+    mednafen_psx_hw: 'Sony_-_PlayStation',
+    n64: 'Nintendo_-_Nintendo_64',
+    'parallel-n64': 'Nintendo_-_Nintendo_64',
+    nds: 'Nintendo_-_Nintendo_DS',
+    gba: 'Nintendo_-_Game_Boy_Advance',
+    snes: 'Nintendo_-_Super_Nintendo_Entertainment_System',
+    nes: 'Nintendo_-_Nintendo_Entertainment_System',
+    gb: 'Nintendo_-_Game_Boy_Color',
+    virtualboy: 'Nintendo_-_Virtual_Boy',
+    segaMD: 'Sega_-_Mega_Drive_-_Genesis',
+    segaSaturn: 'Sega_-_Saturn',
+    segaCD: 'Sega_-_Mega-CD_-_Sega_CD',
+    sega32x: 'Sega_-_32X',
+    segaMS: 'Sega_-_Master_System_-_Mark_III',
+    segaGG: 'Sega_-_Game_Gear',
+    arcade: 'FBNeo_-_Arcade_Games',
+    mame2003_plus: 'MAME',
+    pce: 'NEC_-_PC_Engine_-_TurboGrafx_16',
+    atari2600: 'Atari_-_2600',
+    atari7800: 'Atari_-_7800',
+    atarilynx: 'Atari_-_Lynx',
+    atarijaguar: 'Atari_-_Jaguar',
+    ngp: 'SNK_-_Neo_Geo_Pocket_Color',
+    mednafen_wswan: 'Bandai_-_WonderSwan_Color',
+  };
+
+  function probeCoverImage(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(url);
+      img.onerror = () => resolve('');
+      img.src = url;
+    });
+  }
+
+  async function resolveOfficialConsoleCover(title, core) {
+    const repo = LIBRETRO_REPO_MAP[core];
+    if (!repo || !title) return '';
+    const clean = String(title)
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[&*/:`<>?\\|"]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return '';
+    const noTags = clean.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    const names = Array.from(new Set([
+      clean,
+      clean.replace(/\s*\(Rev\s*\d+\)/gi, '').trim(),
+      noTags ? `${noTags} (USA)` : '',
+      noTags ? `${noTags} (USA) (En,Fr,Es)` : '',
+      noTags ? `${noTags} (Europe)` : '',
+      noTags,
+    ].filter(Boolean)));
+    const base = `https://cdn.jsdelivr.net/gh/libretro-thumbnails/${repo}@master`;
+    for (const folder of ['Named_Boxarts', 'Named_Titles']) {
+      for (const n of names) {
+        const found = await probeCoverImage(`${base}/${folder}/${encodeURIComponent(n)}.png`);
+        if (found) return found;
+      }
+    }
+    return '';
+  }
+
+  let activePlayedBlockId = '';
+
   async function autoSavePlayedGameBlock(session) {
     if (!session || !session.name) return;
     const id = `${session.core}_${session.fileName || session.name}`;
+    activePlayedBlockId = id;
+    let existingCover = '';
+    try {
+      const existingAll = await dbGetAll();
+      const prev = existingAll.find((x) => x.id === id);
+      if (prev && prev.coverUrl) existingCover = prev.coverUrl;
+    } catch (_) {}
+
     const baseRecord = {
       id,
       name: session.name,
@@ -1013,6 +1090,7 @@
       core: session.core,
       size: (session.romBlob && session.romBlob.size) || 0,
       biosName: session.biosName || null,
+      coverUrl: existingCover,
       addedAt: Date.now(),
       lastPlayedAt: Date.now(),
     };
@@ -1024,7 +1102,6 @@
         storedInBrowser: Boolean(session.romBlob),
       });
     } catch (_) {
-      // If a huge ISO exceeds browser storage quota, still save the Apple TV block metadata
       try {
         await dbPut({
           ...baseRecord,
@@ -1035,13 +1112,41 @@
       } catch (_) {}
     }
     renderLibrary();
+
+    if (!existingCover) {
+      const official = await resolveOfficialConsoleCover(session.fileName || session.name, session.core);
+      if (official) {
+        try {
+          const all = await dbGetAll();
+          const cur = all.find((x) => x.id === id);
+          if (cur) {
+            await dbPut({ ...cur, coverUrl: official });
+            renderLibrary();
+          }
+        } catch (_) {}
+      }
+    }
   }
+
+  window.__PS_OMNI_GAME_THUMB__ = async function (dataUrl) {
+    if (!activePlayedBlockId || !dataUrl) return;
+    try {
+      const all = await dbGetAll();
+      const cur = all.find((x) => x.id === activePlayedBlockId);
+      if (!cur) return;
+      if (cur.coverUrl && /^https?:\/\//i.test(cur.coverUrl)) return;
+      await dbPut({ ...cur, coverUrl: dataUrl });
+      renderLibrary();
+    } catch (_) {}
+  };
 
   function buildSavedGameBox(item, idx, showDelete = false) {
     const c = getConsoleById(item.core);
     const art = artForConsole(c, idx);
     const bg = gameBlockGradient(item.name, item.core);
     const hasBlob = Boolean(item.romBlob);
+    const coverSrc = item.coverUrl || '';
+    const isRemote = /^https?:\/\//i.test(coverSrc);
     const cleanTitle = item.name.replace(/\.[^/.]+$/, '');
     const wrap = document.createElement('div');
     wrap.className = 'lib-card tvos-tile-btn';
@@ -1050,11 +1155,12 @@
     wrap.dataset.tvFocusable = '1';
     wrap.innerHTML = `
       ${showDelete ? `<button type="button" class="tv-lib-del" data-del-lib="${item.id}" title="Remove Block" aria-label="Remove ${cleanTitle}">✕</button>` : ''}
-      <span class="tvos-tile" style="background:${bg}">
+      <span class="tvos-tile${coverSrc ? ' tvos-tile-has-cover' : ''}" style="background:${bg}">
+        ${coverSrc ? `<img class="tvos-tile-cover-img" src="${coverSrc}"${isRemote ? ' crossorigin="anonymous"' : ''} alt="${cleanTitle}">` : ''}
         <span class="tvos-tile-glare"></span>
         <span class="tvos-tile-inner">
           <span class="tvos-tile-pill">${c.short}${hasBlob ? '' : ' · FILE'}</span>
-          <span class="tvos-tile-wordmark">${cleanTitle.length > 20 ? cleanTitle.slice(0, 19) + '…' : cleanTitle}</span>
+          <span class="tvos-tile-wordmark">${cleanTitle.length > 22 ? cleanTitle.slice(0, 21) + '…' : cleanTitle}</span>
           <span class="tvos-tile-sub">${hasBlob ? 'Tap to Play' : 'Select Disc'} · ${item.size ? formatBytes(item.size) : c.short}</span>
         </span>
       </span>
@@ -1069,7 +1175,9 @@
       exts: `${c.name.toUpperCase()} · ${item.lastPlayedAt ? 'PLAYED ' + formatShortTime(item.lastPlayedAt).toUpperCase() : 'SAVED BLOCK'}`,
       bg,
       glow: art.glow,
-      emblemHtml: `${art.svg || `<span>${c.icon}</span>`}<span>${c.short}</span>`,
+      emblemHtml: coverSrc
+        ? `<img class="tv-shelf-emblem-img" src="${coverSrc}"${isRemote ? ' crossorigin="anonymous"' : ''} alt="">`
+        : `${art.svg || `<span>${c.icon}</span>`}<span>${c.short}</span>`,
       coreId: item.core,
     });
     const launch = () => {
@@ -1125,7 +1233,16 @@
           const c = getConsoleById(g.core);
           cell.className = 'tv-folder-mini-cell';
           cell.style.background = gameBlockGradient(g.name, g.core);
-          cell.textContent = c.short.slice(0, 4);
+          if (g.coverUrl) {
+            const img = document.createElement('img');
+            img.className = 'tv-folder-mini-img';
+            if (/^https?:\/\//i.test(g.coverUrl)) img.crossOrigin = 'anonymous';
+            img.src = g.coverUrl;
+            img.alt = g.name;
+            cell.appendChild(img);
+          } else {
+            cell.textContent = c.short.slice(0, 4);
+          }
         } else {
           cell.className = 'tv-folder-mini-cell empty';
         }
@@ -1457,7 +1574,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = core === 'psp' ? './psp-player/index.html?v=42' : './player.html?v=42';
+    iframe.src = core === 'psp' ? './psp-player/index.html?v=46' : './player.html?v=46';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {
