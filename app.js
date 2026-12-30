@@ -749,35 +749,35 @@
     btn.addEventListener('blur', resetTilt);
   }
 
-  /* Real Hardware Console Photos (bundled locally in assets/consoles/) */
+  /* Real Hardware Console Photos (all 27 bundled locally as clean transparent PNG cutouts!) */
   const CONSOLE_PHOTOS = {
     gamecube: { src: './assets/consoles/gamecube.png', mode: 'cutout' },
-    psp: { src: './assets/consoles/psp.jpg', mode: 'studio' },
+    psp: { src: './assets/consoles/psp.png', mode: 'cutout' },
     psx: { src: './assets/consoles/psx.png', mode: 'cutout' },
-    mednafen_psx_hw: { src: './assets/consoles/mednafen_psx_hw.jpg', mode: 'studio' },
+    mednafen_psx_hw: { src: './assets/consoles/mednafen_psx_hw.png', mode: 'cutout' },
     n64: { src: './assets/consoles/n64.png', mode: 'cutout' },
-    'parallel-n64': { src: './assets/consoles/parallel-n64.jpg', mode: 'studio' },
+    'parallel-n64': { src: './assets/consoles/parallel-n64.png', mode: 'cutout' },
     nds: { src: './assets/consoles/nds.png', mode: 'cutout' },
-    gba: { src: './assets/consoles/gba.jpg', mode: 'studio' },
+    gba: { src: './assets/consoles/gba.png', mode: 'cutout' },
     snes: { src: './assets/consoles/snes.png', mode: 'cutout' },
-    nes: { src: './assets/consoles/nes.png', mode: 'studio' },
+    nes: { src: './assets/consoles/nes.png', mode: 'cutout' },
     gb: { src: './assets/consoles/gb.png', mode: 'cutout' },
     virtualboy: { src: './assets/consoles/virtualboy.png', mode: 'cutout' },
-    segaMD: { src: './assets/consoles/segaMD.jpg', mode: 'studio' },
+    segaMD: { src: './assets/consoles/segaMD.png', mode: 'cutout' },
     segaSaturn: { src: './assets/consoles/segaSaturn.png', mode: 'cutout' },
     segaCD: { src: './assets/consoles/segaCD.png', mode: 'cutout' },
-    sega32x: { src: './assets/consoles/sega32x.jpg', mode: 'studio' },
+    sega32x: { src: './assets/consoles/sega32x.png', mode: 'cutout' },
     segaMS: { src: './assets/consoles/segaMS.png', mode: 'cutout' },
     segaGG: { src: './assets/consoles/segaGG.png', mode: 'cutout' },
     arcade: { src: './assets/consoles/arcade.png', mode: 'cutout' },
-    mame2003_plus: { src: './assets/consoles/mame2003_plus.jpg', mode: 'full' },
+    mame2003_plus: { src: './assets/consoles/mame2003_plus.png', mode: 'cutout' },
     pce: { src: './assets/consoles/pce.png', mode: 'cutout' },
     atari2600: { src: './assets/consoles/atari2600.png', mode: 'cutout' },
     atari7800: { src: './assets/consoles/atari7800.png', mode: 'cutout' },
-    atarilynx: { src: './assets/consoles/atarilynx.jpg', mode: 'studio' },
+    atarilynx: { src: './assets/consoles/atarilynx.png', mode: 'cutout' },
     atarijaguar: { src: './assets/consoles/atarijaguar.png', mode: 'cutout' },
-    ngp: { src: './assets/consoles/ngp.jpg', mode: 'studio' },
-    mednafen_wswan: { src: './assets/consoles/mednafen_wswan.jpg', mode: 'studio' },
+    ngp: { src: './assets/consoles/ngp.png', mode: 'cutout' },
+    mednafen_wswan: { src: './assets/consoles/mednafen_wswan.png', mode: 'cutout' },
   };
 
   function consoleEmblemHtml(id, fallbackHtml) {
@@ -1261,12 +1261,13 @@
       addedAt: Date.now(),
       lastPlayedAt: Date.now(),
     };
+    const canStoreBlob = Boolean(session.romBlob && session.romBlob.size <= 120 * 1024 * 1024);
     try {
       await dbPut({
         ...baseRecord,
-        romBlob: session.romBlob || null,
-        biosBlob: session.biosBlob || null,
-        storedInBrowser: Boolean(session.romBlob),
+        romBlob: canStoreBlob ? session.romBlob : null,
+        biosBlob: canStoreBlob ? (session.biosBlob || null) : null,
+        storedInBrowser: canStoreBlob,
       });
     } catch (_) {
       try {
@@ -1322,14 +1323,16 @@
     wrap.dataset.tvFocusable = '1';
     wrap.innerHTML = `
       ${showDelete ? `<button type="button" class="tv-lib-del" data-del-lib="${item.id}" title="Remove Block" aria-label="Remove ${cleanTitle}">✕</button>` : ''}
-      <span class="tvos-tile${coverSrc ? ' tvos-tile-has-cover' : ''}" style="background:${bg}">
+      <span class="tvos-tile${coverSrc ? ' tvos-tile-has-cover tvos-tile-pure-art' : ''}" style="background:${bg}">
         ${coverSrc ? `<img class="tvos-tile-cover-img" src="${coverSrc}"${isRemote ? ' crossorigin="anonymous"' : ''} alt="${cleanTitle}">` : ''}
         <span class="tvos-tile-glare"></span>
-        <span class="tvos-tile-inner">
-          <span class="tvos-tile-pill">${c.short}${hasBlob ? '' : ' · FILE'}</span>
-          <span class="tvos-tile-wordmark">${cleanTitle.length > 22 ? cleanTitle.slice(0, 21) + '…' : cleanTitle}</span>
-          <span class="tvos-tile-sub">${hasBlob ? 'Tap to Play' : 'Select Disc'} · ${item.size ? formatBytes(item.size) : c.short}</span>
-        </span>
+        ${coverSrc
+          ? `<span class="tvos-cover-corner-pill">${c.short}</span>`
+          : `<span class="tvos-tile-inner">
+              <span class="tvos-tile-pill">${c.short}${hasBlob ? '' : ' · FILE'}</span>
+              <span class="tvos-tile-wordmark">${cleanTitle.length > 22 ? cleanTitle.slice(0, 21) + '…' : cleanTitle}</span>
+              <span class="tvos-tile-sub">${hasBlob ? 'Tap to Play' : 'Select Disc'} · ${item.size ? formatBytes(item.size) : c.short}</span>
+            </span>`}
       </span>
       <span class="tvos-tile-caption">${cleanTitle}</span>
     `;
@@ -2035,7 +2038,7 @@
     el.baySelectBtn.addEventListener('click', () => {
       const chosen = el.emuCoreSwitch && el.emuCoreSwitch.value !== 'auto'
         ? el.emuCoreSwitch.value
-        : (topShelfSelectedCore || null);
+        : null;
       triggerInstantPicker(chosen);
     });
   }
@@ -2322,17 +2325,20 @@
   async function instantBootFile(file, forcedCore = null) {
     if (!file) return;
     const lower = (file.name || '').toLowerCase();
+    const dot = lower.lastIndexOf('.');
+    const ext = dot === -1 ? '' : lower.slice(dot);
     if (lower.endsWith('.cue') && file.size < 65536) {
       showToast('A .cue file is only a tiny track sheet — choose the .chd, .pbp, .iso, or a .zip containing both .bin + .cue!');
       return;
     }
-    const detected = forcedCore || (await detectCoreAsync(file));
-    if (detected === 'wii_gc') {
-      switchTab('controllers');
-      showToast('GameCube / Wii discs run on GameCube Online (WebGPU) — click Open GameCube Online!');
+    const autoDetected = await detectCoreAsync(file);
+    if (autoDetected === 'wii_gc') {
+      showToast('GameCube / Wii disc detected — opening GameCube Arcade (WebGPU)…');
+      window.open('https://gamecubeonline.vercel.app/#play', '_blank', 'noopener,noreferrer');
       return;
     }
-    const core = detected || 'psx';
+    const ambiguousExt = ['.iso', '.bin', '.img', '.chd', '.pbp', '.zip', '.7z', ''].includes(ext);
+    const core = (forcedCore && ambiguousExt) ? forcedCore : (autoDetected || forcedCore || 'psx');
     if (file.size > 850 * 1024 * 1024) {
       showToast(`Large disc (${formatBytes(file.size)}) — compressed .cso/.chd works best for browser RAM!`);
     }
