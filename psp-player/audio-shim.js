@@ -67,14 +67,28 @@ registerProcessor('ppsspp-sp-shim', PPSSPPSpShim);
     if (modulePending.has(ctx)) return modulePending.get(ctx);
     const p = (async () => {
       try {
-        const blob = new Blob([SP_SHIM_WORKLET], { type: 'application/javascript' });
-        const url = URL.createObjectURL(blob);
-        await ctx.audioWorklet.addModule(url);
-        URL.revokeObjectURL(url);
+        // Load real same-origin file first (100% compatible with iOS/iPadOS Safari COEP: require-corp!)
+        const workletUrl = new URL('./audio-worklet.js?v=54', window.location.href).href;
+        await Promise.race([
+          ctx.audioWorklet.addModule(workletUrl),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('AudioWorklet timeout')), 2500)),
+        ]);
         moduleCtxSet.add(ctx);
         return true;
       } catch (_) {
-        return false;
+        try {
+          const blob = new Blob([SP_SHIM_WORKLET], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          await Promise.race([
+            ctx.audioWorklet.addModule(url),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('AudioWorklet timeout')), 2000)),
+          ]);
+          URL.revokeObjectURL(url);
+          moduleCtxSet.add(ctx);
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
     })();
     modulePending.set(ctx, p);
@@ -228,13 +242,15 @@ registerProcessor('ppsspp-sp-shim', PPSSPPSpShim);
   }
 
   window.installPpssppAudioShim = async function installPpssppAudioShim(ctx) {
-    if (!ctx || !ctx.audioWorklet || typeof SharedArrayBuffer === 'undefined') return;
-    await ensureSpShimModule(ctx);
+    if (!ctx || !ctx.audioWorklet || typeof SharedArrayBuffer === 'undefined') return false;
+    const loaded = await ensureSpShimModule(ctx);
+    if (!loaded) return false;
     const proto = AudioContext.prototype;
-    if (proto._ppssppSpPatched) return;
+    if (proto._ppssppSpPatched) return true;
     proto._ppssppSpPatched = true;
     proto.createScriptProcessor = function (bufSize, nIn, nOut) {
       return makeScriptProcessorShim(this, bufSize, nIn, nOut);
     };
+    return true;
   };
 })();

@@ -1924,7 +1924,7 @@
 
     el.emuIframeHost.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = core === 'psp' ? './psp-player/index.html?v=52' : './player.html?v=52';
+    iframe.src = core === 'psp' ? './psp-player/index.html?v=54' : './player.html?v=54';
     iframe.allow = 'fullscreen; gamepad; autoplay; screen-wake-lock';
     iframe.title = `${name} — ${c.name}`;
     iframe.addEventListener('load', () => {

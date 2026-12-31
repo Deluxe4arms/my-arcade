@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>My Arcade — Standalone PPSSPP Player</title>
-  <script src="../coi-serviceworker.js?v=52"></script>
+  <script src="../coi-serviceworker.js?v=54"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -142,13 +142,13 @@
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./audio-shim.js"></script>
+  <script src="./audio-shim.js?v=54"></script>
   <script>
     (() => {
       'use strict';
 
       const BUILD_DIR = './build-wasm/';
-      const BUILD_VER = '20261229a';
+      const BUILD_VER = '20261231a';
       const PERSIST_ROOT = '/home/web_user/.config/ppsspp';
       const PERSIST_SUBDIRS = ['PSP/SAVEDATA', 'PSP/PPSSPP_STATE', 'PSP/SYSTEM'];
       const VIRTUAL_GAME_DIR = '/games';
@@ -556,7 +556,7 @@
       }
 
       function installSharedCanvasContext(source) {
-        if (!source || source.__ppssppCtxInstalled) return;
+        if (!source || source.__ppssppCtxInstalled || IS_IOS_OR_IPAD) return;
         const orig = source.getContext.bind(source);
         source.getContext = (type, attrs) => {
           const isGl = type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl';
@@ -732,8 +732,37 @@
         if (document.visibilityState === 'hidden') syncMemstickFromFS(false);
       });
 
+      window.addEventListener('error', (e) => {
+        if (!runtimeReady && e?.message) {
+          showError(
+            'PPSSPP Could Not Start on This Device',
+            `${e.message}${IS_IOS_OR_IPAD ? ' — On iPad/iPhone, close extra Safari tabs and use compressed .cso PSP files to save RAM.' : ''}`,
+            [{ label: 'Retry', gold: true, onClick: () => location.reload() }]
+          );
+        }
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        if (!runtimeReady) {
+          const msg = e?.reason?.message || String(e?.reason || 'Unknown WebAssembly error');
+          showError(
+            'PPSSPP Boot Error',
+            `${msg}${IS_IOS_OR_IPAD ? ' — On iPad/iPhone, close extra Safari tabs or try a compressed .cso file.' : ''}`,
+            [{ label: 'Retry', gold: true, onClick: () => location.reload() }]
+          );
+        }
+      });
+
       async function boot() {
         navigator.storage?.persist?.().catch(() => {});
+
+        // CRITICAL iOS / iPadOS fix: PPSSPPSDL.js spawns Math.max(4, navigator.hardwareConcurrency)
+        // pthread workers simultaneously (8-10 workers on M-series iPads!), spiking WebKit RAM on boot.
+        // Clamping to 4 keeps all PPSSPP threads active while cutting iPad boot RAM in half!
+        if (IS_IOS_OR_IPAD) {
+          try {
+            Object.defineProperty(navigator, 'hardwareConcurrency', { value: 4, configurable: true });
+          } catch (_) {}
+        }
 
         const params = new URLSearchParams(window.location.search);
         const allowMenuBoot = params.get('menu') === '1';
@@ -795,30 +824,71 @@
         currentGameName = file ? (config?.gameName || rawName.replace(/\.[^/.]+$/, '')) : 'PPSSPP Menu';
         setStatus(`Loading ${currentGameName}…`, 'Initializing standalone PPSSPP WebAssembly engine…');
 
-        // Pre-init AudioContext + ScriptProcessor->AudioWorklet shim (Chrome 126+ compat)
+        // Pre-init AudioContext + ScriptProcessor->AudioWorklet shim (Safari/Chrome compat)
         let preAudioCtx = null;
         try {
-          preAudioCtx = new AudioContext({ latencyHint: 'interactive' });
-          preAudioCtx.resume().catch(() => {});
-          if (typeof window.installPpssppAudioShim === 'function') {
-            await window.installPpssppAudioShim(preAudioCtx);
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            preAudioCtx = new AudioCtx({ latencyHint: 'interactive' });
+            preAudioCtx.resume().catch(() => {});
+            if (typeof window.installPpssppAudioShim === 'function') {
+              await window.installPpssppAudioShim(preAudioCtx);
+            }
           }
         } catch (_) {}
 
         installSharedCanvasContext(canvas);
+
+        // Allocate iOS/iPadOS-safe Shared WebAssembly.Memory!
+        // WebKit eagerly reserves `maximum` up front, so 4 GiB (65536 pages) fails or OOM-kills Safari on iPad/iPhone.
+        function allocatePspWasmMemory() {
+          const forceIpad = params.get('iosmem') === '1';
+          const ladder = IS_IPHONE
+            ? [[256, 384], [256, 320], [256, 256]]
+            : (IS_IPAD || forceIpad)
+              ? [[320, 512], [256, 448], [256, 384], [256, 320]]
+              : [[512, 4096], [512, 2048], [384, 1024]];
+          let lastErr = null;
+          for (const [initMiB, maxMiB] of ladder) {
+            try {
+              const mem = new WebAssembly.Memory({
+                initial: (initMiB * 1024 * 1024) / 65536,
+                maximum: (maxMiB * 1024 * 1024) / 65536,
+                shared: true,
+              });
+              return { mem, initMiB, maxMiB };
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          throw lastErr || new Error('Could not allocate WebAssembly memory for PPSSPP.');
+        }
+
+        let allocatedMem = null;
+        try {
+          allocatedMem = allocatePspWasmMemory();
+        } catch (err) {
+          showError(
+            'Not Enough Browser Memory for PPSSPP',
+            `${err && err.message ? err.message : String(err)} — Close extra Safari tabs and retry.`,
+            [{ label: 'Retry', gold: true, onClick: () => location.reload() }]
+          );
+          return;
+        }
 
         const launchArgs = IS_TOUCH ? ['--dpi', '1', '--xres', '1280', '--yres', '720'] : [];
         let gamePath = file ? (VIRTUAL_GAME_DIR + '/' + safeName) : null;
 
         window.Module = {
           canvas,
+          wasmMemory: allocatedMem.mem,
           webglContextAttributes: {
             powerPreference: 'high-performance',
             alpha: false,
             antialias: false,
             depth: true,
             stencil: true,
-            preserveDrawingBuffer: true,
+            preserveDrawingBuffer: !IS_IOS_OR_IPAD,
             desynchronized: false,
             failIfMajorPerformanceCaveat: false,
           },
